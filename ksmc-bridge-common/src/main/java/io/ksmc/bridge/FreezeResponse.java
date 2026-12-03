@@ -15,6 +15,8 @@ import java.util.concurrent.TimeUnit;
 public final class FreezeResponse {
     /** Code de sortie d'un proxy arrêté par son chien de garde. */
     public static final int EXIT_CODE = 70;
+    /** Délai laissé aux paquets (écriture réseau asynchrone) pour partir avant l'arrêt de la JVM. */
+    static final long FLUSH_DELAY_MS = 1000;
 
     /** Actions propres à la plateforme. */
     public interface Actions {
@@ -47,6 +49,7 @@ public final class FreezeResponse {
             // La readiness échoue en ≤ 10 s : le Service n'envoie plus de joueurs ici.
             actions.sleep(longProperty(props, "ksmc.watchdog.leave-delay-ms", 10000));
             drain(longProperty(props, "ksmc.watchdog.drain-timeout-seconds", 10) * 1000);
+            actions.sleep(FLUSH_DELAY_MS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (RuntimeException e) {

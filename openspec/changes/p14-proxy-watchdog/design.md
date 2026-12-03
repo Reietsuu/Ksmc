@@ -32,7 +32,7 @@ joueurs qui peuvent l'être ; redémarrer vite ; logique testable avec une horlo
 3. **Séquence après détection** (thread du chien de garde, jamais un thread de Velocity) : écrire le fichier ;
    attendre la sortie du Service (`ksmc.transfer.delay-ms` de p13, défaut 1500 ms, + 10 s de readiness) ; appeler
    `drain()` puis exécuter le plan avec un délai global `drain-timeout-seconds` (les écritures réseau sont
-   asynchrones, un appel qui ne revient pas est abandonné) ; écrire un vidage des threads dans les logs ; terminer
+   asynchrones, un appel qui ne revient pas est abandonné) ; attendre 1 s que les derniers paquets partent ; écrire un vidage des threads dans les logs ; terminer
    la JVM par `Runtime.halt(70)` (un `System.exit` resterait coincé derrière un hook bloqué). Le wrapper voit un
    code non nul ; le service est relancé comme après un crash (comportement existant).
 4. **Événement et métrique.** Le rapport du bridge (`ServiceReport`) gagne le champ `frozen` (envoyé tout de suite,

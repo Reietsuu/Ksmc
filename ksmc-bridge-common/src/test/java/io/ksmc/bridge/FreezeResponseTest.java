@@ -52,7 +52,7 @@ class FreezeResponseTest {
     @Test
     void frozenProxyLeavesDrainsAndHalts() {
         new FreezeResponse(bridge(), fake(null)).run("bus d'événements sans réponse depuis 31 s");
-        assertThat(actions).containsExactly("sleep 0", "kick u1", "halt 70");
+        assertThat(actions).containsExactly("sleep 0", "kick u1", "sleep 1000", "halt 70");
     }
 
     @Test
@@ -60,7 +60,7 @@ class FreezeResponseTest {
         long start = System.currentTimeMillis();
         new FreezeResponse(bridge("ksmc.watchdog.drain-timeout-seconds", "1"), fake(new CountDownLatch(1)))
                 .run("planificateur sans réponse");
-        assertThat(actions).containsExactly("sleep 0", "kick u1", "halt 70");
+        assertThat(actions).containsExactly("sleep 0", "kick u1", "sleep 1000", "halt 70");
         assertThat(System.currentTimeMillis() - start).isBetween(900L, 5000L);
     }
 
