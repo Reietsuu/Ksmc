@@ -1,10 +1,12 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-10-22 (p13-multiproxy en cours)
+Dernière mise à jour : 2026-12-03 (p14-proxy-watchdog terminé, à merger)
 
 - **p13-multiproxy terminé** (PR #17) : session unique (UUID + pseudo sans casse), commandes réseau, transfert à
   l'arrêt via `ProxyPreShutdownEvent`, tasks proxy multiples. Transfer 1.20.5+ testé en unitaire seulement.
-- **Suivant : p14-proxy-watchdog** (PR #18, planifié) : rebaser `feat/p14-proxy-watchdog` sur `main` avant 1.1.
+- **p14-proxy-watchdog terminé** (PR #18, brouillon) : e2e vert sur `62e5776` (pause de 1 s avant `halt`, sinon le
+  message de repli n'arrivait pas). Reste : accord du propriétaire, merge, puis `openspec archive p14-proxy-watchdog`.
+- **À nettoyer** : `ksmc-bridge-common/.ksmc/frozen`, créé par les tests, est suivi par Git par erreur.
 
 - **Mergé dans `main`** : p01 → p09 (PR #1 à #9), CI verte, changes archivés.
 - **v0.1.0 publiée** (2026-10-20) : p01 → p12 mergés (PR #1 à #12), tous les changes archivés. Release GitHub
