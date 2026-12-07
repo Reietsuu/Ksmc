@@ -427,6 +427,11 @@ final class PluginApi implements KsmcPluginApi {
         return main;
     }
 
+    @Override
+    public io.ksmc.plugin.Metrics metrics(String plugin) {
+        return bridge.metrics().forPlugin(plugin);
+    }
+
     // ---- Abonnements différés --------------------------------------------------------------------
 
     interface Activation {

@@ -4,8 +4,8 @@
 
 - [x] 1.1 `ksmc-plugin-api` : `Metrics`, `Counter`, `Timer`, `KsmcPluginApi.metrics(plugin)` ; validation des noms ; tests unitaires ; vérifier `./gradlew :ksmc-plugin-api:test -q`
 - [x] 1.2 `ksmc-wire` : `ServiceReport.metrics` (échantillons) + test de compatibilité JSON (`WireCompatibilityTest`) ; vérifier `./gradlew :ksmc-wire:test -q`
-- [ ] 1.3 `ksmc-bridge-common` : registre des métriques par plugin (`PluginApi.metrics`), échantillons dans chaque rapport, jauge qui lève ignorée ; tests (`KsmcBridgeTest`) ; vérifier `./gradlew :ksmc-bridge-common:test -q`
-- [ ] 1.4 Commit + push (`feat(plugin-api): plugin metrics`)
+- [x] 1.3 `ksmc-bridge-common` : registre des métriques par plugin (`PluginApi.metrics`), échantillons dans chaque rapport, jauge qui lève ignorée ; tests (`KsmcBridgeTest`) ; vérifier `./gradlew :ksmc-bridge-common:test -q`
+- [x] 1.4 Commit + push (`feat(plugin-api): plugin metrics`)
 
 ## 2. Exposition
 

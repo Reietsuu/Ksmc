@@ -31,6 +31,8 @@ public final class KsmcBridge implements AutoCloseable {
     static final Charset UTF8 = Charset.forName("UTF-8");
     static final long REPORT_PERIOD_SECONDS = 5;
     static final long PLAYER_REFRESH_SECONDS = 10;
+    /** Séries de métriques de plugins par rapport (au-delà : écartées et comptées). */
+    static final int MAX_METRIC_SERIES = 1000;
 
     private static volatile KsmcBridge instance;
 
@@ -53,10 +55,16 @@ public final class KsmcBridge implements AutoCloseable {
     private volatile PluginApi pluginApi;
     private volatile boolean closed;
     private volatile String frozenReason;
+    private final io.ksmc.plugin.MetricsRegistry metrics;
 
     public KsmcBridge(BridgeEnv env, Platform platform) {
         this.env = env;
         this.platform = platform;
+        this.metrics = new io.ksmc.plugin.MetricsRegistry(new java.util.function.Consumer<String>() {
+            public void accept(String message) {
+                platform.log(message);
+            }
+        });
         if (env.isProxy()) {
             registry.addListener(new ServiceRegistry.Listener() {
                 public void changed(String name, ServiceInfo previous, ServiceInfo info) {
@@ -408,6 +416,44 @@ public final class KsmcBridge implements AutoCloseable {
         r.gcTimeMillis = time;
     }
 
+    /** Métriques des plugins de ce serveur (comptées même hors connexion, envoyées avec chaque rapport). */
+    io.ksmc.plugin.MetricsRegistry metrics() {
+        return metrics;
+    }
+
+    /** Recopie au plus {@code max} séries dans le rapport (déjà triées), le reste compté dans {@code metricsDropped}. */
+    static void metrics(ServiceReport r, List<io.ksmc.plugin.MetricsRegistry.Sample> samples, int max) {
+        if (samples.isEmpty()) {
+            return;
+        }
+        List<io.ksmc.wire.bridge.MetricSample> out = new ArrayList<io.ksmc.wire.bridge.MetricSample>();
+        for (io.ksmc.plugin.MetricsRegistry.Sample s : samples) {
+            if (out.size() == max) {
+                break;
+            }
+            io.ksmc.wire.bridge.MetricSample m = new io.ksmc.wire.bridge.MetricSample();
+            m.name = s.name;
+            m.tags = new LinkedHashMap<String, String>(s.tags);
+            switch (s.type) {
+                case COUNTER:
+                    m.type = io.ksmc.wire.bridge.MetricSample.COUNTER;
+                    m.value = s.value;
+                    break;
+                case GAUGE:
+                    m.type = io.ksmc.wire.bridge.MetricSample.GAUGE;
+                    m.value = s.value;
+                    break;
+                default:
+                    m.type = io.ksmc.wire.bridge.MetricSample.TIMER;
+                    m.count = s.count;
+                    m.sum = s.sum;
+            }
+            out.add(m);
+        }
+        r.metrics = out;
+        r.metricsDropped = samples.size() - out.size();
+    }
+
     void report() {
         NatsMessaging m = messaging;
         if (m == null) {
@@ -423,6 +469,7 @@ public final class KsmcBridge implements AutoCloseable {
             jvm(r);
             r.state = state;
             r.frozen = frozenReason;
+            metrics(r, metrics.samples(), MAX_METRIC_SERIES);
             r.properties = new LinkedHashMap<String, String>(customProperties);
             m.connection().publish(BridgeSubjects.report(env.namespace, env.service), Wire.toJson(r).getBytes(UTF8));
         } catch (RuntimeException e) {
