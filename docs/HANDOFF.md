@@ -1,12 +1,12 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-03 (p14-proxy-watchdog terminé, à merger)
+Dernière mise à jour : 2026-12-07 (p14 mergé, archivage en PR)
 
 - **p13-multiproxy terminé** (PR #17) : session unique (UUID + pseudo sans casse), commandes réseau, transfert à
   l'arrêt via `ProxyPreShutdownEvent`, tasks proxy multiples. Transfer 1.20.5+ testé en unitaire seulement.
-- **p14-proxy-watchdog terminé** (PR #18, brouillon) : e2e vert sur `62e5776` (pause de 1 s avant `halt`, sinon le
-  message de repli n'arrivait pas). Reste : accord du propriétaire, merge, puis `openspec archive p14-proxy-watchdog`.
-- **À nettoyer** : `ksmc-bridge-common/.ksmc/frozen`, créé par les tests, est suivi par Git par erreur.
+- **p14-proxy-watchdog mergé** (PR #18) ; archivage en PR (`chore/archive-p14`). La PR #20 (archivage de p13)
+  est encore ouverte. PR #19 (p15-plugin-metrics, brouillon) existe déjà : à reprendre ensuite.
+- OpenSpec reste en 1.14.1 (2.3.0 disponible, montée à faire plus tard sur une branche dédiée, décision du propriétaire).
 
 - **Mergé dans `main`** : p01 → p09 (PR #1 à #9), CI verte, changes archivés.
 - **v0.1.0 publiée** (2026-10-20) : p01 → p12 mergés (PR #1 à #12), tous les changes archivés. Release GitHub
