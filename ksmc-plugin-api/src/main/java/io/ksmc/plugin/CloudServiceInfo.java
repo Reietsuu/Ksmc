@@ -18,6 +18,10 @@ public final class CloudServiceInfo {
     private final String motd;
     private final String state;
     private final Double tps;
+    private final Long heapUsedBytes;
+    private final Long heapMaxBytes;
+    private final Long gcCount;
+    private final Long gcTimeMillis;
     private final boolean fallback;
     private final boolean maintenance;
     private final Map<String, String> properties;
@@ -25,6 +29,15 @@ public final class CloudServiceInfo {
     public CloudServiceInfo(String name, String task, String environment, String phase, String host, int port,
             int onlinePlayers, int maxPlayers, String motd, String state, Double tps, boolean fallback,
             boolean maintenance, Map<String, String> properties) {
+        this(name, task, environment, phase, host, port, onlinePlayers, maxPlayers, motd, state, tps, null, null, null,
+                null, fallback, maintenance, properties);
+    }
+
+    /** Avec la mémoire et le GC de la JVM du serveur ({@code null} si inconnus). Depuis l'API 1.1.0. */
+    public CloudServiceInfo(String name, String task, String environment, String phase, String host, int port,
+            int onlinePlayers, int maxPlayers, String motd, String state, Double tps, Long heapUsedBytes,
+            Long heapMaxBytes, Long gcCount, Long gcTimeMillis, boolean fallback, boolean maintenance,
+            Map<String, String> properties) {
         this.name = name;
         this.task = task;
         this.environment = environment;
@@ -36,6 +49,10 @@ public final class CloudServiceInfo {
         this.motd = motd;
         this.state = state;
         this.tps = tps;
+        this.heapUsedBytes = heapUsedBytes;
+        this.heapMaxBytes = heapMaxBytes;
+        this.gcCount = gcCount;
+        this.gcTimeMillis = gcTimeMillis;
         this.fallback = fallback;
         this.maintenance = maintenance;
         this.properties = Collections.unmodifiableMap(new LinkedHashMap<String, String>(
@@ -92,6 +109,26 @@ public final class CloudServiceInfo {
 
     public Double tps() {
         return tps;
+    }
+
+    /** Tas JVM utilisé (octets), ou {@code null} si le bridge ne l'a pas remonté. */
+    public Long heapUsedBytes() {
+        return heapUsedBytes;
+    }
+
+    /** Tas JVM maximal (octets), ou {@code null}. */
+    public Long heapMaxBytes() {
+        return heapMaxBytes;
+    }
+
+    /** Nombre de collectes GC depuis le démarrage, ou {@code null}. */
+    public Long gcCount() {
+        return gcCount;
+    }
+
+    /** Durée cumulée des GC (ms) depuis le démarrage, ou {@code null}. */
+    public Long gcTimeMillis() {
+        return gcTimeMillis;
     }
 
     public boolean isFallback() {

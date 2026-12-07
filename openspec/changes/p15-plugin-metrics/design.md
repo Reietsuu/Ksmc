@@ -57,6 +57,8 @@ existantes (rapport NATS → wrapper) ; cardinalité bornée ; ajouts compatible
    Rendu (2.1) : le wrapper revalide chaque série (nom `ksmc_plugin_*`, étiquettes, type cohérent par famille) et
    ignore les séries mal formées, comptées dans `ksmc_service_plugin_series_invalid` (exposée seulement si non
    nulle). `ksmc_service_plugin_series_dropped` = écartées par le bridge + par le wrapper. Valeurs sans arrondi.
+   `CloudServiceInfo` (3.2) : accesseurs `heapUsedBytes()`, `heapMaxBytes()`, `gcCount()`, `gcTimeMillis()`
+   (`Long`, `null` si inconnus) ; pour `currentService()`, valeurs mesurées sur place à l'appel.
 
 ## Risks / Trade-offs
 

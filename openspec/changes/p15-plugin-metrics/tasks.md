@@ -17,7 +17,7 @@
 ## 3. Mémoire et GC partout
 
 - [x] 3.1 `CloudServiceStatus` + CRD (heap, GC), recopie par `BridgeHub` ; `ServiceInfo` ; tests controller ; vérifier `./gradlew :ksmc-controller:test checkCrds -q`
-- [ ] 3.2 `CloudServiceInfo` (nouveau constructeur, accesseurs) alimenté par le bridge ; tests ; vérifier `./gradlew :ksmc-plugin-api:test :ksmc-bridge-common:test -q`
+- [x] 3.2 `CloudServiceInfo` (nouveau constructeur, accesseurs) alimenté par le bridge ; tests ; vérifier `./gradlew :ksmc-plugin-api:test :ksmc-bridge-common:test -q`
 - [ ] 3.3 Dashboard : bloc « Ressources » du détail d'un service (TPS, tas, GC) ; test vitest ; vérifier `cd dashboard && npm test`
 - [ ] 3.4 Docs (USAGE/DASHBOARD) ; E2E : statut REST d'un service Paper contient `heapUsedBytes` ; vérifier en CI
 - [ ] 3.5 Commit + push (`feat: heap and GC in status, plugin-api and dashboard`)

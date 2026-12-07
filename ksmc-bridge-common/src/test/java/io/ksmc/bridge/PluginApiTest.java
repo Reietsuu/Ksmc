@@ -111,6 +111,8 @@ class PluginApiTest {
         KsmcPluginApi api = startBridge();
         assertThat(api.currentService().name()).isEqualTo("bedwars-1");
         assertThat(api.currentService().task()).isEqualTo("bedwars");
+        assertThat(api.currentService().heapUsedBytes()).isPositive();
+        assertThat(api.currentService().gcCount()).isNotNull();
 
         bridge.close();
         bridge = null;
@@ -122,7 +124,10 @@ class PluginApiTest {
     void servicesCanBeQueriedByTaskAndState() throws Exception {
         publish(svc("bedwars-2", "bedwars", "LOBBY"));
         publish(svc("bedwars-3", "bedwars", "INGAME"));
-        publish(svc("lobby-1", "lobby", null));
+        ServiceInfo lobby = svc("lobby-1", "lobby", null);
+        lobby.heapUsedBytes = 400L << 20;
+        lobby.heapMaxBytes = 1024L << 20;
+        publish(lobby);
         KsmcPluginApi api = startBridge();
         await(() -> api.services().size() == 3);
 
@@ -131,6 +136,9 @@ class PluginApiTest {
         assertThat(api.tasks()).extracting(t -> t.name() + "=" + t.services() + "/" + t.onlinePlayers())
                 .containsExactly("bedwars=2/6", "lobby=1/3");
         assertThat(api.service("lobby-1").isRunning()).isTrue();
+        assertThat(api.service("lobby-1").heapUsedBytes()).isEqualTo(400L << 20);
+        assertThat(api.service("lobby-1").heapMaxBytes()).isEqualTo(1024L << 20);
+        assertThat(api.service("bedwars-2").heapUsedBytes()).isNull();
     }
 
     @Test
