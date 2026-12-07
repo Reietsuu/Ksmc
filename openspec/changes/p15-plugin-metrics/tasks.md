@@ -9,7 +9,7 @@
 
 ## 2. Exposition
 
-- [ ] 2.1 `ksmc-wrapper` : `ServiceMetrics` rend les échantillons (types, étiquettes du service, échappement), limite 1000 séries, `ksmc_service_plugin_series_dropped` ; tests ; vérifier `./gradlew :ksmc-wrapper:test -q`
+- [x] 2.1 `ksmc-wrapper` : `ServiceMetrics` rend les échantillons (types, étiquettes du service, échappement), limite 1000 séries, `ksmc_service_plugin_series_dropped` ; tests ; vérifier `./gradlew :ksmc-wrapper:test -q`
 - [ ] 2.2 E2E : `examples/plugin-hello` déclare `hello_greetings` ; la valeur apparaît sur `/metrics` du service ; vérifier en CI (`gh run watch`)
 - [ ] 2.3 Docs : OBSERVABILITY (métriques de plugins, limite, cardinalité) + exemple dans la doc de la plugin-api ; panneau Grafana ; vérifier `helm template deploy/helm/ksmc | grep ksmc_plugin`
 - [ ] 2.4 Commit + push (`feat(observability): expose plugin metrics on services`)

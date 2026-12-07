@@ -54,6 +54,9 @@ existantes (rapport NATS → wrapper) ; cardinalité bornée ; ajouts compatible
    Transport (1.2) : `ServiceReport.metrics` (`MetricSample` : `name`, `type` `counter|gauge|timer`, `tags`,
    `value` ou `count`+`sum`) et `metricsDropped`. Le bridge coupe déjà à 1000 séries (taille du message NATS
    bornée) et remplit `metricsDropped` ; le wrapper applique la même limite par sécurité.
+   Rendu (2.1) : le wrapper revalide chaque série (nom `ksmc_plugin_*`, étiquettes, type cohérent par famille) et
+   ignore les séries mal formées, comptées dans `ksmc_service_plugin_series_invalid` (exposée seulement si non
+   nulle). `ksmc_service_plugin_series_dropped` = écartées par le bridge + par le wrapper. Valeurs sans arrondi.
 
 ## Risks / Trade-offs
 

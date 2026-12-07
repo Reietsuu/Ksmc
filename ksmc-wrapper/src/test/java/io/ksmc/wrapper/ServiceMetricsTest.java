@@ -2,12 +2,16 @@ package io.ksmc.wrapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.ksmc.wire.bridge.MetricSample;
 import io.ksmc.wire.bridge.ServiceReport;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.ServerSocket;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class ServiceMetricsTest {
@@ -81,5 +85,69 @@ class ServiceMetricsTest {
         } finally {
             h.stop();
         }
+    }
+
+    static MetricSample sample(String name, String type, Double value, Map<String, String> tags) {
+        MetricSample m = new MetricSample();
+        m.name = name;
+        m.type = type;
+        m.value = value;
+        m.tags.putAll(tags);
+        return m;
+    }
+
+    @Test
+    void pluginMetricsAreRenderedWithServiceLabelsTypesAndEscaping() {
+        MetricSample round = sample("ksmc_plugin_bedwars_round", MetricSample.TIMER, null, Map.of());
+        round.count = 2L;
+        round.sum = 0.0015;
+        ServiceReport r = report();
+        r.metrics = List.of(
+                sample("ksmc_plugin_bedwars_games", MetricSample.COUNTER, 3.0, Map.of("map", "cas\"tle")),
+                sample("ksmc_plugin_bedwars_games", MetricSample.COUNTER, 1.0, Map.of("map", "abc")),
+                sample("ksmc_plugin_bedwars_queue", MetricSample.GAUGE, 2.5, Map.of()),
+                round);
+        ServiceMetrics m = new ServiceMetrics("prod", "lobby-1", "lobby", 0);
+        m.update(r, 0);
+        String base = "namespace=\"prod\",service=\"lobby-1\",task=\"lobby\"";
+        String text = m.render(true, 1000);
+        assertThat(text).contains("ksmc_service_plugin_series_dropped" + LABELS + " 0\n")
+                .contains("# TYPE ksmc_plugin_bedwars_games_total counter\n"
+                        + "ksmc_plugin_bedwars_games_total{" + base + ",map=\"abc\"} 1\n"
+                        + "ksmc_plugin_bedwars_games_total{" + base + ",map=\"cas\\\"tle\"} 3\n")
+                .contains("# TYPE ksmc_plugin_bedwars_queue gauge\nksmc_plugin_bedwars_queue{" + base + "} 2.5\n")
+                .contains("# TYPE ksmc_plugin_bedwars_round_seconds summary\n"
+                        + "ksmc_plugin_bedwars_round_seconds_count{" + base + "} 2\n"
+                        + "ksmc_plugin_bedwars_round_seconds_sum{" + base + "} 0.0015\n")
+                .doesNotContain("series_invalid");
+        assertThat(text.split("# TYPE ksmc_plugin_bedwars_games_total", -1)).hasSize(2);
+    }
+
+    @Test
+    void pluginSeriesAreCappedAndMalformedOnesIgnored() {
+        List<MetricSample> many = new ArrayList<>();
+        for (int i = 0; i < ServiceMetrics.MAX_PLUGIN_SERIES + 5; i++) {
+            many.add(sample("ksmc_plugin_p_c", MetricSample.COUNTER, 1.0, Map.of("i", String.format("%05d", i))));
+        }
+        many.add(sample("evil_metric", MetricSample.GAUGE, 1.0, Map.of()));
+        many.add(sample("ksmc_plugin_p_x", MetricSample.GAUGE, 1.0, Map.of("service", "spoof")));
+        many.add(sample("ksmc_plugin_p_y", MetricSample.TIMER, null, Map.of()));
+        ServiceReport r = report();
+        r.metrics = many;
+        r.metricsDropped = 7;
+        ServiceMetrics m = new ServiceMetrics("prod", "lobby-1", "lobby", 0);
+        m.update(r, 0);
+        String text = m.render(true, 1000);
+        assertThat(text).contains("ksmc_service_plugin_series_dropped" + LABELS + " 12\n")
+                .contains("ksmc_service_plugin_series_invalid" + LABELS + " 3\n")
+                .contains("i=\"00999\"").doesNotContain("i=\"01000\"")
+                .doesNotContain("evil_metric").doesNotContain("spoof").doesNotContain("ksmc_plugin_p_y");
+    }
+
+    @Test
+    void reportsWithoutPluginMetricsDoNotMentionThem() {
+        ServiceMetrics m = new ServiceMetrics("prod", "lobby-1", "lobby", 0);
+        m.update(report(), 0);
+        assertThat(m.render(true, 1000)).doesNotContain("plugin");
     }
 }
