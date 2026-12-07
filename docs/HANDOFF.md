@@ -1,12 +1,12 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-07 (p15-plugin-metrics : code fini, CI à confirmer)
+Dernière mise à jour : 2026-12-07 (p15-plugin-metrics : code fini, CI verte, à merger)
 
 - **p13-multiproxy terminé** (PR #17) : session unique (UUID + pseudo sans casse), commandes réseau, transfert à
   l'arrêt via `ProxyPreShutdownEvent`, tasks proxy multiples. Transfer 1.20.5+ testé en unitaire seulement.
 - **p14-proxy-watchdog terminé et archivé** (PR #18, #21) ; p13 archivé (PR #20).
 - **p15-plugin-metrics** (PR #19, `feat/p15-plugin-metrics`) : toutes les tâches codées (API de métriques des
-  plugins 1.1.0, rendu wrapper, statut heap/GC, dashboard). Reste : CI verte (e2e), cocher 2.2/2.4/3.4/3.5, merge
+  plugins 1.1.0, rendu wrapper, statut heap/GC, dashboard). Toutes cochées, CI verte sur `e9ca52e`. Reste : merge
   avec accord du propriétaire, puis archivage sur `chore/archive-p15` (écrire le `## Purpose` des nouvelles specs).
 - **PR #22** (`fix/action-api-conflicts`) : 409 intermittent sur `ksmc service stop` après une écriture du
   reconciler (bloc 8 de TESTING.md en CI) ; `ActionApi.edit()` réessaie. À merger avec accord du propriétaire.

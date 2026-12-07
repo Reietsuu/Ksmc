@@ -10,17 +10,17 @@
 ## 2. Exposition
 
 - [x] 2.1 `ksmc-wrapper` : `ServiceMetrics` rend les échantillons (types, étiquettes du service, échappement), limite 1000 séries, `ksmc_service_plugin_series_dropped` ; tests ; vérifier `./gradlew :ksmc-wrapper:test -q`
-- [ ] 2.2 E2E : `examples/plugin-hello` déclare `hello_greetings` ; la valeur apparaît sur `/metrics` du service ; vérifier en CI (`gh run watch`)
+- [x] 2.2 E2E : `examples/plugin-hello` déclare `hello_greetings` ; la valeur apparaît sur `/metrics` du service ; vérifier en CI (`gh run watch`)
 - [x] 2.3 Docs : OBSERVABILITY (métriques de plugins, limite, cardinalité) + exemple dans la doc de la plugin-api ; panneau Grafana ; vérifier `helm template deploy/helm/ksmc | grep ksmc_plugin`
-- [ ] 2.4 Commit + push (`feat(observability): expose plugin metrics on services`)
+- [x] 2.4 Commit + push (`feat(observability): expose plugin metrics on services`)
 
 ## 3. Mémoire et GC partout
 
 - [x] 3.1 `CloudServiceStatus` + CRD (heap, GC), recopie par `BridgeHub` ; `ServiceInfo` ; tests controller ; vérifier `./gradlew :ksmc-controller:test checkCrds -q`
 - [x] 3.2 `CloudServiceInfo` (nouveau constructeur, accesseurs) alimenté par le bridge ; tests ; vérifier `./gradlew :ksmc-plugin-api:test :ksmc-bridge-common:test -q`
 - [x] 3.3 Dashboard : bloc « Ressources » du détail d'un service (TPS, tas, GC) ; test vitest ; vérifier `cd dashboard && npm test`
-- [ ] 3.4 Docs (USAGE/DASHBOARD) ; E2E : statut REST d'un service Paper contient `heapUsedBytes` ; vérifier en CI
-- [ ] 3.5 Commit + push (`feat: heap and GC in status, plugin-api and dashboard`)
+- [x] 3.4 Docs (USAGE/DASHBOARD) ; E2E : statut REST d'un service Paper contient `heapUsedBytes` ; vérifier en CI
+- [x] 3.5 Commit + push (`feat: heap and GC in status, plugin-api and dashboard`)
 
 ## Workflow follow-up
 
