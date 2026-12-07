@@ -25,6 +25,11 @@ public class CloudServiceStatus extends KsmcStatus {
     /** État personnalisé défini par les plugins (ex. LOBBY, INGAME). */
     public String state;
     public Double tps;
+    /** JVM du serveur (bridge) : tas utilisé et maximal (octets), collectes GC et leur durée cumulée. */
+    public Long heapUsedBytes;
+    public Long heapMaxBytes;
+    public Long gcCount;
+    public Long gcTimeMillis;
     public String startedAt;
     public String readyAt;
     public String lastPlayerAt;

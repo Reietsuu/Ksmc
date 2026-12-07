@@ -200,6 +200,14 @@ spec:
                       type: "string"
                   type: "object"
                 type: "array"
+              gcCount:
+                type: "integer"
+              gcTimeMillis:
+                type: "integer"
+              heapMaxBytes:
+                type: "integer"
+              heapUsedBytes:
+                type: "integer"
               image:
                 type: "string"
               javaVersion:

@@ -44,4 +44,35 @@ class BridgeHubTest {
         assertThat(events.get(0).data.getAsJsonObject().get("reason").getAsString()).contains("31 s");
         assertThat(frozenTasks).containsExactly("proxy");
     }
+
+    @Test
+    void heapAndGcReachTheServiceStatus() {
+        CloudService svc = new CloudService();
+        svc.setMetadata(new ObjectMetaBuilder().withName("lobby-1").withNamespace("prod").build());
+        svc.setSpec(new CloudServiceSpec());
+        svc.getSpec().task = "lobby";
+        client.resource(svc).create();
+        BridgeHub hub = new BridgeHub(client, "prod", e -> { }, Clock.systemUTC());
+
+        ServiceReport r = new ServiceReport();
+        r.service = "lobby-1";
+        r.heapUsedBytes = 300L << 20;
+        r.heapMaxBytes = 1024L << 20;
+        r.gcCount = 42L;
+        r.gcTimeMillis = 900L;
+        hub.onReport(r);
+
+        io.ksmc.api.model.CloudServiceStatus st = client.resources(CloudService.class).inNamespace("prod")
+                .withName("lobby-1").get().getStatus();
+        assertThat(st).isNotNull();
+        assertThat(st.heapUsedBytes).isEqualTo(300L << 20);
+        assertThat(st.heapMaxBytes).isEqualTo(1024L << 20);
+        assertThat(st.gcCount).isEqualTo(42L);
+        assertThat(st.gcTimeMillis).isEqualTo(900L);
+
+        io.ksmc.api.model.CloudServiceStatus overlaid = new io.ksmc.api.model.CloudServiceStatus();
+        hub.overlay("lobby-1", overlaid);
+        assertThat(overlaid.heapUsedBytes).isEqualTo(300L << 20);
+        assertThat(overlaid.gcTimeMillis).isEqualTo(900L);
+    }
 }
