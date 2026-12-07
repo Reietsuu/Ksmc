@@ -13,3 +13,4 @@ dashboard/dist/
 deploy/helm/ksmc/charts/
 examples/*/build/
 examples/*/.gradle/
+.ksmc/
