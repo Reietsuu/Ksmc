@@ -46,6 +46,29 @@ Chaque service expose `GET /metrics` sur son port de santé **8090** (`ksmc_serv
 Les valeurs « bridge » viennent du rapport périodique (5 s) du plugin bridge installé dans le serveur ; sans bridge,
 seules les trois premières métriques sont présentes.
 
+### Métriques des plugins
+
+Un plugin déclare ses métriques avec `ksmc-plugin-api` (voir [MODULES.md](MODULES.md#2-utiliser-lapi)) ; elles
+partent avec le rapport du bridge (toutes les 5 s) et apparaissent sur le même `/metrics`, avec les labels du
+service ajoutés :
+
+| Déclaration (plugin `bedwars`) | Exposition |
+|---|---|
+| `counter("games", "map", "castle")` | `ksmc_plugin_bedwars_games_total{…,map="castle"}` (counter) |
+| `gauge("queue", queue::size)` | `ksmc_plugin_bedwars_queue{…}` (gauge, lue à chaque rapport) |
+| `timer("round")` | `ksmc_plugin_bedwars_round_seconds_count` / `_sum` (summary) |
+| — | `ksmc_service_plugin_series_dropped` : séries écartées au-delà de la limite |
+| — | `ksmc_service_plugin_series_invalid` : séries mal formées ignorées (présente seulement si non nulle) |
+
+- **Limite : 1000 séries par service.** Au-delà, les séries sont écartées dans l'ordre nom puis étiquettes et
+  comptées dans `ksmc_service_plugin_series_dropped`.
+- **Cardinalité** : chaque combinaison d'étiquettes est une série. N'utilisez pas d'étiquette à valeurs
+  illimitées (pseudo, UUID, identifiant de partie) ; préférez une carte, un mode de jeu, une équipe.
+- **Fraîcheur** : 5 s (le rapport du bridge), suffisant pour un scrape Prometheus de 15 à 30 s. Les valeurs
+  disparaissent si le bridge ne répond plus depuis 60 s, comme les autres métriques « bridge ».
+- Les métriques restent comptées quand le cloud est injoignable et repartent à la reconnexion. Un redémarrage
+  du serveur remet les compteurs à zéro (utiliser `rate()`/`increase()`, comme pour tout compteur Prometheus).
+
 ## Prometheus Operator et Grafana
 
 ```yaml
