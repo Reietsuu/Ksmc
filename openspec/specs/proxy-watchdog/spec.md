@@ -1,7 +1,8 @@
 # proxy-watchdog Specification
 
 ## Purpose
-TBD - created by archiving change p14-proxy-watchdog. Update Purpose after archive.
+Détecter un proxy Velocity figé (événements ou planificateur bloqués alors que le ping répond encore), le sortir
+du Service, transférer ou déconnecter proprement ses joueurs, puis le redémarrer, sans intervention manuelle.
 
 ## Requirements
 
