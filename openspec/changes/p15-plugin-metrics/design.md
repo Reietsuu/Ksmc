@@ -44,6 +44,14 @@ existantes (rapport NATS → wrapper) ; cardinalité bornée ; ajouts compatible
    rapport, jauge qui lève), wrapper (rendu, échappement, limite + compteur d'écartés), controller (recopie du
    statut) ; dashboard (vitest) ; e2e : `plugin-hello` déclare un compteur, on le lit sur `/metrics` du service.
 
+7. **Précisions d'implémentation (1.1)** : point d'entrée `Ksmc.get().metrics(plugin)` (`Ksmc.api()` n'existe pas) ;
+   `metrics()` est une méthode `default` de `KsmcPluginApi` qui lève `UnsupportedOperationException` (bridge
+   antérieur à l'API 1.1.0), pour ne pas casser les implémentations existantes ; `Ksmc.API_VERSION` passe à 1.1.0.
+   Le registre (`MetricsRegistry`, réservé au bridge) est dans la plugin-api, sans dépendance. Les échantillons
+   portent le nom sans suffixe ; le rendu ajoute `_total` (compteur) et `_seconds_count`/`_seconds_sum` (timer),
+   comme `ModuleMetrics`. Étiquettes `[a-zA-Z_][a-zA-Z0-9_]*`, hors `__*` et `namespace`/`service`/`task`
+   (ajoutées par le wrapper). Un nom n'a qu'un type. Une jauge qui renvoie `null` ou NaN est omise.
+
 ## Risks / Trade-offs
 
 - **Cardinalité** (étiquette par joueur…) → limite dure de 1000 séries et métrique d'écartés ; doc avec mise en garde.

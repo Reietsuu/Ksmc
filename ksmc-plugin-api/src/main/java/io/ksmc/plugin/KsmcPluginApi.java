@@ -49,4 +49,15 @@ public interface KsmcPluginApi {
 
     /** Exécute une tâche sur le thread principal du serveur. */
     Executor mainThread();
+
+    /**
+     * Métriques du plugin {@code plugin} (identifiant {@code [a-z][a-z0-9_]*}, ex. {@code bedwars}), utilisables
+     * même hors connexion au cloud. Depuis l'API 1.1.0.
+     *
+     * @throws IllegalArgumentException si l'identifiant est invalide
+     * @throws UnsupportedOperationException si le bridge est antérieur à l'API 1.1.0
+     */
+    default Metrics metrics(String plugin) {
+        throw new UnsupportedOperationException("métriques indisponibles : bridge Ksmc antérieur à l'API 1.1.0");
+    }
 }

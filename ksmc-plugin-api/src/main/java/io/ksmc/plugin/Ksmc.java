@@ -4,7 +4,7 @@ package io.ksmc.plugin;
 public final class Ksmc {
 
     /** Version de cette API (SemVer : la majeure change seulement en cas d'incompatibilité). */
-    public static final String API_VERSION = "1.0.0";
+    public static final String API_VERSION = "1.1.0";
 
     private static volatile KsmcPluginApi api;
 
