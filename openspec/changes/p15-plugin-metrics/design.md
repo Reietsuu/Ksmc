@@ -51,6 +51,9 @@ existantes (rapport NATS → wrapper) ; cardinalité bornée ; ajouts compatible
    portent le nom sans suffixe ; le rendu ajoute `_total` (compteur) et `_seconds_count`/`_seconds_sum` (timer),
    comme `ModuleMetrics`. Étiquettes `[a-zA-Z_][a-zA-Z0-9_]*`, hors `__*` et `namespace`/`service`/`task`
    (ajoutées par le wrapper). Un nom n'a qu'un type. Une jauge qui renvoie `null` ou NaN est omise.
+   Transport (1.2) : `ServiceReport.metrics` (`MetricSample` : `name`, `type` `counter|gauge|timer`, `tags`,
+   `value` ou `count`+`sum`) et `metricsDropped`. Le bridge coupe déjà à 1000 séries (taille du message NATS
+   bornée) et remplit `metricsDropped` ; le wrapper applique la même limite par sécurité.
 
 ## Risks / Trade-offs
 

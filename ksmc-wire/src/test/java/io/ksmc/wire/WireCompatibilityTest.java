@@ -3,10 +3,13 @@ package io.ksmc.wire;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.ksmc.wire.bridge.MetricSample;
+import io.ksmc.wire.bridge.ServiceReport;
 import io.ksmc.wire.messaging.ChannelMessage;
 import io.ksmc.wire.messaging.CloudEvent;
 import io.ksmc.wire.messaging.Sender;
 import io.ksmc.wire.messaging.Target;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -58,5 +61,37 @@ class WireCompatibilityTest {
         ChannelMessage m = ChannelMessage.of("shop", "buy");
         m.sender = new Sender(Sender.Type.SERVICE, "game-3");
         assertThat(m.reply("ok").target.toString()).isEqualTo("service:game-3");
+    }
+
+    @Test
+    void reportMetricsRoundTripAndOldReportsHaveNone() {
+        MetricSample games = new MetricSample();
+        games.name = "ksmc_plugin_bedwars_games";
+        games.type = MetricSample.COUNTER;
+        games.tags.put("map", "castle");
+        games.value = 3.0;
+        MetricSample round = new MetricSample();
+        round.name = "ksmc_plugin_bedwars_round";
+        round.type = MetricSample.TIMER;
+        round.count = 2L;
+        round.sum = 1.5;
+        ServiceReport r = new ServiceReport();
+        r.service = "bedwars-1";
+        r.metrics = List.of(games, round);
+        r.metricsDropped = 4;
+
+        ServiceReport back = Wire.fromJson(Wire.toJson(r), ServiceReport.class);
+
+        assertThat(back.metrics).hasSize(2);
+        assertThat(back.metrics.get(0).tags).containsEntry("map", "castle");
+        assertThat(back.metrics.get(0).value).isEqualTo(3.0);
+        assertThat(back.metrics.get(1).count).isEqualTo(2L);
+        assertThat(back.metrics.get(1).value).isNull();
+        assertThat(back.metricsDropped).isEqualTo(4);
+
+        ServiceReport old = Wire.fromJson("{\"service\":\"lobby-1\",\"onlinePlayers\":2}", ServiceReport.class);
+        assertThat(old.metrics).isNull();
+        assertThat(old.metricsDropped).isZero();
+        assertThat(Wire.toJson(new ServiceReport())).doesNotContain("\"metrics\":");
     }
 }
