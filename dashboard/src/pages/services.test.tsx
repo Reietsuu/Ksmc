@@ -3,17 +3,18 @@ import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import { FakeWebSocket, me, mockApi, renderApp } from '../test/utils';
 import ServicesPage, { filterServices } from './ServicesPage';
-import ServicePage from './ServicePage';
+import ServicePage, { formatBytes } from './ServicePage';
 
 const svc = (name: string, task: string, phase: string) => ({ metadata: { name }, spec: { task }, status: { phase, onlinePlayers: 1, maxPlayers: 20 } });
 const items = [svc('lobby-1', 'lobby', 'Running'), svc('lobby-2', 'lobby', 'Starting'), svc('proxy-1', 'proxy', 'Running')];
 
 beforeEach(() => FakeWebSocket.reset());
 
-function renderService(perms: string[]) {
+function renderService(perms: string[], status: Record<string, unknown> = {}) {
+  const base = svc('lobby-1', 'lobby', 'Running');
   mockApi({
     'GET /api/v1/auth/me': me(perms),
-    'GET /api/v1/services/lobby-1': { ...svc('lobby-1', 'lobby', 'Running'), spec: { task: 'lobby', desiredState: 'Running' } },
+    'GET /api/v1/services/lobby-1': { ...base, spec: { task: 'lobby', desiredState: 'Running' }, status: { ...base.status, ...status } },
     'POST /api/v1/services/lobby-1/stop': {},
   });
   return renderApp(
@@ -68,5 +69,27 @@ describe('services', () => {
     expect(screen.getByRole('button', { name: 'Supprimer' })).toBeDisabled();
     await waitFor(() => expect(FakeWebSocket.instances.length).toBeGreaterThan(0));
     expect(screen.getByLabelText('Commande')).toBeDisabled();
+  });
+
+  it('bloc Ressources : TPS, tas et GC', async () => {
+    renderService(['*'], { tps: 19.87, heapUsedBytes: 512 * 1024 * 1024, heapMaxBytes: 2 * 1024 * 1024 * 1024, gcCount: 12, gcTimeMillis: 1500 });
+    expect(await screen.findByRole('heading', { name: 'Ressources' })).toBeInTheDocument();
+    expect(screen.getByText('19.9')).toBeInTheDocument();
+    expect(screen.getByText('512 Mo / 2 Go')).toBeInTheDocument();
+    const meter = screen.getByLabelText('Mémoire (tas JVM)');
+    expect(meter).toHaveAttribute('value', String(512 * 1024 * 1024));
+    expect(screen.getByText('12 collectes GC, 1.5 s cumulées')).toBeInTheDocument();
+  });
+
+  it('bloc Ressources masqué sans données du bridge', async () => {
+    renderService(['*']);
+    expect(await screen.findByRole('button', { name: 'Arrêter' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Ressources' })).toBeNull();
+  });
+
+  it('formate les octets', () => {
+    expect(formatBytes(300 * 1024 * 1024)).toBe('300 Mo');
+    expect(formatBytes(1024 * 1024 * 1024)).toBe('1 Go');
+    expect(formatBytes(1.5 * 1024 * 1024 * 1024)).toBe('1.5 Go');
   });
 });

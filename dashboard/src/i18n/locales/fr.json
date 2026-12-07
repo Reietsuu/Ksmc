@@ -112,7 +112,12 @@
     "start": "Démarrer",
     "stop": "Arrêter",
     "restart": "Redémarrer",
-    "definition": "Définition"
+    "definition": "Définition",
+    "resources": "Ressources",
+    "tps": "TPS",
+    "heap": "Mémoire (tas JVM)",
+    "gc": "GC",
+    "gcValue": "{{n}} collectes GC, {{seconds}} s cumulées"
   },
   "console": {
     "title": "Console",
