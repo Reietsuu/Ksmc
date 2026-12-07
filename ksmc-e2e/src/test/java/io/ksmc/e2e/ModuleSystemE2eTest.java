@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
 import io.fabric8.kubernetes.api.model.Pod;
+import io.fabric8.kubernetes.client.LocalPortForward;
 import io.fabric8.kubernetes.client.utils.Serialization;
 import io.ksmc.api.model.CloudService;
 import io.ksmc.api.model.KsmcModule;
@@ -190,6 +191,15 @@ class ModuleSystemE2eTest {
         HttpResponse<String> sent = call("POST", "/api/v1/modules/hello/broadcast?text=coucou-e2e", true);
         assertThat(sent.statusCode()).as(sent.body()).isEqualTo(202);
         await("message reçu par le plugin", Duration.ofSeconds(30), () -> logs(svc).contains("[hello] reçu : coucou-e2e"));
+
+        // p15 : le compteur du plugin apparaît sur /metrics du service (rapport du bridge toutes les 5 s).
+        try (LocalPortForward fwd = CLIENT.pods().inNamespace(NAMESPACE).withName(svc).portForward(8090)) {
+            String url = "http://localhost:" + fwd.getLocalPort() + "/metrics";
+            String series = "ksmc_plugin_hello_greetings_total{namespace=\"" + NAMESPACE + "\",service=\"" + svc
+                    + "\",task=\"e2em-paper\"} 1\n";
+            await("métrique du plugin sur /metrics", Duration.ofSeconds(30), () -> ObservabilityE2eTest.get(url).contains(series));
+            assertThat(ObservabilityE2eTest.get(url)).contains("# TYPE ksmc_plugin_hello_greetings_total counter");
+        }
     }
 
     @Test
