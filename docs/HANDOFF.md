@@ -1,11 +1,15 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-07 (p14 mergé, archivage en PR)
+Dernière mise à jour : 2026-12-07 (p15-plugin-metrics : code fini, CI à confirmer)
 
 - **p13-multiproxy terminé** (PR #17) : session unique (UUID + pseudo sans casse), commandes réseau, transfert à
   l'arrêt via `ProxyPreShutdownEvent`, tasks proxy multiples. Transfer 1.20.5+ testé en unitaire seulement.
-- **p14-proxy-watchdog mergé** (PR #18) ; archivage en PR (`chore/archive-p14`). La PR #20 (archivage de p13)
-  est encore ouverte. PR #19 (p15-plugin-metrics, brouillon) existe déjà : à reprendre ensuite.
+- **p14-proxy-watchdog terminé et archivé** (PR #18, #21) ; p13 archivé (PR #20).
+- **p15-plugin-metrics** (PR #19, `feat/p15-plugin-metrics`) : toutes les tâches codées (API de métriques des
+  plugins 1.1.0, rendu wrapper, statut heap/GC, dashboard). Reste : CI verte (e2e), cocher 2.2/2.4/3.4/3.5, merge
+  avec accord du propriétaire, puis archivage sur `chore/archive-p15` (écrire le `## Purpose` des nouvelles specs).
+- **PR #22** (`fix/action-api-conflicts`) : 409 intermittent sur `ksmc service stop` après une écriture du
+  reconciler (bloc 8 de TESTING.md en CI) ; `ActionApi.edit()` réessaie. À merger avec accord du propriétaire.
 - OpenSpec reste en 1.14.1 (2.3.0 disponible, montée à faire plus tard sur une branche dédiée, décision du propriétaire).
 
 - **Mergé dans `main`** : p01 → p09 (PR #1 à #9), CI verte, changes archivés.
@@ -27,6 +31,12 @@ Dernière mise à jour : 2026-12-07 (p14 mergé, archivage en PR)
   (push + pull_request) — changement du workflow refusé par les permissions, à faire par l'utilisateur.
 
 ## Pièges connus de la machine de dev
+
+- **Docker** : `celestin` est dans le groupe `docker` mais une session ouverte avant l'ajout ne l'a pas : lancer
+  les tests Testcontainers avec `sg docker -c "./gradlew --no-daemon … -q"`.
+- **`openspec archive`** écrit `TBD - created by archiving…` dans le `## Purpose` d'une spec nouvelle : la CI
+  (`validate --all --strict`) refuse ; écrire le Purpose avant de pousser.
+- Pas de `git push --force` (refusé) : après une divergence, fusionner `main` dans la branche plutôt que rebaser.
 
 - **NE PAS lancer l'e2e complet en local** : les serveurs de l'utilisateur occupent ~17 Go sur 22 ;
   le 2026-10-19 l'e2e a saturé la machine (load 256, RAM 0, mongodb unhealthy). E2E = GitHub Actions
