@@ -1,15 +1,14 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-07 (p15-plugin-metrics : code fini, CI verte, à merger)
+Dernière mise à jour : 2026-12-08 (p15 mergé et archivé ; plus aucun change actif)
 
 - **p13-multiproxy terminé** (PR #17) : session unique (UUID + pseudo sans casse), commandes réseau, transfert à
   l'arrêt via `ProxyPreShutdownEvent`, tasks proxy multiples. Transfer 1.20.5+ testé en unitaire seulement.
 - **p14-proxy-watchdog terminé et archivé** (PR #18, #21) ; p13 archivé (PR #20).
-- **p15-plugin-metrics** (PR #19, `feat/p15-plugin-metrics`) : toutes les tâches codées (API de métriques des
-  plugins 1.1.0, rendu wrapper, statut heap/GC, dashboard). Toutes cochées, CI verte sur `e9ca52e`. Reste : merge
-  avec accord du propriétaire, puis archivage sur `chore/archive-p15` (écrire le `## Purpose` des nouvelles specs).
-- **PR #22** (`fix/action-api-conflicts`) : 409 intermittent sur `ksmc service stop` après une écriture du
-  reconciler (bloc 8 de TESTING.md en CI) ; `ActionApi.edit()` réessaie. À merger avec accord du propriétaire.
+- **p15-plugin-metrics terminé** (PR #19) et archivé (`chore/archive-p15`) : API de métriques des plugins 1.1.0,
+  rendu wrapper, statut heap/GC, dashboard.
+- **PR #22 mergée** : `ActionApi.edit()` réessaie sur 409 (conflit avec une écriture du reconciler).
+- Suite possible : release v0.2.0 (p13 → p15), nouveau change depuis docs/ROADMAP.md (accord du propriétaire).
 - OpenSpec reste en 1.14.1 (2.3.0 disponible, montée à faire plus tard sur une branche dédiée, décision du propriétaire).
 
 - **Mergé dans `main`** : p01 → p09 (PR #1 à #9), CI verte, changes archivés.
