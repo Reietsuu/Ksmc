@@ -105,15 +105,28 @@ class MultiProxyE2eTest {
 
     @Test
     void glistOnOneProxyCountsPlayersOfAllProxies() throws Exception {
-        hold("Carol", "e2em-proxy-1", "e2em-lobby-1");
-        hold("Dave", "e2em-proxy-2", "e2em-lobby-1");
-        try (ApiClient api = new ApiClient()) {
-            HttpResponse<String> r = api.call("POST", "/api/v1/services/e2em-proxy-1/command", api.admin(),
-                    Map.of("command", "glist"));
-            assertThat(r.statusCode()).as(r.body()).isLessThan(300);
+        // Les sessions du bucket expirent au bout de 30 s (PLAYERS_TTL) : chaque essai les réécrit puis renvoie la
+        // commande, pour ne pas dépendre du délai de livraison d'une commande unique.
+        boolean answered = false;
+        for (int attempt = 1; attempt <= 3 && !answered; attempt++) {
+            hold("Carol", "e2em-proxy-1", "e2em-lobby-1");
+            hold("Dave", "e2em-proxy-2", "e2em-lobby-1");
+            try (ApiClient api = new ApiClient()) {
+                HttpResponse<String> r = api.call("POST", "/api/v1/services/e2em-proxy-1/command", api.admin(),
+                        Map.of("command", "glist"));
+                assertThat(r.statusCode()).as(r.body()).isLessThan(300);
+            }
+            long deadline = System.currentTimeMillis() + 20_000;
+            while (!(answered = logs("e2em-proxy-1").contains("2 joueur(s) en ligne sur le réseau"))
+                    && System.currentTimeMillis() < deadline) {
+                Thread.sleep(2000);
+            }
         }
-        await("réponse de /glist", Duration.ofSeconds(30),
-                () -> logs("e2em-proxy-1").contains("2 joueur(s) en ligne sur le réseau"));
+        if (!answered) {
+            String log = logs("e2em-proxy-1");
+            throw new AssertionError("timeout: réponse de /glist ; fin du log de e2em-proxy-1 :\n"
+                    + log.substring(Math.max(0, log.length() - 4000)));
+        }
         assertThat(logs("e2em-proxy-1")).contains("e2em-lobby-1 (2) : Carol, Dave");
         controller.keyValue(BridgeSubjects.PLAYERS_BUCKET).delete(offlineUuid("Carol"));
         controller.keyValue(BridgeSubjects.PLAYERS_BUCKET).delete(offlineUuid("Dave"));
