@@ -41,7 +41,9 @@ Les modifications utilisent `If-Match` : un conflit est signalé si la ressource
 
 Liste filtrable (nom, task, phase), détail du service (joueurs, version, adresse, Pod, redémarrages) et actions
 (arrêter, démarrer, redémarrer, supprimer). La **console** affiche les 200 dernières lignes puis le direct
-(xterm.js) ; avec `ksmc.service.command`, la ligne de saisie envoie des commandes au serveur.
+(xterm.js) ; avec `ksmc.service.command`, la ligne de saisie envoie des commandes au serveur. Le bloc
+**Ressources** montre le TPS, le tas JVM utilisé et maximal (avec une jauge) et le temps de GC cumulé, d'après le
+bridge ; il est masqué tant que le bridge n'a rien remonté.
 
 ![Console](images/dashboard/console.png)
 

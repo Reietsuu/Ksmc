@@ -61,6 +61,10 @@ export interface ServiceStatus {
   message?: string;
   reason?: string;
   tps?: number;
+  heapUsedBytes?: number;
+  heapMaxBytes?: number;
+  gcCount?: number;
+  gcTimeMillis?: number;
   motd?: string;
   restartCount?: number;
 }

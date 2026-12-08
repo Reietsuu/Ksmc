@@ -22,6 +22,11 @@ public class ServiceInfo {
     /** État personnalisé (LOBBY, INGAME...). */
     public String state;
     public Double tps;
+    /** JVM du serveur (bridge), {@code null} si inconnue. */
+    public Long heapUsedBytes;
+    public Long heapMaxBytes;
+    public Long gcCount;
+    public Long gcTimeMillis;
     public boolean fallback;
     public int fallbackPriority;
     public String fallbackPermission;

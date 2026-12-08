@@ -18,6 +18,7 @@ import io.ksmc.plugin.TaskInfo;
 import io.ksmc.wire.Wire;
 import io.ksmc.wire.bridge.BridgeSubjects;
 import io.ksmc.wire.bridge.ServiceInfo;
+import io.ksmc.wire.bridge.ServiceReport;
 import io.ksmc.wire.messaging.ChannelApi;
 import io.ksmc.wire.messaging.ChannelMessage;
 import io.ksmc.wire.messaging.CloudEvent;
@@ -120,20 +121,26 @@ final class PluginApi implements KsmcPluginApi {
 
     static CloudServiceInfo info(ServiceInfo s) {
         return new CloudServiceInfo(s.name, s.task, s.environment, s.phase, s.host, s.port, s.onlinePlayers,
-                s.maxPlayers, s.motd, s.state, s.tps, s.fallback, s.maintenance, s.properties);
+                s.maxPlayers, s.motd, s.state, s.tps, s.heapUsedBytes, s.heapMaxBytes, s.gcCount, s.gcTimeMillis,
+                s.fallback, s.maintenance, s.properties);
     }
 
     @Override
     public CloudServiceInfo currentService() {
         BridgeEnv env = bridge.env();
         ServiceInfo s = bridge.registry().get(env.service);
+        // Mémoire et GC du service courant : mesurés ici, plus frais que le dernier rapport.
+        ServiceReport jvm = new ServiceReport();
+        KsmcBridge.jvm(jvm);
         if (s != null) {
-            return info(s);
+            return new CloudServiceInfo(s.name, s.task, s.environment, s.phase, s.host, s.port, s.onlinePlayers,
+                    s.maxPlayers, s.motd, s.state, s.tps, jvm.heapUsedBytes, jvm.heapMaxBytes, jvm.gcCount,
+                    jvm.gcTimeMillis, s.fallback, s.maintenance, s.properties);
         }
         // Pas encore publié par le controller : état local.
         return new CloudServiceInfo(env.service, env.task, env.environment, "Starting", null, 0,
                 platform.onlinePlayers().size(), platform.maxPlayers(), platform.motd(), bridge.state(), platform.tps(),
-                false, false, bridge.properties());
+                jvm.heapUsedBytes, jvm.heapMaxBytes, jvm.gcCount, jvm.gcTimeMillis, false, false, bridge.properties());
     }
 
     @Override
@@ -425,6 +432,11 @@ final class PluginApi implements KsmcPluginApi {
     @Override
     public Executor mainThread() {
         return main;
+    }
+
+    @Override
+    public io.ksmc.plugin.Metrics metrics(String plugin) {
+        return bridge.metrics().forPlugin(plugin);
     }
 
     // ---- Abonnements différés --------------------------------------------------------------------

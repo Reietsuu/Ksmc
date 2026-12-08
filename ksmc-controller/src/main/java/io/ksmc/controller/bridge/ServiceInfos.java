@@ -38,6 +38,10 @@ public final class ServiceInfos {
             i.motd = st.motd;
             i.state = st.state;
             i.tps = st.tps;
+            i.heapUsedBytes = st.heapUsedBytes;
+            i.heapMaxBytes = st.heapMaxBytes;
+            i.gcCount = st.gcCount;
+            i.gcTimeMillis = st.gcTimeMillis;
             i.properties.putAll(st.properties);
         }
         if (report != null) {
@@ -46,6 +50,10 @@ public final class ServiceInfos {
             i.motd = report.motd;
             i.state = report.state;
             i.tps = report.tps;
+            i.heapUsedBytes = report.heapUsedBytes;
+            i.heapMaxBytes = report.heapMaxBytes;
+            i.gcCount = report.gcCount;
+            i.gcTimeMillis = report.gcTimeMillis;
             i.properties.putAll(report.properties);
         }
         i.updatedAt = System.currentTimeMillis();

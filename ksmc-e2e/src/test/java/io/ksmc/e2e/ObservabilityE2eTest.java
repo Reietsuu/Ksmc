@@ -23,7 +23,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Observabilité : {@code /metrics} du controller (services par task et phase), {@code /metrics} d'un service Paper
- * avec bridge (joueurs, TPS, JVM) et niveau de log changé à chaud par l'API.
+ * avec bridge (joueurs, TPS, JVM), mémoire et GC dans le statut REST du service (p15) et niveau de log changé à chaud
+ * par l'API.
  */
 class ObservabilityE2eTest {
 
@@ -97,6 +98,19 @@ class ObservabilityE2eTest {
                     .contains("ksmc_service_jvm_heap_used_bytes" + labels)
                     .contains("ksmc_service_jvm_gc_collections_total" + labels);
         }
+
+        // p15 : tas et GC recopiés dans le statut du service, visibles par l'API REST.
+        String name = svc.getMetadata().getName();
+        await("tas JVM dans le statut REST", Duration.ofSeconds(60), () -> {
+            HttpResponse<String> s = api.call("GET", "/api/v1/services/" + name, api.admin(), null);
+            return s.statusCode() == 200 && s.body().contains("\"heapUsedBytes\"");
+        });
+        com.google.gson.JsonObject status = com.google.gson.JsonParser.parseString(
+                api.call("GET", "/api/v1/services/" + name, api.admin(), null).body()).getAsJsonObject()
+                .getAsJsonObject("status");
+        assertThat(status.get("heapUsedBytes").getAsLong()).isPositive();
+        assertThat(status.get("heapMaxBytes").getAsLong()).isGreaterThanOrEqualTo(status.get("heapUsedBytes").getAsLong());
+        assertThat(status.has("gcTimeMillis")).isTrue();
 
         // Logs : DEBUG activé à chaud pour JOSDK, visible dans les logs du controller sans redémarrage.
         String pod = CLIENT.pods().inNamespace(NAMESPACE).withLabel("app.kubernetes.io/component", "controller")

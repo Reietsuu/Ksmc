@@ -255,7 +255,16 @@ api.channels().request("controller", "stats", "players", null, 3000)
 api.events().subscribe("service.*", e -> getLogger().info(e.type() + " " + e.subject()));
 api.keyValue("shared").put("season", "3");
 api.players().thenAccept(players -> ...);
+
+Metrics metrics = api.metrics("bedwars");             // préfixe ksmc_plugin_bedwars_ (API 1.1.0)
+metrics.counter("games", "map", "castle").increment(); // ksmc_plugin_bedwars_games_total
+metrics.gauge("queue", queue::size);                   // lue toutes les 5 s
+metrics.timer("round").record(Duration.ofSeconds(90)); // ksmc_plugin_bedwars_round_seconds_count / _sum
 ```
+
+Les métriques sont publiées sur le `/metrics` du service (port 8090), voir
+[OBSERVABILITY.md](OBSERVABILITY.md#métriques-des-plugins) : noms `[a-z][a-z0-9_]*` (exception sinon), au plus
+1000 séries par service, pas d'étiquette à valeurs illimitées (une par joueur…).
 
 Fils d'exécution :
 

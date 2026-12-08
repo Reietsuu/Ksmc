@@ -161,6 +161,10 @@ public final class BridgeHub {
         status.put("motd", r.motd);
         status.put("state", r.state);
         status.put("tps", r.tps);
+        status.put("heapUsedBytes", r.heapUsedBytes);
+        status.put("heapMaxBytes", r.heapMaxBytes);
+        status.put("gcCount", r.gcCount);
+        status.put("gcTimeMillis", r.gcTimeMillis);
         status.put("properties", r.properties);
         if (r.onlinePlayers > 0) {
             status.put("lastPlayerAt", now.toString());
@@ -184,6 +188,10 @@ public final class BridgeHub {
         status.motd = r.motd;
         status.state = r.state;
         status.tps = r.tps;
+        status.heapUsedBytes = r.heapUsedBytes;
+        status.heapMaxBytes = r.heapMaxBytes;
+        status.gcCount = r.gcCount;
+        status.gcTimeMillis = r.gcTimeMillis;
         status.properties = new LinkedHashMap<>(r.properties);
     }
 

@@ -297,4 +297,47 @@ class KsmcBridgeTest {
                 Wire.toJson(unknown).getBytes(StandardCharsets.UTF_8), Duration.ofSeconds(3));
         assertThat(new String(reply.getData(), StandardCharsets.UTF_8)).startsWith("error:");
     }
+
+    @Test
+    void pluginMetricsTravelWithTheReportAndAFailingGaugeIsIgnored() throws Exception {
+        List<ServiceReport> reports = new CopyOnWriteArrayList<>();
+        controller.connection().createDispatcher(m -> reports.add(
+                Wire.fromJson(new String(m.getData(), StandardCharsets.UTF_8), ServiceReport.class)))
+                .subscribe(BridgeSubjects.reports("prod"));
+        FakePlatform server = new FakePlatform();
+        KsmcBridge b = bridge("bedwars-1", "server", server);
+        io.ksmc.plugin.Metrics m = b.metrics().forPlugin("bedwars");
+        m.counter("games", "map", "castle").increment(3);
+        m.gauge("broken", () -> {
+            throw new IllegalStateException("boom");
+        });
+        m.timer("round").record(Duration.ofSeconds(2));
+
+        b.report();
+        await(() -> reports.stream().anyMatch(r -> r.metrics != null));
+        ServiceReport r = reports.stream().filter(x -> x.metrics != null).findFirst().orElseThrow();
+        assertThat(r.metrics).extracting(x -> x.name + " " + x.type).containsExactly(
+                "ksmc_plugin_bedwars_games counter", "ksmc_plugin_bedwars_round timer");
+        assertThat(r.metrics.get(0).value).isEqualTo(3.0);
+        assertThat(r.metrics.get(0).tags).containsEntry("map", "castle");
+        assertThat(r.metrics.get(1).sum).isEqualTo(2.0);
+        assertThat(r.metricsDropped).isZero();
+        assertThat(server.logs).anyMatch(l -> l.contains("ksmc_plugin_bedwars_broken") && l.contains("boom"));
+    }
+
+    @Test
+    void metricSeriesAreCappedAndDroppedOnesCounted() {
+        io.ksmc.plugin.MetricsRegistry registry = new io.ksmc.plugin.MetricsRegistry(x -> { });
+        for (int i = 0; i < 5; i++) {
+            registry.forPlugin("p").counter("c", "i", String.valueOf(i)).increment();
+        }
+        ServiceReport r = new ServiceReport();
+        KsmcBridge.metrics(r, registry.samples(), 3);
+        assertThat(r.metrics).hasSize(3).extracting(x -> x.tags.get("i")).containsExactly("0", "1", "2");
+        assertThat(r.metricsDropped).isEqualTo(2);
+
+        ServiceReport empty = new ServiceReport();
+        KsmcBridge.metrics(empty, new io.ksmc.plugin.MetricsRegistry(x -> { }).samples(), 3);
+        assertThat(empty.metrics).isNull();
+    }
 }

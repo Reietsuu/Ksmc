@@ -46,7 +46,16 @@ class ServiceInfosTest {
         report.maxPlayers = 50;
         report.state = "LOBBY";
         report.properties.put("map", "Desert");
+        report.heapUsedBytes = 256L << 20;
+        report.heapMaxBytes = 1024L << 20;
+        report.gcCount = 7L;
+        report.gcTimeMillis = 120L;
         ServiceInfo withReport = ServiceInfos.of(svc, report);
+        assertThat(withReport.heapUsedBytes).isEqualTo(256L << 20);
+        assertThat(withReport.heapMaxBytes).isEqualTo(1024L << 20);
+        assertThat(withReport.gcCount).isEqualTo(7L);
+        assertThat(withReport.gcTimeMillis).isEqualTo(120L);
+        assertThat(info.heapUsedBytes).isNull();
         assertThat(withReport.onlinePlayers).isEqualTo(12);
         assertThat(withReport.state).isEqualTo("LOBBY");
         assertThat(withReport.properties).containsEntry("map", "Desert");

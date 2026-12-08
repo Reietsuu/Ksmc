@@ -378,6 +378,11 @@ Phases : `Pending` → `Preparing` (téléchargement, construction, templates) �
 | `ServerCrashed` / `OOMKilled` | le serveur s'est arrêté en erreur / manque de mémoire |
 | `Unschedulable` (en `Pending`) | aucun nœud n'a les ressources demandées |
 
+Avec le bridge, le statut porte aussi l'état remonté par le serveur (toutes les 5 s, au plus une écriture toutes
+les 2 s) : joueurs, `motd`, `state`, `tps`, et la JVM du serveur — `heapUsedBytes`, `heapMaxBytes` (tas, octets),
+`gcCount`, `gcTimeMillis` (collectes GC et durée cumulée depuis le démarrage). Ces champs n'ont pas de colonne
+`kubectl get` : `kubectl get mcsvc sandbox -o yaml`, l'API REST ou le dashboard les montrent.
+
 Arrêter sans supprimer : `kubectl patch mcsvc sandbox --type merge -p '{"spec":{"desiredState":"Stopped"}}'`.
 Un service statique (`static: true`) conserve son volume (`<nom>-data`) même après suppression.
 
