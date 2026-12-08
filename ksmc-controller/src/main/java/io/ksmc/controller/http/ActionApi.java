@@ -1,7 +1,9 @@
 package io.ksmc.controller.http;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import io.fabric8.kubernetes.api.model.HasMetadata;
 import io.fabric8.kubernetes.client.KubernetesClient;
+import io.fabric8.kubernetes.client.KubernetesClientException;
 import io.javalin.config.RoutesConfig;
 import io.javalin.http.Context;
 import io.ksmc.api.model.CloudService;
@@ -16,6 +18,7 @@ import io.ksmc.wire.bridge.PlayerAction;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 
 /**
  * Actions métier : démarrer des services d'une task, maintenance, arrêter / démarrer / redémarrer un service, envoyer
@@ -102,7 +105,7 @@ public final class ActionApi implements HttpRoutes {
                 .map(s -> s.getMetadata().getName()).toList();
         // Même règle de nommage que le reconciler : les plus petits numéros libres.
         List<String> names = ServiceSelection.nextNames(name, existing, allowed);
-        client.resources(ServiceTask.class).inNamespace(namespace).withName(name).edit(t -> {
+        edit(ServiceTask.class, name, t -> {
             t.getSpec().extraServices += allowed;
             return t;
         });
@@ -123,12 +126,32 @@ public final class ActionApi implements HttpRoutes {
         }
         boolean enabled = body.get("enabled").asBoolean();
         task(name);
-        client.resources(ServiceTask.class).inNamespace(namespace).withName(name).edit(t -> {
+        edit(ServiceTask.class, name, t -> {
             t.getSpec().maintenance = enabled;
             return t;
         });
         audit.record(p.name(), "tasks.maintenance", name, "ok", String.valueOf(enabled));
         ctx.json(Map.of("maintenance", enabled));
+    }
+
+    /** Tentatives d'une modification qui entre en conflit avec une écriture concurrente (statut, autre requête). */
+    static final int EDIT_ATTEMPTS = 5;
+
+    /**
+     * Modifie une ressource en relisant sa dernière version à chaque tentative : un 409 (resourceVersion périmée,
+     * ex. statut mis à jour par le reconciler entre la lecture et l'écriture) n'échoue plus la requête.
+     */
+    <T extends HasMetadata> void edit(Class<T> type, String name, UnaryOperator<T> change) {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                client.resources(type).inNamespace(namespace).withName(name).edit(change);
+                return;
+            } catch (KubernetesClientException e) {
+                if (e.getCode() != 409 || attempt >= EDIT_ATTEMPTS) {
+                    throw e;
+                }
+            }
+        }
     }
 
     // ---- Services ------------------------------------------------------------------------------
@@ -137,7 +160,7 @@ public final class ActionApi implements HttpRoutes {
         ApiAuthenticator.Principal p = ApiSupport.require(ctx, Permissions.SERVICE_WRITE);
         String name = ctx.pathParam("name");
         CloudService svc = service(name);
-        client.resources(CloudService.class).inNamespace(namespace).withName(name).edit(s -> {
+        edit(CloudService.class, name, s -> {
             s.getSpec().desiredState = state;
             return s;
         });
@@ -160,7 +183,7 @@ public final class ActionApi implements HttpRoutes {
         if (task == null || task.getSpec().extraServices <= 0) {
             return;
         }
-        client.resources(ServiceTask.class).inNamespace(namespace).withName(taskName).edit(t -> {
+        edit(ServiceTask.class, taskName, t -> {
             t.getSpec().extraServices = Math.max(0, t.getSpec().extraServices - 1);
             return t;
         });

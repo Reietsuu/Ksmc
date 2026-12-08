@@ -146,4 +146,24 @@ class ActionApiTest {
         assertThat(api.call("POST", "/api/v1/players/Steve/send", api.operator, Map.of()).statusCode()).isEqualTo(400);
         assertThat(api.call("POST", "/api/v1/players/Steve/kick", api.viewer, Map.of()).statusCode()).isEqualTo(403);
     }
+
+    @Test
+    void editRetriesWhenTheResourceChangedMeanwhile() {
+        ActionApi actions = new ActionApi(client, "test", (svc, cmd) -> "ok", new PlayerService(() -> null),
+                new AuditLog(null, "test", java.time.Clock.systemUTC(), List::of));
+        java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+        actions.edit(ServiceTask.class, "game", t -> {
+            if (calls.incrementAndGet() == 1) {
+                // Écriture concurrente (ex. le reconciler) : la version lue est désormais périmée.
+                ServiceTask other = task();
+                other.getMetadata().getLabels().put("touched", "yes");
+                client.resource(other).update();
+            }
+            t.getSpec().maintenance = true;
+            return t;
+        });
+        assertThat(calls.get()).isEqualTo(2);
+        assertThat(task().getSpec().maintenance).isTrue();
+        assertThat(task().getMetadata().getLabels()).containsEntry("touched", "yes");
+    }
 }
