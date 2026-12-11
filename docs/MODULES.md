@@ -31,12 +31,12 @@ repositories {
     }
 }
 dependencies {
-    compileOnly("io.ksmc:ksmc-api:0.1.0")        // module
-    compileOnly("io.ksmc:ksmc-plugin-api:0.1.0") // plugin
+    compileOnly("io.ksmc:ksmc-api:0.2.0")        // module
+    compileOnly("io.ksmc:ksmc-plugin-api:0.2.0") // plugin
 }
 ```
 
-Sans jeton : JitPack (`maven("https://jitpack.io")`, `com.github.Reietsuu.Ksmc:ksmc-api:v0.1.0`) ou, depuis un clone
+Sans jeton : JitPack (`maven("https://jitpack.io")`, `com.github.Reietsuu.Ksmc:ksmc-api:v0.2.0`) ou, depuis un clone
 du dépôt, `./gradlew publishToMavenLocal` puis `mavenLocal()`.
 
 Toujours en `compileOnly` : le controller fournit l'API aux modules et le bridge la fournit aux plugins.

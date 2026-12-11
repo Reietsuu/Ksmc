@@ -1,6 +1,6 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-08 (p15 mergé et archivé ; plus aucun change actif)
+Dernière mise à jour : 2026-12-11 (v0.2.0 : p13 → p15 + correctifs #22, #24 ; plus aucun change actif)
 
 - **p13-multiproxy terminé** (PR #17) : session unique (UUID + pseudo sans casse), commandes réseau, transfert à
   l'arrêt via `ProxyPreShutdownEvent`, tasks proxy multiples. Transfer 1.20.5+ testé en unitaire seulement.
@@ -8,7 +8,9 @@ Dernière mise à jour : 2026-12-08 (p15 mergé et archivé ; plus aucun change 
 - **p15-plugin-metrics terminé** (PR #19) et archivé (`chore/archive-p15`) : API de métriques des plugins 1.1.0,
   rendu wrapper, statut heap/GC, dashboard.
 - **PR #22 mergée** : `ActionApi.edit()` réessaie sur 409 (conflit avec une écriture du reconciler).
-- Suite possible : release v0.2.0 (p13 → p15), nouveau change depuis docs/ROADMAP.md (accord du propriétaire).
+- **PR #24 mergée** : test e2e `/glist` multi-proxy fiabilisé (sessions réécrites + nouvel essai).
+- **v0.2.0** (2026-12-11) : PR `chore/release-v0.2.0` (versions chart/docs/exemples) puis tag `v0.2.0` sur `main`.
+- Suite proposée : change « permissions NATS par service » (docs/ROADMAP.md), à valider par le propriétaire.
 - OpenSpec reste en 1.14.1 (2.3.0 disponible, montée à faire plus tard sur une branche dédiée, décision du propriétaire).
 
 - **Mergé dans `main`** : p01 → p09 (PR #1 à #9), CI verte, changes archivés.

@@ -2,8 +2,8 @@ apiVersion: v2
 name: ksmc
 description: Ksmc — Kubernetes Server Minecraft Cloud (un CloudNet natif Kubernetes)
 type: application
-version: 0.1.0
-appVersion: "0.1.0"
+version: 0.2.0
+appVersion: "0.2.0"
 home: https://github.com/Reietsuu/Ksmc
 sources: [https://github.com/Reietsuu/Ksmc]
 keywords: [minecraft, cloud, cloudnet, operator, velocity, paper]
