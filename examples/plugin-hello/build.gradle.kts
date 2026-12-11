@@ -22,7 +22,7 @@ repositories {
 dependencies {
     compileOnly("org.spigotmc:spigot-api:1.8.8-R0.1-SNAPSHOT")
     // Fournie par le bridge Ksmc à l'exécution : compileOnly.
-    compileOnly("io.ksmc:ksmc-plugin-api:${findProperty("ksmcVersion") ?: "0.1.0-SNAPSHOT"}")
+    compileOnly("io.ksmc:ksmc-plugin-api:${findProperty("ksmcVersion") ?: "0.2.0-SNAPSHOT"}")
 }
 
 tasks.withType<JavaCompile>().configureEach {
