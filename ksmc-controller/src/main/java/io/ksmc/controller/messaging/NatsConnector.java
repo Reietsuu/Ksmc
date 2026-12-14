@@ -3,6 +3,8 @@ package io.ksmc.controller.messaging;
 import io.ksmc.controller.ControllerConfig;
 import io.ksmc.controller.health.HealthCheck;
 import io.ksmc.messaging.nats.NatsMessaging;
+import io.ksmc.messaging.nats.Origin;
+import io.ksmc.messaging.nats.Subjects;
 import io.ksmc.wire.messaging.CloudEvent;
 import io.ksmc.wire.messaging.Identity;
 import io.nats.client.Connection;
@@ -19,6 +21,7 @@ public final class NatsConnector implements HealthCheck, CloudEvents, AutoClosea
     private static final Logger LOG = LoggerFactory.getLogger(NatsConnector.class);
 
     private final Options options;
+    private final NatsAuthCallout callout;
     private final String namespace;
     private volatile Connection connection;
     private volatile NatsMessaging messaging;
@@ -28,6 +31,12 @@ public final class NatsConnector implements HealthCheck, CloudEvents, AutoClosea
     private volatile boolean started;
 
     public NatsConnector(ControllerConfig config) {
+        this(config, null);
+    }
+
+    /** @param callout authentification des services par le controller, ou {@code null} (NATS externe) */
+    public NatsConnector(ControllerConfig config, NatsAuthCallout callout) {
+        this.callout = callout;
         this.namespace = config.namespace();
         Options.Builder builder = new Options.Builder()
                 .server(config.natsUrl())
@@ -52,6 +61,9 @@ public final class NatsConnector implements HealthCheck, CloudEvents, AutoClosea
             Connection c = null;
             try {
                 c = Nats.connect(options);
+                if (callout != null) {
+                    callout.attach(c);
+                }
                 NatsMessaging m = NatsMessaging.wrap(Identity.controller(namespace), c);
                 m.ensureInfrastructure(BUCKETS);
                 for (var listener : onReady) {
@@ -109,8 +121,8 @@ public final class NatsConnector implements HealthCheck, CloudEvents, AutoClosea
             throw new IllegalStateException("messaging unavailable");
         }
         try {
-            io.nats.client.Message reply = c.request(io.ksmc.messaging.nats.Subjects.command(namespace, service),
-                    command.getBytes(java.nio.charset.StandardCharsets.UTF_8), Duration.ofSeconds(5));
+            io.nats.client.Message reply = c.request(Origin.command(Subjects.command(namespace, service), command),
+                    Duration.ofSeconds(5));
             if (reply == null || reply.isStatusMessage()) {
                 throw new IllegalStateException("service " + service + " did not acknowledge the command");
             }

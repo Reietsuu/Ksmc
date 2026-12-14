@@ -36,6 +36,7 @@ import io.ksmc.controller.http.SessionAuthenticator;
 import io.ksmc.controller.http.TemplateFilesApi;
 import io.ksmc.controller.internal.InternalApi;
 import io.ksmc.controller.internal.PodAuthenticator;
+import io.ksmc.controller.messaging.NatsAuthCallout;
 import io.ksmc.controller.messaging.NatsConnector;
 import io.ksmc.controller.module.DefaultModuleContext;
 import io.ksmc.controller.module.ModuleHost;
@@ -84,7 +85,9 @@ public final class KsmcController {
         HealthRegistry health = new HealthRegistry();
         health.register(new KubernetesHealthCheck(client, clock));
 
-        NatsConnector nats = new NatsConnector(config);
+        PodAuthenticator podAuth = new PodAuthenticator(client, clock);
+        NatsConnector nats = new NatsConnector(config, config.natsCallout()
+                ? NatsAuthCallout.create(client, config.namespace(), podAuth, clock) : null);
         health.register(nats);
 
         FileArtifactStorage storage = new FileArtifactStorage(Path.of(config.dataDir()));
@@ -163,7 +166,7 @@ public final class KsmcController {
         operator.start();
         ServiceDeletionWatcher deletions = new ServiceDeletionWatcher(nats, bridges).start(client, config.namespace());
 
-        InternalApi internal = new InternalApi(new PodAuthenticator(client, clock), client, storage, manifests,
+        InternalApi internal = new InternalApi(podAuth, client, storage, manifests,
                 config.bridgesDir());
         // API publique : comptes (Secret ksmc-accounts), sessions JWT, jetons d'API, audit.
         AccountStore accounts = new AccountStore(client, config.namespace(), clock);

@@ -17,15 +17,17 @@ public final class WrapperEnv {
     public final String natsUrl;
     public final String natsUser;
     public final String natsPassword;
+    /** Connexion à NATS avec le jeton du Pod ({@link #tokenFile}) plutôt qu'avec un compte partagé. */
+    public final boolean natsToken;
 
     public WrapperEnv(String controllerUrl, File tokenFile, String namespace, String service, File serverDir,
             int healthPort, String buildSpec) {
-        this(controllerUrl, tokenFile, namespace, service, serverDir, healthPort, buildSpec, null, null, null, null, null);
+        this(controllerUrl, tokenFile, namespace, service, serverDir, healthPort, buildSpec, null, null, null, null, null, false);
     }
 
     public WrapperEnv(String controllerUrl, File tokenFile, String namespace, String service, File serverDir,
             int healthPort, String buildSpec, String task, String environment, String natsUrl, String natsUser,
-            String natsPassword) {
+            String natsPassword, boolean natsToken) {
         this.controllerUrl = controllerUrl;
         this.tokenFile = tokenFile;
         this.namespace = namespace;
@@ -38,6 +40,7 @@ public final class WrapperEnv {
         this.natsUrl = natsUrl;
         this.natsUser = natsUser;
         this.natsPassword = natsPassword;
+        this.natsToken = natsToken;
     }
 
     public static WrapperEnv fromSystem() {
@@ -57,7 +60,8 @@ public final class WrapperEnv {
                 env.get("KSMC_ENVIRONMENT"),
                 env.get("KSMC_NATS_URL"),
                 env.get("KSMC_NATS_USER"),
-                env.get("KSMC_NATS_PASSWORD"));
+                env.get("KSMC_NATS_PASSWORD"),
+                "token".equals(env.get("KSMC_NATS_AUTH")));
     }
 
     private static String get(Map<String, String> env, String key, String def) {

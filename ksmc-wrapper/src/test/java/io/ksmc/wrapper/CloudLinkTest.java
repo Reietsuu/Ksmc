@@ -2,6 +2,7 @@ package io.ksmc.wrapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.ksmc.messaging.nats.Origin;
 import io.ksmc.messaging.nats.Subjects;
 import io.nats.client.Connection;
 import io.nats.client.Message;
@@ -34,14 +35,13 @@ class CloudLinkTest {
     @Test
     void consoleCommandsAreForwardedAndAcknowledged() throws Exception {
         List<String> received = new CopyOnWriteArrayList<>();
-        WrapperEnv env = new WrapperEnv("http://x", null, "prod", "lobby-1", null, 0, null, "lobby", "server", url, null, null);
+        WrapperEnv env = new WrapperEnv("http://x", null, "prod", "lobby-1", null, 0, null, "lobby", "server", url, null, null, false);
         try (CloudLink link = new CloudLink(env, received::add)) {
             link.connect();
             assertThat(link.isConnected()).isTrue();
 
             try (Connection controller = Nats.connect(url)) {
-                Message reply = controller.request(Subjects.command("prod", "lobby-1"),
-                        "say hello".getBytes(StandardCharsets.UTF_8), Duration.ofSeconds(3));
+                Message reply = controller.request(Origin.command(Subjects.command("prod", "lobby-1"), "say hello"), Duration.ofSeconds(3));
 
                 assertThat(new String(reply.getData(), StandardCharsets.UTF_8)).isEqualTo("ok");
                 assertThat(received).containsExactly("say hello");
@@ -51,13 +51,13 @@ class CloudLinkTest {
 
     @Test
     void failedCommandIsReported() throws Exception {
-        WrapperEnv env = new WrapperEnv("http://x", null, "prod", "lobby-2", null, 0, null, "lobby", "server", url, null, null);
+        WrapperEnv env = new WrapperEnv("http://x", null, "prod", "lobby-2", null, 0, null, "lobby", "server", url, null, null, false);
         try (CloudLink link = new CloudLink(env, c -> {
             throw new java.io.IOException("server is not running");
         })) {
             link.connect();
             try (Connection controller = Nats.connect(url)) {
-                Message reply = controller.request(Subjects.command("prod", "lobby-2"), "list".getBytes(StandardCharsets.UTF_8),
+                Message reply = controller.request(Origin.command(Subjects.command("prod", "lobby-2"), "list"),
                         Duration.ofSeconds(3));
                 assertThat(new String(reply.getData(), StandardCharsets.UTF_8)).startsWith("error:");
             }
@@ -67,7 +67,7 @@ class CloudLinkTest {
     @Test
     void bridgeReportsOfThisServiceAreForwarded() throws Exception {
         List<io.ksmc.wire.bridge.ServiceReport> reports = new CopyOnWriteArrayList<>();
-        WrapperEnv env = new WrapperEnv("http://x", null, "prod", "lobby-3", null, 0, null, "lobby", "server", url, null, null);
+        WrapperEnv env = new WrapperEnv("http://x", null, "prod", "lobby-3", null, 0, null, "lobby", "server", url, null, null, false);
         try (CloudLink link = new CloudLink(env, c -> { }, reports::add)) {
             link.connect();
             try (Connection bridge = Nats.connect(url)) {

@@ -1,6 +1,7 @@
 package io.ksmc.bridge;
 
 import io.ksmc.messaging.nats.NatsMessaging;
+import io.ksmc.messaging.nats.Origin;
 import io.ksmc.wire.Wire;
 import io.ksmc.wire.bridge.BridgeSubjects;
 import io.ksmc.wire.bridge.PlayerAction;
@@ -111,7 +112,9 @@ public final class KsmcBridge implements AutoCloseable {
         while (!closed && messaging == null) {
             try {
                 Identity id = Identity.service(env.namespace, env.service, env.task, env.environment);
-                messaging = NatsMessaging.connect(id, env.natsUrl, env.natsUser, env.natsPassword);
+                messaging = env.natsTokenFile != null
+                        ? NatsMessaging.connectWithTokenFile(id, env.natsUrl, env.natsTokenFile)
+                        : NatsMessaging.connect(id, env.natsUrl, env.natsUser, env.natsPassword);
             } catch (Exception e) {
                 platform.log("[ksmc] cloud injoignable (" + e.getMessage() + "), nouvel essai dans 5 s");
                 sleep(5000);
@@ -330,7 +333,7 @@ public final class KsmcBridge implements AutoCloseable {
             return;
         }
         try {
-            m.connection().publish(BridgeSubjects.playerEvent(env.namespace, type), Wire.toJson(p).getBytes(UTF8));
+            m.connection().publish(BridgeSubjects.playerEvent(env.namespace, env.service, type), Wire.toJson(p).getBytes(UTF8));
             KeyValueApi kv = m.keyValue(BridgeSubjects.PLAYERS_BUCKET);
             if ("disconnect".equals(type)) {
                 // la session a pu être reprise par un autre proxy (politique replace) : ne pas l'effacer
@@ -659,6 +662,9 @@ public final class KsmcBridge implements AutoCloseable {
     private void subscribeBroadcasts() {
         final Connection c = messaging.connection();
         final Dispatcher d = c.createDispatcher(msg -> {
+            if (!Origin.isDirect(msg)) {
+                return;
+            }
             String text = new String(msg.getData(), UTF8);
             for (Platform.OnlinePlayer p : platform.onlinePlayers()) {
                 platform.messagePlayer(p.uuid, text);
@@ -677,6 +683,9 @@ public final class KsmcBridge implements AutoCloseable {
     private void subscribePlayerActions() {
         final Connection c = messaging.connection();
         final Dispatcher d = c.createDispatcher(msg -> {
+            if (!Origin.isDirect(msg)) {
+                return;
+            }
             PlayerAction action = Wire.fromJson(new String(msg.getData(), UTF8), PlayerAction.class);
             String result = execute(action);
             if (msg.getReplyTo() != null) {

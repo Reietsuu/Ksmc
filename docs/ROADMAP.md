@@ -23,7 +23,7 @@ sont prévues ou ouvertes aux contributions ; la plupart s'appuient sur les poin
 | Multi-cluster | Plusieurs clusters pour un même réseau (proxies et serveurs répartis) | messagerie NATS (leaf nodes), registre |
 | Haute disponibilité | Plusieurs réplicas du controller (élection de leader, stockage partagé) | JOSDK leader election |
 | Images natives | Controller et CLI compilés avec GraalVM (démarrage rapide, mémoire réduite) | build |
-| Permissions NATS par service | Un utilisateur NATS par service (aujourd'hui partagé) pour isoler les rapports | controller + chart |
+| Comptes NATS séparés | Services et controller dans des comptes NATS distincts, pour empêcher aussi les messages relayés par JetStream (voir [MESSAGING.md](MESSAGING.md#sécurité)) | controller + chart |
 | Traçage distribué | OpenTelemetry pour les réconciliations et l'API | observabilité |
 | Sauvegardes | Sauvegarde planifiée des services statiques (snapshots de volumes) | CRD + CronJob |
 | Autres logiciels | Purpur, Pufferfish, Sponge, Geyser/Floodgate | `SoftwareResolver` |

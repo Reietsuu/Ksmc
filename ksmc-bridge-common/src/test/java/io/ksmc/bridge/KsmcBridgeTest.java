@@ -133,7 +133,7 @@ class KsmcBridgeTest {
 
         b.playerDisconnect("uuid-1");
         await(() -> events.size() == 3);
-        assertThat(events).containsExactly("ksmc.prod.pev.login", "ksmc.prod.pev.switch", "ksmc.prod.pev.disconnect");
+        assertThat(events).containsExactly("ksmc.prod.pev.proxy-1.login", "ksmc.prod.pev.proxy-1.switch", "ksmc.prod.pev.proxy-1.disconnect");
         assertThat(controller.keyValue(BridgeSubjects.PLAYERS_BUCKET).get("uuid-1")).isNull();
     }
 
@@ -223,7 +223,7 @@ class KsmcBridgeTest {
         p1.playerDisconnect("uuid-2");
         await(() -> events.size() == 3);
         Thread.sleep(200);
-        assertThat(events).containsExactly("ksmc.prod.pev.login", "ksmc.prod.pev.login", "ksmc.prod.pev.disconnect");
+        assertThat(events).containsExactly("ksmc.prod.pev.proxy-1.login", "ksmc.prod.pev.proxy-1.login", "ksmc.prod.pev.proxy-1.disconnect");
     }
 
     @Test

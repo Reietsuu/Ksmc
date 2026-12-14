@@ -8,6 +8,7 @@ import io.ksmc.api.model.CloudServiceStatus;
 import io.ksmc.controller.messaging.CloudEvents;
 import io.ksmc.controller.messaging.Snapshots;
 import io.ksmc.messaging.nats.NatsMessaging;
+import io.ksmc.messaging.nats.Origin;
 import io.ksmc.wire.Wire;
 import io.ksmc.wire.bridge.BridgeSubjects;
 import io.ksmc.wire.bridge.PlayerInfo;
@@ -56,12 +57,20 @@ public final class BridgeHub {
     public void attach(NatsMessaging m) throws Exception {
         m.ensureBucket(BridgeSubjects.SERVICES_BUCKET, SERVICES_TTL);
         m.ensureBucket(BridgeSubjects.PLAYERS_BUCKET, PLAYERS_TTL);
-        m.connection().createDispatcher(msg -> onReport(Wire.fromJson(
-                new String(msg.getData(), StandardCharsets.UTF_8), ServiceReport.class)))
-                .subscribe(BridgeSubjects.reports(namespace));
         m.connection().createDispatcher(msg -> {
+            ServiceReport r = Wire.fromJson(new String(msg.getData(), StandardCharsets.UTF_8), ServiceReport.class);
+            // NATS garantit que seul un service publie sur son sujet : c'est lui, et non le contenu, qui fait foi
+            if (Origin.isDirect(msg) && r != null && msg.getSubject().equals(BridgeSubjects.report(namespace, r.service))) {
+                onReport(r);
+            }
+        }).subscribe(BridgeSubjects.reports(namespace));
+        m.connection().createDispatcher(msg -> {
+            PlayerInfo p = Wire.fromJson(new String(msg.getData(), StandardCharsets.UTF_8), PlayerInfo.class);
             String type = msg.getSubject().substring(msg.getSubject().lastIndexOf('.') + 1);
-            onPlayerEvent(type, Wire.fromJson(new String(msg.getData(), StandardCharsets.UTF_8), PlayerInfo.class));
+            if (Origin.isDirect(msg) && p != null && (msg.getSubject().equals(BridgeSubjects.playerEvent(namespace, p.proxy, type))
+                    || msg.getSubject().equals(BridgeSubjects.legacyPlayerEvent(namespace, type)))) {
+                onPlayerEvent(type, p);
+            }
         }).subscribe(BridgeSubjects.playerEvents(namespace));
         messaging = m;
     }

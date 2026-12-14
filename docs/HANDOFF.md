@@ -1,6 +1,11 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-14 (après v0.2.0 : `fix/service-deletion`, puis change p16 permissions NATS)
+Dernière mise à jour : 2026-12-14 (après v0.2.0 : PR #26, #27, #28 ouvertes)
+
+- **À merger dans l'ordre** : #27 (BungeeCord depuis GitHub Releases, débloque `helm install --wait`), #26
+  (`service.deleted`, 404), #28 (p16 permissions NATS, contient les deux autres), puis `openspec archive p16-nats-permissions`.
+- **v0.2.0 publiée** : `helm install --wait` échoue (Jenkins de BungeeCord fermé) ; sortir une version après #27.
+- **Reste** : transfert de joueurs 1.20.5+ à tester par le propriétaire avec un vrai client.
 
 - **p13-multiproxy terminé** (PR #17) : session unique (UUID + pseudo sans casse), commandes réseau, transfert à
   l'arrêt via `ProxyPreShutdownEvent`, tasks proxy multiples. Transfer 1.20.5+ testé en unitaire seulement.
@@ -10,7 +15,6 @@ Dernière mise à jour : 2026-12-14 (après v0.2.0 : `fix/service-deletion`, pui
 - **PR #22 mergée** : `ActionApi.edit()` réessaie sur 409 (conflit avec une écriture du reconciler).
 - **PR #24 mergée** : test e2e `/glist` multi-proxy fiabilisé (sessions réécrites + nouvel essai).
 - **v0.2.0** (2026-12-11) : PR `chore/release-v0.2.0` (versions chart/docs/exemples) puis tag `v0.2.0` sur `main`.
-- Suite proposée : change « permissions NATS par service » (docs/ROADMAP.md), à valider par le propriétaire.
 - OpenSpec reste en 1.14.1 (2.3.0 disponible, montée à faire plus tard sur une branche dédiée, décision du propriétaire).
 
 - **Mergé dans `main`** : p01 → p09 (PR #1 à #9), CI verte, changes archivés.
@@ -22,8 +26,8 @@ Dernière mise à jour : 2026-12-14 (après v0.2.0 : `fix/service-deletion`, pui
   Essai navigateur local possible sans cluster : `vite preview` + Playwright avec `page.route`/`page.routeWebSocket`.
 - **`service.deleted`** : publié pour toute suppression par un informer dédié (`ServiceDeletionWatcher`), sans
   finalizer ; seules les suppressions faites pendant que le controller est arrêté ne sont pas publiées.
-- **Sécurité à revoir** : tous les services partagent l'utilisateur NATS `service` ; un service peut publier les
-  rapports (joueurs, état) d'un autre service. Envisager des permissions NATS par service (p08/p11).
+- **Permissions NATS (p16)** : identité par service via Auth Callout (docs/MESSAGING.md, section Sécurité). Reste possible :
+  faux événement cloud ou fausse entrée `services` par relais JetStream (piste : comptes NATS séparés, ROADMAP).
 - **Corrigé** : `scripts/e2e-upgrade.sh` échouait parfois (« métriques absentes après mise à jour », 2026-10-22)
   sans lien avec le change ; la vérification lit `/metrics` 20 s après le redémarrage du controller.
 - E2E Velocity : le limiteur de connexions (3 s par IP) refuse deux connexions rapprochées via port-forward.
@@ -38,9 +42,11 @@ Dernière mise à jour : 2026-12-14 (après v0.2.0 : `fix/service-deletion`, pui
   (`validate --all --strict`) refuse ; écrire le Purpose avant de pousser.
 - Pas de `git push --force` (refusé) : après une divergence, fusionner `main` dans la branche plutôt que rebaser.
 
-- **NE PAS lancer l'e2e complet en local** : les serveurs de l'utilisateur occupent ~17 Go sur 22 ;
-  le 2026-10-19 l'e2e a saturé la machine (load 256, RAM 0, mongodb unhealthy). E2E = GitHub Actions
-  uniquement ; en local, au plus un cluster kind pour un diagnostic court, supprimé juste après.
+- **E2E en local** : autorisé par le propriétaire depuis le 2026-12-14 (RAM et disque libérés), à condition de vérifier
+  `free -m`/`df -h /`, de plafonner le nœud kind et de supprimer le cluster ensuite : le 2026-10-19 l'e2e avait saturé la
+  machine. Essai du 2026-12-14 bloqué avant les tests (volumes jamais créés), sans doute par
+  `fs.inotify.max_user_instances=128` (100 déjà pris par root) ; à relever par le propriétaire.
+- CI : trop de branches poussées en même temps → Maven Central répond 429 ; relancer (`gh run rerun <id> --failed`).
 
 - Port hôte 25565 occupé par un haproxy de l'utilisateur et :8080 par un autre service → ne jamais
   publier de port hôte par défaut ; `scripts/e2e-kind.sh` utilise un kubeconfig dédié `.tools/kubeconfig-ksmc`.

@@ -95,15 +95,19 @@ nats:
   fullnameOverride: ksmc-nats
   natsBox:
     enabled: false
-  # Deux comptes : "controller" (tous les droits) et "service" (Pods Minecraft : ne peuvent ni publier
-  # d'événements cloud ni de commandes console, ni gérer les streams JetStream).
-  # Les mots de passe sont générés dans le Secret ksmc-nats-auth (conservé lors des mises à jour).
+  # "controller" a tous les droits. Chaque service se connecte avec le jeton de son Pod : NATS le fait vérifier par le
+  # controller (auth_callout), qui n'accorde que les sujets de ce service. La clé de signature est dans le Secret
+  # ksmc-nats-callout, créé par le controller (le Pod NATS attend ce Secret au premier démarrage).
+  # "service" est l'ancien compte partagé : il ne sert qu'aux services démarrés avant la v0.3, jusqu'à leur
+  # redémarrage. Les mots de passe sont dans le Secret ksmc-nats-auth (conservé lors des mises à jour).
   container:
     env:
       KSMC_CONTROLLER_PASSWORD:
         valueFrom: {secretKeyRef: {name: ksmc-nats-auth, key: controller-password}}
       KSMC_SERVICE_PASSWORD:
         valueFrom: {secretKeyRef: {name: ksmc-nats-auth, key: service-password}}
+      KSMC_CALLOUT_ISSUER:
+        valueFrom: {secretKeyRef: {name: ksmc-nats-callout, key: issuer}}
   config:
     jetstream:
       enabled: true
@@ -112,6 +116,9 @@ nats:
           size: 2Gi
     merge:
       authorization:
+        auth_callout:
+          issuer: << $KSMC_CALLOUT_ISSUER >>
+          auth_users: [controller, service]
         users:
           - user: controller
             password: << $KSMC_CONTROLLER_PASSWORD >>
@@ -129,3 +136,7 @@ nats:
                   - "$JS.API.STREAM.MSG.DELETE.>"
                   - "$JS.API.STREAM.SNAPSHOT.>"
                   - "$JS.API.STREAM.RESTORE.>"
+              subscribe:
+                deny:
+                  # demandes d'authentification : elles contiennent les jetons des services
+                  - "$SYS.>"

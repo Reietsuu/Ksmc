@@ -104,13 +104,41 @@ kv.update("games-played", "2".getBytes(UTF_8), rev);            // MessagingExce
 
 ## Sécurité
 
-Le chart crée deux comptes NATS (mots de passe aléatoires dans le Secret `ksmc-nats-auth`) :
+- Le compte `controller` a tous les droits (mot de passe aléatoire dans le Secret `ksmc-nats-auth`).
+- Chaque **service** se connecte avec le jeton Kubernetes de son Pod. NATS demande au controller de le vérifier
+  (*auth callout*, clé dans le Secret `ksmc-nats-callout`) et n'accorde que les sujets de ce service :
 
-- `controller` : tous les droits ;
-- `service` (Pods Minecraft) : **interdit** de publier des événements (`ksmc.*.ev.>`), des commandes
-  console (`ksmc.*.cmd.>`) et de créer/modifier/supprimer des streams JetStream.
+| Un service peut… | Serveur | Proxy |
+|---|---|---|
+| publier son propre rapport (`report.<service>`) | oui | oui |
+| publier ses événements joueurs (`pev.<service>.*`), écrire le bucket `players`, faire une annonce | non | oui |
+| recevoir ses propres commandes, actions joueurs, messages de channel et réponses | oui | oui |
+| envoyer des messages de channel et des actions joueurs, écrire le bucket `shared` | oui | oui |
+| lire les événements cloud et les buckets `shared`, `services`, `players` | oui | oui |
 
-Limite connue (v1) : l'isolation entre namespaces repose sur les sujets ; pour des locataires mutuellement
+Tout le reste est refusé. Les nouvelles connexions ont besoin du controller : s'il est arrêté, les services déjà
+connectés continuent, les autres réessaient jusqu'à son retour.
+
+**Mise à jour depuis la v0.2** : les services déjà démarrés gardent l'ancien compte partagé `service` jusqu'à leur
+redémarrage. Une fois tous les services redémarrés, changer son mot de passe le neutralise :
+
+```bash
+kubectl -n ksmc patch secret ksmc-nats-auth -p "{\"stringData\":{\"service-password\":\"$(openssl rand -hex 24)\"}}"
+kubectl -n ksmc rollout restart statefulset/ksmc-nats
+```
+
+**NATS externe** (`nats.enabled=false`) : les services partagent le compte `nats.externalAuth.serviceUser`, sans
+isolation entre eux.
+
+**Limites connues** :
+
+- NATS limite qui publie, mais un plugin malveillant peut faire relayer un message par JetStream ou par un composant
+  qui répond à une requête. Les commandes console, rapports, annonces et actions joueurs écartent ces messages ; un faux
+  événement cloud ou une fausse entrée du bucket `services` restent possibles par ce biais.
+- Le champ `sender` d'un message de channel est déclaré par l'émetteur : ne pas s'y fier pour accorder un droit.
+- Un proxy peut écrire toutes les entrées du bucket `players`.
+
+- L'isolation entre namespaces repose sur les sujets ; pour des locataires mutuellement
 hostiles, utiliser des installations NATS séparées (`nats.enabled=false`, `nats.externalUrl`).
 
 ## Envoyer une commande à la main
@@ -118,5 +146,5 @@ hostiles, utiliser des installations NATS séparées (`nats.enabled=false`, `nat
 ```bash
 kubectl -n ksmc port-forward svc/ksmc-nats 4222 &
 PASS=$(kubectl -n ksmc get secret ksmc-nats-auth -o jsonpath='{.data.controller-password}' | base64 -d)
-nats --server nats://controller:$PASS@127.0.0.1:4222 req ksmc.ksmc.cmd.lobby-1 "say Bonjour"
+nats --server nats://controller:$PASS@127.0.0.1:4222 req -H Ksmc-Command:1 ksmc.ksmc.cmd.lobby-1 "say Bonjour"
 ```
