@@ -18,7 +18,7 @@
 
 - [x] 3.1 CLI `ksmc service backup` ; tests ; vérifier `./gradlew :ksmc-cli:test -q`
 - [x] 3.2 Dashboard : bloc « Sauvegardes » ; test vitest ; vérifier `cd dashboard && npm test`
-- [ ] 3.3 E2E : sauvegarder, modifier, restaurer un service statique ; vérifier en CI (`gh run watch`)
+- [x] 3.3 E2E : sauvegarder, modifier, restaurer un service statique ; vérifier en CI (`gh run watch`)
 - [x] 3.4 Docs : USAGE, ROADMAP, OBSERVABILITY, taille du PVC ; vérifier `openspec validate --all --strict`
 - [x] 3.5 Commit + push (`feat: backups in CLI and dashboard`)
 
