@@ -1,0 +1,11 @@
+{{- if gt (int .Values.controller.replicas) 1 }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "ksmc.fullname" . }}-controller
+  labels: {{- include "ksmc.labels" . | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels: {{- include "ksmc.controllerSelector" . | nindent 6 }}
+{{- end }}

@@ -7,6 +7,9 @@ metadata:
     app.kubernetes.io/component: controller
 spec:
   type: {{ .Values.service.type }}
-  selector: {{- include "ksmc.controllerSelector" . | nindent 4 }}
+  selector:
+    {{- include "ksmc.controllerSelector" . | nindent 4 }}
+    # Posé par le controller actif sur son Pod : les remplaçants ne reçoivent pas de trafic.
+    ksmc.io/leader: "true"
   ports:
     - {name: http, port: {{ .Values.service.port }}, targetPort: http}

@@ -1,9 +1,10 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-14 (p17 sauvegardes en cours, PR #31)
+Dernière mise à jour : 2026-12-14 (p18 haute disponibilité en cours)
 
-- **p17-backups** (PR #31, `feat/p17-backups`) : terminé, CI verte (e2e `BackupE2eTest` compris) ; reste le
-  merge, après accord du propriétaire, puis `openspec archive p17-backups`. Suite prévue : haute disponibilité.
+- **p18-high-availability** (`feat/p18-high-availability`) : code, tests et docs terminés, bascule réelle réussie en local
+  (`scripts/e2e-ha.sh`) ; reste la CI complète (tâche 2.2), puis merge après accord du propriétaire et archivage.
+- **p17-backups mergé** (PR #31) : à archiver (`openspec archive p17-backups`) quand la CI de `main` est verte.
 
 - **Mergés dans `main` depuis la v0.2.0** : #27 (BungeeCord depuis GitHub Releases), #26 (`service.deleted`, 404),
   #28 (p16 permissions NATS, archivé).

@@ -42,6 +42,9 @@ Exemple avec un NATS existant :
 helm install ksmc deploy/helm/ksmc -n ksmc --set nats.enabled=false --set nats.externalUrl=nats://nats.infra:4222
 ```
 
+Pour survivre à la panne d'un nœud (deux controllers, NATS en cluster) : [haute disponibilité](HA.md), à choisir de
+préférence dès l'installation.
+
 ## Mettre à jour
 
 ```bash

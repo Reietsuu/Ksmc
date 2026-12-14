@@ -187,7 +187,7 @@ spec:
 Copier un JAR dans le stockage du controller (source `store`) :
 
 ```bash
-POD=$(kubectl -n ksmc get pod -l app.kubernetes.io/component=controller -o name | head -1)
+POD=$(kubectl -n ksmc get pod -l ksmc.io/leader=true -o name | head -1)
 kubectl -n ksmc cp build/libs/ksmc-module-hello.jar ${POD#pod/}:/data/modules/hello.jar -c controller
 ```
 

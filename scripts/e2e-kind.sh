@@ -102,3 +102,9 @@ KSMC_NAMESPACE="$NAMESPACE" ./gradlew -q :ksmc-e2e:test -Pe2e --rerun-tasks
 step "Procédure de test manuelle (docs/TESTING.md)"
 # Mot de passe admin déjà changé par les scénarios (ApiClient.ADMIN_PASSWORD).
 KSMC_PASSWORD=e2e-admin-password scripts/testing-md.sh
+
+step "Haute disponibilité"
+# Place libérée avant d'installer la seconde instance (les CRDs, hors release, restent).
+kubectl -n "$NAMESPACE" delete mctask,mcsvc --all --timeout=180s >/dev/null
+helm uninstall ksmc -n "$NAMESPACE" --wait >/dev/null
+KSMC_CLUSTER="$CLUSTER" KSMC_TAG="$TAG" scripts/e2e-ha.sh
