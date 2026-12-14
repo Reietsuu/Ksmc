@@ -1,6 +1,7 @@
 package io.ksmc.controller.reconciler;
 
 import io.javaoperatorsdk.operator.api.reconciler.Context;
+import io.javaoperatorsdk.operator.api.reconciler.ErrorStatusUpdateControl;
 import io.javaoperatorsdk.operator.api.reconciler.Reconciler;
 import io.javaoperatorsdk.operator.api.reconciler.UpdateControl;
 import io.ksmc.api.model.SoftwareDefinition;
@@ -24,6 +25,11 @@ public final class SoftwareDefinitionReconciler implements Reconciler<SoftwareDe
 
     public SoftwareDefinitionReconciler(SoftwareCatalog catalog) {
         this.catalog = catalog;
+    }
+
+    @Override
+    public ErrorStatusUpdateControl<SoftwareDefinition> updateErrorStatus(SoftwareDefinition def, Context<SoftwareDefinition> context, Exception e) {
+        return DeletedPrimary.handle(context.getClient(), def, e);
     }
 
     @Override

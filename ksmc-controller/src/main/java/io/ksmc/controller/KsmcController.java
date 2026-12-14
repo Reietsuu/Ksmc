@@ -43,6 +43,7 @@ import io.ksmc.controller.module.ModuleSources;
 import io.ksmc.controller.reconciler.CloudServiceReconciler;
 import io.ksmc.controller.reconciler.EventRecorder;
 import io.ksmc.controller.reconciler.KsmcModuleReconciler;
+import io.ksmc.controller.reconciler.ServiceDeletionWatcher;
 import io.ksmc.controller.reconciler.ServiceGroupReconciler;
 import io.ksmc.controller.reconciler.ServiceTaskReconciler;
 import io.ksmc.controller.reconciler.SoftwareDefinitionReconciler;
@@ -160,6 +161,7 @@ public final class KsmcController {
             }
         });
         operator.start();
+        ServiceDeletionWatcher deletions = new ServiceDeletionWatcher(nats, bridges).start(client, config.namespace());
 
         InternalApi internal = new InternalApi(new PodAuthenticator(client, clock), client, storage, manifests,
                 config.bridgesDir());
@@ -192,6 +194,7 @@ public final class KsmcController {
             LOG.info("Arrêt du controller");
             http.close();
             operator.stop();
+            deletions.close();
             modules.disableAll();
             audit.close();
             nats.close();

@@ -113,6 +113,8 @@ public final class BridgeHub {
         ServiceReport previous = reports.put(r.service, r);
         CloudService svc = client.resources(CloudService.class).inNamespace(namespace).withName(r.service).get();
         if (svc == null) {
+            // dernier rapport d'un service supprimé dont le Pod s'arrête encore
+            reports.remove(r.service);
             return;
         }
         if (r.frozen != null && (previous == null || previous.frozen == null)) {

@@ -149,7 +149,7 @@ class ServiceTaskReconcilerTest {
             t = run(t);
         }
         assertThat(Conditions.isTrue(t.getStatus(), ServiceTaskReconciler.DEGRADED)).isTrue();
-        assertThat(published).extracting(e -> e.type).contains("service.deleted", "task.degraded");
+        assertThat(published).extracting(e -> e.type).contains("task.degraded").doesNotContain("service.deleted");
         assertThat(t.getStatus().failureWindow.failures).isEqualTo(5);
         assertThat(services()).isEmpty();
 

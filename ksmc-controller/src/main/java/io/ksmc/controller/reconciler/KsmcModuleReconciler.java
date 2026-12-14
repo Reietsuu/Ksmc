@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.utils.Serialization;
 import io.javaoperatorsdk.operator.api.reconciler.Context;
+import io.javaoperatorsdk.operator.api.reconciler.ErrorStatusUpdateControl;
 import io.javaoperatorsdk.operator.api.reconciler.Reconciler;
 import io.javaoperatorsdk.operator.api.reconciler.UpdateControl;
 import io.ksmc.api.model.KsmcModule;
@@ -51,6 +52,11 @@ public final class KsmcModuleReconciler implements Reconciler<KsmcModule> {
         this.namespace = namespace;
         this.host = host;
         this.sources = sources;
+    }
+
+    @Override
+    public ErrorStatusUpdateControl<KsmcModule> updateErrorStatus(KsmcModule module, Context<KsmcModule> context, Exception e) {
+        return DeletedPrimary.handle(context.getClient(), module, e);
     }
 
     @Override
