@@ -2,9 +2,9 @@
 
 Dernière mise à jour : 2026-12-14 (p18 haute disponibilité en cours)
 
-- **p18-high-availability** (`feat/p18-high-availability`) : code, tests et docs terminés, bascule réelle réussie en local
-  (`scripts/e2e-ha.sh`) ; reste la CI complète (tâche 2.2), puis merge après accord du propriétaire et archivage.
-- **p17-backups mergé** (PR #31) : à archiver (`openspec archive p17-backups`) quand la CI de `main` est verte.
+- **p18-high-availability** (`feat/p18-high-availability`) : terminé, CI verte (PR #32, bascule réelle comprise,
+  `scripts/e2e-ha.sh`) ; reste le merge après accord du propriétaire, puis l'archivage.
+- **p17-backups mergé et archivé** (PR #31). Ni p17 ni p18 ne sont dans une release : prochaine version 0.4.0.
 
 - **Mergés dans `main` depuis la v0.2.0** : #27 (BungeeCord depuis GitHub Releases), #26 (`service.deleted`, 404),
   #28 (p16 permissions NATS, archivé).
