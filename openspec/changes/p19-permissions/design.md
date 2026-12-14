@@ -27,6 +27,9 @@ le thread principal. La réponse doit donc venir de la mémoire locale, et survi
 7. **Joueur désigné par nom** : joueurs connectés, puis joueurs déjà enregistrés ; sinon l'UUID est demandé. Pas d'appel à
    Mojang (service externe, et faux en mode hors ligne).
 8. **Durée limitée** évaluée par chaque serveur à l'heure de la vérification : pas de message à l'expiration.
+9. **Bukkit : installation à `PlayerJoinEvent`**, et non `PlayerLoginEvent` dont l'écoute désactive des fonctions des Paper
+   récents. Un plugin qui vérifie un droit pendant la connexion (place réservée) ne voit donc pas encore ceux du réseau.
+10. **Permissions parentes déclarées par un plugin** (`plugin.yml`) non développées : accorder la permission voulue ou un joker.
 
 ## Risks / Trade-offs
 

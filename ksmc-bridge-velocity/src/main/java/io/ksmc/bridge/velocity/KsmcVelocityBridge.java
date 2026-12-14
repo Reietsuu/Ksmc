@@ -5,10 +5,12 @@ import com.velocitypowered.api.command.CommandManager;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.command.SimpleCommand;
 import com.velocitypowered.api.event.ResultedEvent;
+import com.velocitypowered.api.event.PostOrder;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.DisconnectEvent;
 import com.velocitypowered.api.event.connection.LoginEvent;
 import com.velocitypowered.api.event.connection.PostLoginEvent;
+import com.velocitypowered.api.event.permission.PermissionsSetupEvent;
 import com.velocitypowered.api.event.player.KickedFromServerEvent;
 import com.velocitypowered.api.event.player.PlayerChooseInitialServerEvent;
 import com.velocitypowered.api.event.player.ServerConnectedEvent;
@@ -16,6 +18,8 @@ import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.event.proxy.ProxyPingEvent;
 import com.velocitypowered.api.event.proxy.ProxyPreShutdownEvent;
 import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
+import com.velocitypowered.api.permission.PermissionFunction;
+import com.velocitypowered.api.permission.Tristate;
 import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.proxy.ConsoleCommandSource;
 import com.velocitypowered.api.proxy.Player;
@@ -154,6 +158,20 @@ public final class KsmcVelocityBridge implements Platform {
         for (String line : bridge.commands().execute(perms, name, args)) {
             source.sendMessage(text(line));
         }
+    }
+
+    /** Permissions du réseau d'abord, puis celles prévues par Velocity ou un autre plugin. */
+    @Subscribe(order = PostOrder.LAST)
+    public void onPermissionsSetup(PermissionsSetupEvent event) {
+        if (bridge == null || !(event.getSubject() instanceof Player p)) {
+            return;
+        }
+        PermissionFunction fallback = event.createFunction(event.getSubject());
+        String uuid = p.getUniqueId().toString();
+        event.setProvider(subject -> permission -> {
+            Boolean b = bridge.permissions().check(uuid, permission);
+            return b == null ? fallback.getPermissionValue(permission) : Tristate.fromBoolean(b);
+        });
     }
 
     /** Avant que Velocity ne déconnecte les joueurs : transfert vers un autre proxy de la task, sinon expulsion. */

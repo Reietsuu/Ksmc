@@ -10,8 +10,8 @@
 - [x] 2.3 Page du dashboard
 
 ## 3. Serveurs
-- [ ] 3.1 Cache commun et API des plugins 1.2.0 + tests
-- [ ] 3.2 Velocity, BungeeCord, Bukkit
+- [x] 3.1 Cache commun et API des plugins 1.2.0 + tests
+- [x] 3.2 Velocity, BungeeCord, Bukkit
 
 ## 4. Vérification et docs
 - [ ] 4.1 Test e2e : droit accordé puis retiré sans redémarrage, sur proxy et serveur

@@ -20,6 +20,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class KsmcBukkitBridge extends JavaPlugin implements Platform {
     private KsmcBridge bridge;
     private Method paperTps;
+    private BukkitPermissions permissions;
 
     @Override
     public void onEnable() {
@@ -30,10 +31,22 @@ public final class KsmcBukkitBridge extends JavaPlugin implements Platform {
         }
         bridge = new KsmcBridge(BridgeEnv.fromSystem(), this);
         bridge.start();
+        if (bridge.env().isManaged()) {
+            permissions = new BukkitPermissions(bridge.permissions(), getLogger());
+            getServer().getPluginManager().registerEvents(permissions, this);
+            for (Player p : Bukkit.getOnlinePlayers()) { // /reload
+                permissions.install(p);
+            }
+        }
     }
 
     @Override
     public void onDisable() {
+        if (permissions != null) {
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                permissions.uninstall(p);
+            }
+        }
         if (bridge != null) {
             bridge.close();
         }
@@ -168,6 +181,19 @@ public final class KsmcBukkitBridge extends JavaPlugin implements Platform {
             return Math.min(20.0, Math.round(tps[0] * 100.0) / 100.0);
         } catch (Exception e) {
             return null;
+        }
+    }
+
+    @Override
+    public void permissionsChanged() {
+        if (permissions != null) {
+            mainThread().execute(new Runnable() {
+                public void run() {
+                    for (Player p : Bukkit.getOnlinePlayers()) {
+                        permissions.refreshCommands(p);
+                    }
+                }
+            });
         }
     }
 

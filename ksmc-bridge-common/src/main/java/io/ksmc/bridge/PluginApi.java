@@ -349,6 +349,33 @@ final class PluginApi implements KsmcPluginApi {
     }
 
     @Override
+    public io.ksmc.plugin.Permissions permissions() {
+        final NetworkPermissions p = bridge.permissions();
+        return new io.ksmc.plugin.Permissions() {
+            public Result check(String uuid, String permission) {
+                Boolean b = p.check(uuid, permission);
+                return b == null ? Result.UNDEFINED : b ? Result.ALLOWED : Result.DENIED;
+            }
+
+            public List<String> groups(String uuid) {
+                List<String> out = new ArrayList<String>();
+                for (io.ksmc.wire.permissions.PermissionGroup g : p.resolver().groupsOf(uuid)) {
+                    out.add(g.name);
+                }
+                return out;
+            }
+
+            public String prefix(String uuid) {
+                return p.resolver().prefix(uuid);
+            }
+
+            public String suffix(String uuid) {
+                return p.resolver().suffix(uuid);
+            }
+        };
+    }
+
+    @Override
     public KeyValue keyValue(final String bucket) {
         return new KeyValue() {
             public CompletableFuture<String> get(final String key) {

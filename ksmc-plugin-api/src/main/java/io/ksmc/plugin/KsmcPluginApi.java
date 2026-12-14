@@ -60,4 +60,13 @@ public interface KsmcPluginApi {
     default Metrics metrics(String plugin) {
         throw new UnsupportedOperationException("métriques indisponibles : bridge Ksmc antérieur à l'API 1.1.0");
     }
+
+    /**
+     * Groupes, préfixes et permissions des joueurs. Depuis l'API 1.2.0.
+     *
+     * @throws UnsupportedOperationException si le bridge est antérieur à l'API 1.2.0
+     */
+    default Permissions permissions() {
+        throw new UnsupportedOperationException("permissions indisponibles : bridge Ksmc antérieur à l'API 1.2.0");
+    }
 }

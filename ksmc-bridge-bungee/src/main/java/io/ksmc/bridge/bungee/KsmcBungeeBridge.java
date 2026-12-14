@@ -15,6 +15,7 @@ import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.api.chat.TextComponent;
 import net.md_5.bungee.api.config.ServerInfo;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
+import net.md_5.bungee.api.event.PermissionCheckEvent;
 import net.md_5.bungee.api.event.PlayerDisconnectEvent;
 import net.md_5.bungee.api.event.PostLoginEvent;
 import net.md_5.bungee.api.event.ProxyPingEvent;
@@ -52,6 +53,17 @@ public final class KsmcBungeeBridge extends Plugin implements Listener, Platform
     }
 
     // ---- Événements ------------------------------------------------------------------------------
+
+    @EventHandler
+    public void onPermissionCheck(PermissionCheckEvent event) {
+        if (event.getSender() instanceof ProxiedPlayer) {
+            Boolean b = bridge.permissions().check(((ProxiedPlayer) event.getSender()).getUniqueId().toString(),
+                    event.getPermission());
+            if (b != null) {
+                event.setHasPermission(b);
+            }
+        }
+    }
 
     @EventHandler
     public void onPostLogin(PostLoginEvent event) {
