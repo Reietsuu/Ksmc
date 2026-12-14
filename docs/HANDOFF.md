@@ -1,10 +1,10 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-14 (p18 haute disponibilité en cours)
+Dernière mise à jour : 2026-12-14 (v0.4.0 : p17 + p18)
 
-- **p18-high-availability** (`feat/p18-high-availability`) : terminé, CI verte (PR #32, bascule réelle comprise,
-  `scripts/e2e-ha.sh`) ; reste le merge après accord du propriétaire, puis l'archivage.
-- **p17-backups mergé et archivé** (PR #31). Ni p17 ni p18 ne sont dans une release : prochaine version 0.4.0.
+- **v0.4.0** (2026-12-14) : sauvegardes des services statiques (p17, PR #31) et haute disponibilité (p18, PR #32), archivés.
+  PR `chore/release-v0.4.0` (versions chart/docs/exemples) puis tag `v0.4.0` sur `main`.
+- **Suite** : p19, module de permissions, puis panneaux.
 
 - **Mergés dans `main` depuis la v0.2.0** : #27 (BungeeCord depuis GitHub Releases), #26 (`service.deleted`, 404),
   #28 (p16 permissions NATS, archivé).
