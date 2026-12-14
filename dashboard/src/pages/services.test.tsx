@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import { FakeWebSocket, me, mockApi, renderApp } from '../test/utils';
 import ServicesPage, { filterServices } from './ServicesPage';
-import ServicePage, { formatBytes } from './ServicePage';
+import ServicePage from './ServicePage';
+import { formatBytes } from '../components/ui';
 
 const svc = (name: string, task: string, phase: string) => ({ metadata: { name }, spec: { task }, status: { phase, onlinePlayers: 1, maxPlayers: 20 } });
 const items = [svc('lobby-1', 'lobby', 'Running'), svc('lobby-2', 'lobby', 'Starting'), svc('proxy-1', 'proxy', 'Running')];

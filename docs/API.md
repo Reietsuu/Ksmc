@@ -155,6 +155,10 @@ Joueurs connectés : `GET /api/v1/players`, `GET /api/v1/players/<nom ou uuid>`.
 | `POST /api/v1/services/<service>/stop` · `start` · `restart` | `ksmc.service.write` | arrêt, démarrage (statique), redémarrage |
 | `POST /api/v1/services/<service>/command` `{"command": "list"}` | `ksmc.service.command` | commande console |
 | `POST /api/v1/services/<service>/deploy` `{"template": "lobby/backup"}` | `ksmc.service.command` + `ksmc.template.write` | copie le dossier du service dans un template `storage` |
+| `GET /api/v1/services/<service>/backups` | `ksmc.service.read` | sauvegardes du service statique |
+| `POST /api/v1/services/<service>/backups` | `ksmc.service.backup` | sauvegarde maintenant (202, asynchrone) |
+| `GET` / `DELETE /api/v1/services/<service>/backups/<id>` | `ksmc.service.backup` | télécharge (ZIP) / supprime une sauvegarde |
+| `POST /api/v1/services/<service>/backups/<id>/restore` | `ksmc.service.backup` | restaure : le service redémarre avec ses fichiers |
 | `POST /api/v1/players/<joueur>/send` `{"task": "lobby"}` (ou `service`) | `ksmc.player.action` | envoie le joueur |
 | `POST /api/v1/players/<joueur>/kick` `{"reason": "..."}` · `message` `{"text"}` · `title` `{"title","subtitle"}` | `ksmc.player.action` | expulse, message, titre |
 

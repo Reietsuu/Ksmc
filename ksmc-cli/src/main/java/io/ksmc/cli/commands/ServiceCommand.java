@@ -11,7 +11,7 @@ import picocli.CommandLine.Parameters;
 @Command(name = "service", description = "Services (CloudService)", subcommands = {ResourceGroup.ListCmd.class,
         ResourceGroup.GetCmd.class, ResourceGroup.ApplyCmd.class, ResourceGroup.DeleteCmd.class, ServiceCommand.Stop.class,
         ServiceCommand.StartCmd.class, ServiceCommand.Restart.class, ServiceCommand.Cmd.class, ServiceCommand.Deploy.class,
-        ConsoleCommand.class, LogsCommand.class})
+        BackupCommand.class, ConsoleCommand.class, LogsCommand.class})
 public final class ServiceCommand extends ResourceGroup {
 
     @Override

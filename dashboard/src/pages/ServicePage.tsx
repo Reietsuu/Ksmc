@@ -3,17 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { useOne, useResourceMutations, type Service, type ServiceStatus } from '../api/resources';
 import { useSession } from '../auth/session';
 import { P } from '../auth/permissions';
+import { Backups } from '../components/Backups';
 import { Console } from '../components/Console';
 import { CodeEditor } from '../components/CodeEditor';
 import { toYaml } from '../components/ResourceEditor';
-import { ConfirmButton, ErrorBox, Loading, PhaseBadge } from '../components/ui';
-
-/** Octets lisibles : Mo jusqu'à 1 Go, puis Go (base 1024, comme la JVM). */
-export function formatBytes(bytes: number): string {
-  const mb = bytes / (1024 * 1024);
-  if (mb < 1024) return `${Math.round(mb)} Mo`;
-  return `${(mb / 1024).toFixed(1).replace(/\.0$/, '')} Go`;
-}
+import { ConfirmButton, ErrorBox, formatBytes, Loading, PhaseBadge } from '../components/ui';
 
 /** TPS, tas et GC remontés par le bridge ; rien si aucune valeur n'est connue. */
 function Resources({ st }: { st: ServiceStatus }) {
@@ -116,6 +110,7 @@ export default function ServicePage() {
         </table>
       </div>
       <Resources st={st} />
+      {s.spec.static && <Backups service={s.metadata.name} />}
       {can(P.SERVICE_CONSOLE) && (
         <>
           <h2>{t('console.title')}</h2>
