@@ -29,7 +29,7 @@ restaurer sans perdre la sauvegarde ni laisser un service à moitié restauré.
    versions n'écrivent pas leur monde à l'arrêt après `save-off`. Un fichier disparu pendant l'archive est ignoré.
 5. **Envoi en flux (chunked)**, sans copie sur le volume du service, souvent trop petit pour en contenir deux. Sur
    erreur, la connexion est coupée sans le bloc final : le controller voit une erreur et n'enregistre rien (écriture
-   atomique de `ArtifactStorage`).
+   atomique de `ArtifactStorage`). Les écritures inachevées à l'arrêt du controller sont effacées à son démarrage.
 6. **Le controller n'accepte que la sauvegarde qu'il a demandée**, une seule fois : un serveur compromis ne peut ni
    remplir le stockage ni réécrire ses anciennes sauvegardes. Conséquence : une sauvegarde en cours est perdue si le
    controller redémarre ; elle est rattrapée par la règle du point 1. Délais : 5 min pour commencer

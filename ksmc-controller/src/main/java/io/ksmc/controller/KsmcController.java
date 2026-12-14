@@ -93,7 +93,7 @@ public final class KsmcController {
                 ? NatsAuthCallout.create(client, config.namespace(), podAuth, clock) : null);
         health.register(nats);
 
-        FileArtifactStorage storage = new FileArtifactStorage(Path.of(config.dataDir()));
+        FileArtifactStorage storage = new FileArtifactStorage(Path.of(config.dataDir())).removeUnfinishedWrites();
         HttpClient httpClient = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build();
         // Extensions des modules (SPI) : reliées aux registres des consommateurs.
         ExtensionRegistry extensions = new ExtensionRegistry(e -> LOG.warn("Module : {}", e.toString()));

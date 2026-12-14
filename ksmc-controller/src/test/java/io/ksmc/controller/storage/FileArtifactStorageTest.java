@@ -74,4 +74,16 @@ class FileArtifactStorageTest {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
     }
+
+    @Test
+    void unfinishedWritesAreRemovedAtStartup(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        FileArtifactStorage first = new FileArtifactStorage(dir);
+        first.write("backups/test/s/a.zip", new java.io.ByteArrayInputStream("a".getBytes()));
+        java.nio.file.Path orphan = java.nio.file.Files.writeString(dir.resolve("backups/test/s/.b.zip123.ksmc-tmp"), "moitié");
+
+        FileArtifactStorage restarted = new FileArtifactStorage(dir).removeUnfinishedWrites();
+
+        assertThat(orphan).doesNotExist();
+        assertThat(restarted.list("backups")).containsExactly("backups/test/s/a.zip");
+    }
 }
