@@ -17,6 +17,8 @@ import java.util.Map;
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 @ValidationRule(value = "self.maxServiceCount == -1 || self.maxServiceCount >= self.minServiceCount",
         message = "maxServiceCount must be -1 or >= minServiceCount")
+@ValidationRule(value = "!has(self.backup) || (has(self.static) && self.static)",
+        message = "backup requires static: true")
 public class ServiceTaskSpec extends RuntimeConfig {
     @Required
     public Environment environment;
@@ -55,6 +57,8 @@ public class ServiceTaskSpec extends RuntimeConfig {
     public UpdateStrategy updateStrategy;
     public StorageSpec storage;
     public DeployOnStop deployOnStop;
+    /** Sauvegardes planifiées des services (tasks statiques) ; modifiable sans redémarrer les services. */
+    public Backup backup;
     /** Serveurs : participation au routage fallback/lobby des proxies. */
     public Fallback fallback;
     /** Proxies : exposition hors du cluster. */
@@ -91,6 +95,21 @@ public class ServiceTaskSpec extends RuntimeConfig {
         @Required
         public String template;
         /** Motifs glob exclus. */
+        public List<String> excludes = new ArrayList<>();
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    public static class Backup {
+        /** Expression cron Unix (ex. {@code 0 3 * * *}). */
+        @Required
+        public String schedule;
+        @Default("UTC")
+        public String timeZone = "UTC";
+        /** Nombre de sauvegardes planifiées conservées par service ; les manuelles ne sont pas comptées. */
+        @Min(1)
+        @Default("7")
+        public int keep = 7;
+        /** Motifs glob exclus, en plus de {@code logs/}, {@code cache/}, {@code libraries/} et {@code versions/}. */
         public List<String> excludes = new ArrayList<>();
     }
 

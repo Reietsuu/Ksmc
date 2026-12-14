@@ -88,6 +88,29 @@ class CommandsTest extends CliTestSupport {
     }
 
     @Test
+    void serviceBackups(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        String base = "/api/v1/services/survie-1/backups";
+        api.on("GET " + base, 200, "{\"backups\":[{\"id\":\"20261214-030000\",\"created\":\"2026-12-14T03:00:00Z\","
+                        + "\"size\":12,\"type\":\"scheduled\"}]}")
+                .on("POST " + base, 202, "{\"id\":\"20261214-101500-manual\"}")
+                .on("POST " + base + "/20261214-030000/restore", 202, "{}")
+                .on("DELETE " + base + "/20261214-030000", 204, "");
+        api.routes.put("GET " + base + "/20261214-030000", new FakeApi.Response(200, "application/zip", "zip".getBytes()));
+
+        assertThat(run("service", "backup", "list", "survie-1").out()).contains("20261214-030000", "scheduled");
+        assertThat(run("service", "backup", "create", "survie-1").out()).contains("20261214-101500-manual");
+        java.nio.file.Path file = dir.resolve("s.zip");
+        assertThat(run("service", "backup", "download", "survie-1", "20261214-030000", file.toString()).code()).isZero();
+        assertThat(file).hasContent("zip");
+        assertThat(dir.toFile().list()).containsExactly("s.zip");
+        assertThat(run("service", "backup", "download", "survie-1", "20200101-000000", dir.resolve("x.zip").toString()).code())
+                .isNotZero();
+        assertThat(dir.resolve("x.zip")).doesNotExist();
+        assertThat(run("service", "backup", "restore", "survie-1", "20261214-030000").out()).contains("redémarre");
+        assertThat(run("service", "backup", "delete", "survie-1", "20261214-030000").code()).isZero();
+    }
+
+    @Test
     void templateFiles() throws Exception {
         api.on("GET /api/v1/templates/lobby/default/files", 200,
                 "{\"files\":[{\"path\":\"server.properties\",\"size\":12,\"modified\":\"x\"}]}");

@@ -33,6 +33,8 @@ public class ServiceManifest {
     public Launch launch = new Launch();
     /** Sauvegarde vers un template à l'arrêt, ou {@code null}. */
     public Deploy deployOnStop;
+    /** Sauvegarde à restaurer avant le démarrage, ou {@code null}. */
+    public Restore restore;
     /** Propriétés libres (task + groupes), exposées aux plugins. */
     public Map<String, String> properties = new LinkedHashMap<String, String>();
 
@@ -80,6 +82,15 @@ public class ServiceManifest {
         public List<String> args = new ArrayList<String>();
         public String stopCommand = "stop";
         public int stopTimeoutSeconds = 30;
+    }
+
+    public static class Restore {
+        /** Identifiant unique de la demande : une même demande n'est appliquée qu'une fois. */
+        public String request;
+        /** Archive ZIP de la sauvegarde. */
+        public String url;
+        /** Motifs des fichiers à conserver (absents des sauvegardes). */
+        public List<String> excludes = new ArrayList<String>();
     }
 
     public static class Deploy {

@@ -61,6 +61,12 @@ for a, s in [("stop", "Arrêter"), ("start", "Démarrer (service statique arrêt
     paths["/api/v1/services/{name}/%s" % a] = {"post": op(s, "ksmc.service.write", ok="202", params=[NAME], tag="services")}
 paths["/api/v1/services/{name}/command"] = {"post": op("Commande console", "ksmc.service.command", body={"type": "object", "properties": {"command": {"type": "string"}}}, ok="202", params=[NAME], tag="services")}
 paths["/api/v1/services/{name}/deploy"] = {"post": op("Sauvegarder le dossier du service dans un template storage", "ksmc.service.command + ksmc.template.write", body={"type": "object", "properties": {"template": {"type": "string"}}}, ok="202", params=[NAME], tag="services")}
+BID = p("id", desc="identifiant, ex. 20261214-030000")
+paths["/api/v1/services/{name}/backups"] = {"get": op("Sauvegardes d'un service statique, de la plus récente à la plus ancienne", "ksmc.service.read", params=[NAME], tag="services"),
+    "post": op("Sauvegarder maintenant (asynchrone : la sauvegarde apparaît dans la liste une fois reçue)", "ksmc.service.backup", ok="202", params=[NAME], tag="services")}
+paths["/api/v1/services/{name}/backups/{id}"] = {"get": op("Télécharger une sauvegarde (ZIP)", "ksmc.service.backup", params=[NAME, BID], tag="services"),
+    "delete": op("Supprimer une sauvegarde", "ksmc.service.backup", ok="204", params=[NAME, BID], tag="services")}
+paths["/api/v1/services/{name}/backups/{id}/restore"] = {"post": op("Restaurer une sauvegarde : le service redémarre avec ses fichiers", "ksmc.service.backup", ok="202", params=[NAME, BID], tag="services")}
 paths["/api/v1/services/{name}/console"] = {"get": op("Console (WebSocket) : 200 dernières lignes puis le direct ; messages texte = commandes", "ksmc.service.console (+ ksmc.service.command pour écrire)", params=[NAME, p("lines", "query"), p("access_token", "query")], ok="101", desc="Switching Protocols", tag="services")}
 paths["/api/v1/services/{name}/logs"] = {"get": op("Logs (texte) ; ?previous=true : démarrage précédent", "ksmc.service.read", params=[NAME, p("lines", "query"), p("previous", "query")], tag="services")}
 paths["/api/v1/services/{name}/lastlog"] = {"get": op("Extrait conservé du dernier échec", "ksmc.service.read", params=[NAME], tag="services")}

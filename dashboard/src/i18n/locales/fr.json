@@ -119,6 +119,21 @@
     "gc": "GC",
     "gcValue": "{{n}} collectes GC, {{seconds}} s cumulées"
   },
+  "backups": {
+    "title": "Sauvegardes",
+    "create": "Sauvegarder maintenant",
+    "started": "Sauvegarde {{id}} lancée : elle apparaîtra dans la liste une fois terminée.",
+    "empty": "Aucune sauvegarde",
+    "date": "Date",
+    "type": "Type",
+    "size": "Taille",
+    "manual": "Manuelle",
+    "scheduled": "Planifiée",
+    "restoring": "restauration en attente",
+    "download": "Télécharger",
+    "restore": "Restaurer",
+    "confirmRestore": "Restaurer {{id}} ? Le service redémarre et ses fichiers actuels sont remplacés."
+  },
   "console": {
     "title": "Console",
     "command": "Commande",

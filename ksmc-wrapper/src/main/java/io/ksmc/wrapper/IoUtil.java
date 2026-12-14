@@ -171,9 +171,17 @@ final class IoUtil {
             if (child.isDirectory()) {
                 zipInto(child, rel + "/", zip, excludes);
             } else {
-                zip.putNextEntry(new ZipEntry(rel));
-                InputStream in = new FileInputStream(child);
+                InputStream in;
                 try {
+                    in = new FileInputStream(child);
+                } catch (java.io.FileNotFoundException e) {
+                    if (!child.exists()) {
+                        continue; // fichier temporaire supprimé par le serveur entre-temps
+                    }
+                    throw e;
+                }
+                try {
+                    zip.putNextEntry(new ZipEntry(rel));
                     copy(in, zip);
                 } finally {
                     in.close();
@@ -181,6 +189,64 @@ final class IoUtil {
                 zip.closeEntry();
             }
         }
+    }
+
+    /** Supprime le contenu d'un dossier, sauf les chemins exclus (les liens symboliques ne sont pas suivis). */
+    static void clearTree(File dir, List<String> excludes) throws IOException {
+        List<Pattern> patterns = new ArrayList<Pattern>();
+        for (String glob : excludes) {
+            patterns.add(globToRegex(glob));
+        }
+        clearInto(dir, "", patterns);
+    }
+
+    private static void clearInto(File dir, String prefix, List<Pattern> excludes) throws IOException {
+        File[] children = dir.listFiles();
+        if (children == null) {
+            return;
+        }
+        for (File child : children) {
+            String rel = prefix + child.getName();
+            boolean folder = child.isDirectory() && !java.nio.file.Files.isSymbolicLink(child.toPath());
+            if (matches(rel, excludes) || (folder && matches(rel + "/", excludes))) {
+                continue;
+            }
+            if (folder) {
+                clearInto(child, rel + "/", excludes);
+                String[] left = child.list();
+                if (left != null && left.length > 0) {
+                    continue; // contient des fichiers exclus
+                }
+            }
+            java.nio.file.Files.delete(child.toPath());
+        }
+    }
+
+    /** Empreinte (tailles et dates) des fichiers d'un dossier, pour détecter les écritures en cours. */
+    static long fingerprint(File dir, List<String> excludes) {
+        List<Pattern> patterns = new ArrayList<Pattern>();
+        for (String glob : excludes) {
+            patterns.add(globToRegex(glob));
+        }
+        return fingerprintInto(dir, "", patterns);
+    }
+
+    private static long fingerprintInto(File dir, String prefix, List<Pattern> excludes) {
+        File[] children = dir.listFiles();
+        long h = 0;
+        if (children == null) {
+            return h;
+        }
+        for (File child : children) {
+            String rel = prefix + child.getName();
+            if (matches(rel, excludes) || (child.isDirectory() && matches(rel + "/", excludes))) {
+                continue;
+            }
+            // Somme : indépendante de l'ordre de listage.
+            h += child.isDirectory() ? fingerprintInto(child, rel + "/", excludes)
+                    : (rel.hashCode() * 31L + child.length()) * 31L + child.lastModified();
+        }
+        return h;
     }
 
     private static boolean matches(String path, List<Pattern> patterns) {

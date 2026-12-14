@@ -25,7 +25,7 @@ sont prévues ou ouvertes aux contributions ; la plupart s'appuient sur les poin
 | Images natives | Controller et CLI compilés avec GraalVM (démarrage rapide, mémoire réduite) | build |
 | Comptes NATS séparés | Services et controller dans des comptes NATS distincts, pour empêcher aussi les messages relayés par JetStream (voir [MESSAGING.md](MESSAGING.md#sécurité)) | controller + chart |
 | Traçage distribué | OpenTelemetry pour les réconciliations et l'API | observabilité |
-| Sauvegardes | Sauvegarde planifiée des services statiques (snapshots de volumes) | CRD + CronJob |
+| Sauvegardes avancées | Snapshots de volumes CSI, archives incrémentales ou envoyées hors du cluster ([sauvegardes actuelles](USAGE.md#sauvegardes)) | `ArtifactStorage`, controller |
 | Autres logiciels | Purpur, Pufferfish, Sponge, Geyser/Floodgate | `SoftwareResolver` |
 | Autoscaling avancé | Stratégies prédictives, métriques externes (KEDA) | `ScalingStrategy` |
 

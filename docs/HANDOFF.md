@@ -1,10 +1,13 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-14 (v0.3.0 : p16 + correctifs #26, #27 ; plus aucun change actif)
+Dernière mise à jour : 2026-12-14 (p17 sauvegardes en cours, PR #31)
+
+- **p17-backups** (PR #31, `feat/p17-backups`) : terminé, CI verte (e2e `BackupE2eTest` compris) ; reste le
+  merge, après accord du propriétaire, puis `openspec archive p17-backups`. Suite prévue : haute disponibilité.
 
 - **Mergés dans `main` depuis la v0.2.0** : #27 (BungeeCord depuis GitHub Releases), #26 (`service.deleted`, 404),
   #28 (p16 permissions NATS, archivé).
-- **v0.3.0** (2026-12-14) : PR `chore/release-v0.3.0` (versions chart/docs/exemples) puis tag `v0.3.0` sur `main`.
+- **v0.3.0 publiée** (2026-12-14) : PR #30 (versions chart/docs/exemples) puis tag `v0.3.0` sur `main`.
   La v0.2.0 ne s'installe plus avec `helm install --wait` (Jenkins de BungeeCord fermé).
 - **Reste** : transfert de joueurs 1.20.5+ à tester par le propriétaire avec un vrai client.
 

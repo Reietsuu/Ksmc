@@ -9,6 +9,7 @@ import io.javalin.http.NotFoundResponse;
 import io.javalin.http.UnauthorizedResponse;
 import io.ksmc.api.model.Ksmc;
 import io.ksmc.api.spi.ArtifactStorage;
+import io.ksmc.controller.backup.BackupManager;
 import io.ksmc.controller.http.HttpRoutes;
 import io.ksmc.controller.service.RetryLaterException;
 import io.ksmc.controller.service.ServiceFailureException;
@@ -37,18 +38,20 @@ public final class InternalApi implements HttpRoutes {
     private final ArtifactStorage storage;
     private final ManifestProvider manifests;
     private final String bridgesDir;
+    private final BackupManager backups;
 
     public InternalApi(PodAuthenticator auth, KubernetesClient client, ArtifactStorage storage, ManifestProvider manifests) {
-        this(auth, client, storage, manifests, "/opt/ksmc/bridges");
+        this(auth, client, storage, manifests, "/opt/ksmc/bridges", null);
     }
 
     public InternalApi(PodAuthenticator auth, KubernetesClient client, ArtifactStorage storage, ManifestProvider manifests,
-            String bridgesDir) {
+            String bridgesDir, BackupManager backups) {
         this.auth = auth;
         this.client = client;
         this.storage = storage;
         this.manifests = manifests;
         this.bridgesDir = bridgesDir;
+        this.backups = backups;
     }
 
     @Override
@@ -58,6 +61,12 @@ public final class InternalApi implements HttpRoutes {
         routes.put("/internal/v1/artifacts/<key>", this::uploadArtifact);
         routes.put("/internal/v1/services/{ns}/{name}/deploy", this::deploy);
         routes.get("/internal/v1/bridges/{file}", this::bridge);
+        if (backups != null) {
+            routes.put("/internal/v1/services/{ns}/{name}/backups/{id}", this::receiveBackup);
+            routes.put("/internal/v1/services/{ns}/{name}/backups/{id}/error", this::backupFailed);
+            routes.get("/internal/v1/services/{ns}/{name}/restore", this::restoreArchive);
+            routes.put("/internal/v1/services/{ns}/{name}/restored", this::restored);
+        }
     }
 
     /** JAR d'un bridge embarqué dans l'image du controller. */
@@ -138,6 +147,53 @@ public final class InternalApi implements HttpRoutes {
         String key = ArtifactStorage.normalize(ctx.pathParam("key"));
         storage.write("artifacts/" + key, ctx.bodyInputStream());
         ctx.status(204);
+    }
+
+    /** Archive d'une sauvegarde demandée par le controller ; toute autre est refusée. */
+    private void receiveBackup(Context ctx) throws Exception {
+        String ns = ctx.pathParam("ns");
+        String name = ctx.pathParam("name");
+        requireServicePod(ctx, ns, name);
+        boolean expected = backups.receive(ns, name, ctx.pathParam("id"), ctx.bodyInputStream());
+        ctx.status(expected ? 204 : 409);
+        if (!expected) {
+            ctx.result("no such backup was requested");
+        }
+    }
+
+    private void backupFailed(Context ctx) throws Exception {
+        String ns = ctx.pathParam("ns");
+        String name = ctx.pathParam("name");
+        requireServicePod(ctx, ns, name);
+        backups.failed(ns, name, ctx.pathParam("id"), shortText(ctx));
+        ctx.status(204);
+    }
+
+    /** Archive de la restauration en attente du service, et seulement celle-là. */
+    private void restoreArchive(Context ctx) throws Exception {
+        String ns = ctx.pathParam("ns");
+        String name = ctx.pathParam("name");
+        requireServicePod(ctx, ns, name);
+        String id = backups.restoringId(ns, name);
+        Optional<InputStream> in = id == null ? Optional.empty() : backups.open(ns, name, id);
+        if (in.isEmpty()) {
+            throw new NotFoundResponse();
+        }
+        ctx.header("Content-Length", String.valueOf(backups.size(ns, name, id)));
+        ctx.contentType("application/zip").result(in.get());
+    }
+
+    private void restored(Context ctx) throws Exception {
+        String ns = ctx.pathParam("ns");
+        String name = ctx.pathParam("name");
+        requireServicePod(ctx, ns, name);
+        backups.restored(ns, name, shortText(ctx));
+        ctx.status(204);
+    }
+
+    /** Court texte envoyé par un Pod, tronqué : il finit dans un événement Kubernetes. */
+    private static String shortText(Context ctx) throws Exception {
+        return new String(ctx.bodyInputStream().readNBytes(500), java.nio.charset.StandardCharsets.UTF_8).trim();
     }
 
     /** Remplace le contenu du template {@code storage} indiqué par l'archive ZIP envoyée par le service. */

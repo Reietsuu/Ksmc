@@ -158,6 +158,12 @@ public final class ControllerMetrics implements Metrics {
                 .tag("task", Objects.requireNonNullElse(task, "")).register(registry).increment();
     }
 
+    /** Sauvegarde d'un service terminée. */
+    public void backupFinished(boolean success) {
+        io.micrometer.core.instrument.Counter.builder("ksmc.backups").description("Sauvegardes de services terminées")
+                .tag("result", success ? "success" : "failure").register(registry).increment();
+    }
+
     /** Requête HTTP traitée ({@code route} = chemin déclaré, pas le chemin concret). */
     public void apiRequest(String method, String route, int status, float millis) {
         Timer.builder("ksmc.api.requests").description("Requêtes de l'API REST")

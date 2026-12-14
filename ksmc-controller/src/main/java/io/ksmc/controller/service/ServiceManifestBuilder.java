@@ -12,6 +12,7 @@ import io.ksmc.api.model.TemplateRef;
 import io.ksmc.api.spi.ArtifactPlan;
 import io.ksmc.api.spi.ArtifactStorage;
 import io.ksmc.api.spi.TemplateContext;
+import io.ksmc.controller.backup.BackupManager;
 import io.ksmc.controller.ControllerConfig;
 import io.ksmc.controller.internal.ManifestProvider;
 import io.ksmc.controller.template.TemplateResolver;
@@ -36,6 +37,7 @@ public final class ServiceManifestBuilder implements ManifestProvider {
     private final ControllerConfig config;
     private final BridgeArtifacts bridges;
     private ModrinthMods mods;
+    private BackupManager backups;
 
     public ServiceManifestBuilder(KubernetesClient client, ServiceSoftware software, TemplateResolver templates,
             ArtifactStorage storage, ControllerConfig config) {
@@ -50,6 +52,12 @@ public final class ServiceManifestBuilder implements ManifestProvider {
     /** Active l'ajout automatique des mods de forwarding (Modrinth). */
     public ServiceManifestBuilder withMods(ModrinthMods mods) {
         this.mods = mods;
+        return this;
+    }
+
+    /** Active les restaurations de sauvegardes. */
+    public ServiceManifestBuilder withBackups(BackupManager backups) {
+        this.backups = backups;
         return this;
     }
 
@@ -103,6 +111,9 @@ public final class ServiceManifestBuilder implements ManifestProvider {
         addRequiredMods(m, bridged);
         launch(svc, setup, m);
 
+        if (backups != null) {
+            m.restore = backups.restoreFor(svc);
+        }
         if (spec.deployOnStop != null) {
             m.deployOnStop = new ServiceManifest.Deploy();
             m.deployOnStop.url = "/internal/v1/services/" + ns + "/" + m.service + "/deploy?template="

@@ -18,6 +18,8 @@ public final class Ksmc {
 
     public static final String ANNOTATION_CONFIG_HASH = GROUP + "/config-hash";
     public static final String ANNOTATION_START_REQUESTS = GROUP + "/start-requests";
+    /** Restauration en attente sur un CloudService : {@code <id de sauvegarde>@<horodatage de la demande>}. */
+    public static final String ANNOTATION_RESTORE = GROUP + "/restore-backup";
 
     /** Tous les types de ressources Ksmc. */
     public static final List<Class<? extends CustomResource<?, ?>>> RESOURCE_TYPES = List.of(

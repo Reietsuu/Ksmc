@@ -55,6 +55,48 @@ Avec `static: true`, chaque service garde son nom et un volume persistant `<serv
 `storage.size`, défaut 2Gi). Un service statique qui s'arrête est redémarré sous le même nom ; réduire
 le minimum l'**arrête** sans supprimer ni le service ni son volume, et l'augmenter le redémarre avec ses données.
 
+### Sauvegardes
+
+Pour un service statique, Ksmc archive les fichiers sans arrêter le serveur :
+
+```yaml
+spec:
+  static: true
+  backup:
+    schedule: "0 3 * * *"        # cron Unix
+    timeZone: Europe/Paris       # défaut UTC
+    keep: 7                      # sauvegardes planifiées conservées par service (défaut 7)
+    excludes: ["dynmap/", "plugins/*/cache/"]
+```
+
+Ajouter ou modifier `backup` ne redémarre aucun service. `logs/`, `cache/`, `libraries/` et `versions/` (à la racine)
+ne sont jamais archivés : le serveur les recrée. Pendant l'archive, les écritures automatiques du monde sont suspendues
+(`save-off`, `save-all flush`, puis `save-on`).
+
+```bash
+ksmc service backup list survival-1
+ksmc service backup create survival-1                       # maintenant ; jamais supprimée automatiquement
+ksmc service backup download survival-1 20261214-030000     # ZIP
+ksmc service backup restore survival-1 20261214-030000      # le service redémarre avec ces fichiers
+```
+
+Le dashboard propose les mêmes actions sur la page du service. Créer, télécharger, restaurer et supprimer demandent la
+permission `ksmc.service.backup` (incluse dans le rôle `operator`) ; l'archive contient les secrets présents dans les
+fichiers de configuration.
+
+- **Restaurer** remplace tous les fichiers du service, sauf les dossiers exclus. Ce qui a été joué depuis la
+  sauvegarde est perdu : faites d'abord un `create` pour pouvoir revenir en arrière. Un service arrêté est restauré à
+  son prochain démarrage.
+- **Espace disque** : les archives vont sur le volume du controller (`storage.size` du chart, 10Gi par défaut).
+  Prévoyez `keep` × la taille des services.
+- **Autre panne** : ce volume est dans le même cluster que les données. Téléchargez régulièrement une archive ailleurs.
+- **Suivi** : événements `BackupCompleted` et `BackupFailed` (`kubectl describe mcsvc survival-1`), métrique
+  `ksmc_backups_total{result}`.
+- Les sauvegardes d'un service supprimé restent disponibles par son nom.
+- Après la mise à jour depuis une version sans sauvegardes, redémarrez les services statiques une fois.
+- Une restauration en échec (`RestoreFailed`) est retentée à chaque démarrage. Pour y renoncer :
+  `kubectl annotate mcsvc survival-1 ksmc.io/restore-backup-`.
+
 ### Mises à jour de configuration
 
 Chaque service porte l'empreinte de la configuration effective (`ksmc.io/config-hash`). Quand la task ou

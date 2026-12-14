@@ -20,6 +20,7 @@ export const P = {
   SERVICE_WRITE: 'ksmc.service.write',
   SERVICE_COMMAND: 'ksmc.service.command',
   SERVICE_CONSOLE: 'ksmc.service.console',
+  SERVICE_BACKUP: 'ksmc.service.backup',
   SOFTWARE_READ: 'ksmc.software.read',
   SOFTWARE_WRITE: 'ksmc.software.write',
   MODULE_READ: 'ksmc.module.read',

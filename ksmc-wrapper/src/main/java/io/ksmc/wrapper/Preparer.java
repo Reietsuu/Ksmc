@@ -11,6 +11,7 @@ import java.io.InputStream;
 final class Preparer {
     /** Marqueur : templates déjà appliqués (services statiques : appliqués au premier démarrage seulement). */
     static final String PREPARED_MARKER = "prepared";
+    private static final String RESTORED_MARKER = "restored";
     static final File TERMINATION_LOG = new File("/dev/termination-log");
     private static final long MANIFEST_TIMEOUT_MS = 30 * 60 * 1000L;
 
@@ -83,7 +84,9 @@ final class Preparer {
         File dir = env.serverDir;
         IoUtil.mkdirs(env.stateDir());
         File marker = new File(env.stateDir(), PREPARED_MARKER);
-        boolean applyTemplates = !(manifest.staticService && marker.isFile());
+        // Après une restauration, les templates écraseraient les fichiers restaurés (volume neuf).
+        boolean restored = restore(manifest.restore, dir);
+        boolean applyTemplates = !restored && !(manifest.staticService && marker.isFile());
 
         for (ServiceManifest.Artifact artifact : manifest.artifacts) {
             installArtifact(artifact, dir);
@@ -92,12 +95,50 @@ final class Preparer {
             for (ServiceManifest.Template template : manifest.templates) {
                 applyTemplate(template, dir);
             }
-        } else {
+        } else if (!restored) {
             Log.info("service statique déjà initialisé : templates non réappliqués");
         }
         patcher.apply(manifest, dir);
         IoUtil.writeString(env.manifestFile(), Wire.toJson(manifest));
         IoUtil.writeString(marker, String.valueOf(System.currentTimeMillis()));
+    }
+
+    /**
+     * Remplace les fichiers du service par ceux d'une sauvegarde. L'archive est téléchargée et vérifiée avant toute
+     * suppression ; le marqueur n'est écrit qu'à la fin, donc une restauration interrompue recommence au démarrage.
+     */
+    private boolean restore(ServiceManifest.Restore restore, File dir) throws Exception {
+        if (restore == null) {
+            return false;
+        }
+        File done = new File(env.stateDir(), RESTORED_MARKER);
+        boolean apply = !(done.isFile() && IoUtil.readString(done).trim().equals(restore.request));
+        if (apply) {
+            File zip = new File(env.stateDir(), "restore.zip");
+            try {
+                client.download(restore.url, zip, null);
+                new java.util.zip.ZipFile(zip).close();
+                IoUtil.clearTree(dir, Backup.excludes(restore.excludes));
+                InputStream in = new FileInputStream(zip);
+                try {
+                    Log.info("sauvegarde restaurée : " + IoUtil.unzip(in, dir) + " fichiers");
+                } finally {
+                    in.close();
+                }
+            } catch (IOException e) {
+                throw new PrepareException("RestoreFailed", e.getMessage());
+            } finally {
+                zip.delete();
+            }
+            IoUtil.writeString(done, restore.request);
+        }
+        try {
+            client.putText("/internal/v1/services/" + env.namespace + "/" + env.service + "/restored", restore.request);
+        } catch (IOException e) {
+            // Sans conséquence : le marqueur évite de restaurer deux fois, l'accusé repart au prochain démarrage.
+            Log.warn("fin de restauration non signalée : " + e.getMessage());
+        }
+        return apply;
     }
 
     private void installArtifact(ServiceManifest.Artifact artifact, File dir) throws Exception {

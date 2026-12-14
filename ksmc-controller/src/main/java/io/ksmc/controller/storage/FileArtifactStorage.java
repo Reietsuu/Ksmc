@@ -23,6 +23,19 @@ public final class FileArtifactStorage implements ArtifactStorage {
         this.root = Files.createDirectories(root).toRealPath();
     }
 
+    /**
+     * Supprime les écritures restées inachevées à l'arrêt du controller (une archive de sauvegarde peut peser plusieurs
+     * Go). À appeler au démarrage, avant toute écriture.
+     */
+    public FileArtifactStorage removeUnfinishedWrites() throws IOException {
+        try (Stream<Path> walk = Files.walk(root)) {
+            for (Path f : walk.filter(p -> p.getFileName().toString().endsWith(TMP_SUFFIX)).toList()) {
+                Files.deleteIfExists(f);
+            }
+        }
+        return this;
+    }
+
     private Path resolve(String key) {
         String k = ArtifactStorage.normalize(key);
         Path p = root.resolve(k).normalize();

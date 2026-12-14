@@ -89,6 +89,24 @@ spec:
                       type: "string"
                     type: "array"
                 type: "object"
+              backup:
+                properties:
+                  excludes:
+                    items:
+                      type: "string"
+                    type: "array"
+                  keep:
+                    default: 7
+                    minimum: 1.0
+                    type: "integer"
+                  schedule:
+                    type: "string"
+                  timeZone:
+                    default: "UTC"
+                    type: "string"
+                required:
+                - "schedule"
+                type: "object"
               bridge:
                 properties:
                   enabled:
@@ -302,6 +320,8 @@ spec:
             x-kubernetes-validations:
             - message: "maxServiceCount must be -1 or >= minServiceCount"
               rule: "self.maxServiceCount == -1 || self.maxServiceCount >= self.minServiceCount"
+            - message: "backup requires static: true"
+              rule: "!has(self.backup) || (has(self.static) && self.static)"
           status:
             properties:
               autoscaling:

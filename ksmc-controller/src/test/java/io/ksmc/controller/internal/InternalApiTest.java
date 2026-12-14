@@ -9,8 +9,10 @@ import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.server.mock.EnableKubernetesMockClient;
 import io.fabric8.kubernetes.client.server.mock.KubernetesMockServer;
 import io.fabric8.kubernetes.client.utils.Serialization;
+import io.ksmc.controller.backup.BackupManager;
 import io.ksmc.controller.health.HealthRegistry;
 import io.ksmc.controller.http.HttpServer;
+import io.ksmc.controller.reconciler.EventRecorder;
 import io.ksmc.controller.storage.FileArtifactStorage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -72,7 +74,14 @@ class InternalApiTest {
         storage.write("templates/build/world/old.dat", in("old"));
         ManifestProvider manifests = (ns, name) -> name.equals("lobby-1")
                 ? Optional.of(Map.of("service", name)) : Optional.empty();
-        InternalApi api = new InternalApi(new PodAuthenticator(client, Clock.systemUTC()), client, storage, manifests);
+        // Aucune demande en cours ni restauration en attente.
+        server.expect().get().withPath("/apis/ksmc.io/v1alpha1/namespaces/test/cloudservices/lobby-1")
+                .andReturn(404, null).always();
+        storage.write("backups/test/lobby-1/20261201-030000.zip", in("ancienne"));
+        BackupManager backups = new BackupManager(client, storage, (s, c) -> "ok", new EventRecorder(client), ok -> { },
+                Clock.systemUTC());
+        InternalApi api = new InternalApi(new PodAuthenticator(client, Clock.systemUTC()), client, storage, manifests,
+                "/opt/ksmc/bridges", backups);
         http = new HttpServer(new HealthRegistry(), List.of(api)).start(0);
     }
 
@@ -129,6 +138,19 @@ class InternalApiTest {
 
         assertThat(resp.statusCode()).isEqualTo(204);
         assertThat(storage.list("templates/build/world")).containsExactly("templates/build/world/world/level.dat");
+    }
+
+    @Test
+    void podsCannotWriteUnrequestedBackupsNorReadTheirHistory() throws Exception {
+        String base = "/internal/v1/services/test/lobby-1";
+        assertThat(put(base + "/backups/20261201-030000", "svc-lobby-1", "pirate".getBytes()).statusCode()).isEqualTo(409);
+        assertThat(storage.open("backups/test/lobby-1/20261201-030000.zip").orElseThrow().readAllBytes())
+                .isEqualTo("ancienne".getBytes());
+        assertThat(get(base + "/restore", "svc-lobby-1").statusCode()).isEqualTo(404);
+        assertThat(get("/internal/v1/files/backups/test/lobby-1/20261201-030000.zip", "svc-lobby-1").statusCode()).isEqualTo(403);
+        assertThat(put("/internal/v1/services/test/lobby-2/backups/20261201-030000", "svc-lobby-1", "x".getBytes())
+                .statusCode()).isEqualTo(403);
+        assertThat(get("/internal/v1/services/test/lobby-2/restore", "svc-lobby-1").statusCode()).isEqualTo(403);
     }
 
     private HttpResponse<String> get(String path, String token) throws Exception {

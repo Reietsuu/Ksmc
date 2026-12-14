@@ -46,3 +46,10 @@ export function ConfirmButton({ message, onConfirm, children, className = 'dange
     </button>
   );
 }
+
+/** Octets lisibles : Mo jusqu'à 1 Go, puis Go (base 1024, comme la JVM). */
+export function formatBytes(bytes: number): string {
+  const mb = bytes / (1024 * 1024);
+  if (mb < 1024) return `${Math.round(mb)} Mo`;
+  return `${(mb / 1024).toFixed(1).replace(/\.0$/, '')} Go`;
+}
