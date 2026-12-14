@@ -290,7 +290,8 @@ kubectl get mcsw paper -o jsonpath='{.status.versions}'
 | `fabric-meta` | Fabric | `latest`, `1.21.4`, `1.21.4@0.16.10` (loader) |
 | `forge-installer` | Forge (installé une fois par un Job) | `1.20.1` (recommended), `1.20.1@47.3.0` |
 | `neoforge-installer` | NeoForge 1.20.2+ | `1.21.1`, `1.21.1@21.1.262` |
-| `jenkins` | BungeeCord | `latest`, numéro de build |
+| `github-releases` | BungeeCord (fichier joint aux releases d'un dépôt GitHub) | `latest`, numéro de build |
+| `jenkins` | artefact d'un job Jenkins (`url`, `artifact`) | `latest`, numéro de build |
 | `url` | n'importe quel JAR | modèle `https://…/{version}.jar` |
 
 La version de Java est choisie automatiquement (8 jusqu'à 1.16.5, 17 jusqu'à 1.20.4, 21 jusqu'à 1.21.x,

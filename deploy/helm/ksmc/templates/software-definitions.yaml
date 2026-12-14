@@ -9,7 +9,7 @@
   (dict "name" "neoforge" "env" "server" "family" "neoforge" "type" "neoforge-installer" "params" (dict) "java" $mc)
   (dict "name" "velocity" "env" "proxy" "family" "velocity" "type" "papermc" "params" (dict "project" "velocity") "java" (list (dict "minecraft" "1-3.3.99" "java" 17) (dict "minecraft" "3.4+" "java" 21)))
   (dict "name" "waterfall" "env" "proxy" "family" "bungeecord" "type" "papermc" "params" (dict "project" "waterfall") "java" (list (dict "minecraft" "0+" "java" 21)))
-  (dict "name" "bungeecord" "env" "proxy" "family" "bungeecord" "type" "jenkins" "params" (dict) "java" (list (dict "minecraft" "0+" "java" 21)))
+  (dict "name" "bungeecord" "env" "proxy" "family" "bungeecord" "type" "github-releases" "params" (dict "repo" "SpigotMC/BungeeCord" "tagPrefix" "build/b" "asset" "BungeeCord.jar") "java" (list (dict "minecraft" "0+" "java" 21)))
 }}
 {{- range $defs }}
 ---
