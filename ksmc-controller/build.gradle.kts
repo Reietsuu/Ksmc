@@ -39,9 +39,18 @@ dependencies {
         bridges(project(mapOf("path" to ":ksmc-bridge-$bridge", "configuration" to "shadowRuntimeElements")))
     }
 }
+// Modules intégrés (copiés dans /opt/ksmc/modules de l'image, installés par `builtinModules` du chart).
+val builtinModules by configurations.creating {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+dependencies {
+    builtinModules(project(":ksmc-module-permissions"))
+}
 distributions {
     main {
         contents {
+            from(builtinModules) { into("modules") }
             from(bridges) {
                 into("bridges")
                 rename { name -> name.replace(Regex("-[0-9][^-]*(-SNAPSHOT)?\\.jar$"), ".jar") }

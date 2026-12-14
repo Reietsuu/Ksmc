@@ -5,9 +5,9 @@
 - [x] 1.2 Bucket `permissions` créé par le controller, lecture seule pour les services + tests
 
 ## 2. Module
-- [ ] 2.1 `ksmc-module-permissions` : stockage, publication, désactivation, embarqué dans l'image + tests
-- [ ] 2.2 Routes REST et commandes CLI + tests
-- [ ] 2.3 Page du dashboard
+- [x] 2.1 `ksmc-module-permissions` : stockage, publication, désactivation, embarqué dans l'image + tests
+- [x] 2.2 Routes REST et commandes CLI + tests
+- [x] 2.3 Page du dashboard
 
 ## 3. Serveurs
 - [ ] 3.1 Cache commun et API des plugins 1.2.0 + tests
