@@ -1,10 +1,10 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-14 (après v0.2.0 : PR #26, #27, #28 ouvertes)
+Dernière mise à jour : 2026-12-14 (p16 + correctifs #26, #27 mergés ; plus aucun change actif)
 
-- **À merger dans l'ordre** : #27 (BungeeCord depuis GitHub Releases, débloque `helm install --wait`), #26
-  (`service.deleted`, 404), #28 (p16 permissions NATS, contient les deux autres), puis `openspec archive p16-nats-permissions`.
-- **v0.2.0 publiée** : `helm install --wait` échoue (Jenkins de BungeeCord fermé) ; sortir une version après #27.
+- **Mergés dans `main` depuis la v0.2.0** : #27 (BungeeCord depuis GitHub Releases), #26 (`service.deleted`, 404),
+  #28 (p16 permissions NATS, archivé).
+- **Version à sortir** : `helm install --wait` échoue avec la v0.2.0 publiée (Jenkins de BungeeCord fermé, corrigé par #27).
 - **Reste** : transfert de joueurs 1.20.5+ à tester par le propriétaire avec un vrai client.
 
 - **p13-multiproxy terminé** (PR #17) : session unique (UUID + pseudo sans casse), commandes réseau, transfert à
@@ -44,8 +44,8 @@ Dernière mise à jour : 2026-12-14 (après v0.2.0 : PR #26, #27, #28 ouvertes)
 
 - **E2E en local** : autorisé par le propriétaire depuis le 2026-12-14 (RAM et disque libérés), à condition de vérifier
   `free -m`/`df -h /`, de plafonner le nœud kind et de supprimer le cluster ensuite : le 2026-10-19 l'e2e avait saturé la
-  machine. Essai du 2026-12-14 bloqué avant les tests (volumes jamais créés), sans doute par
-  `fs.inotify.max_user_instances=128` (100 déjà pris par root) ; à relever par le propriétaire.
+  machine. Réussi en local le 2026-12-14 (28 min). Exige `sysctl -w fs.inotify.max_user_instances=1024` (128 par défaut,
+  100 déjà pris par root : les volumes ne sont jamais créés) ; réglage perdu au redémarrage.
 - CI : trop de branches poussées en même temps → Maven Central répond 429 ; relancer (`gh run rerun <id> --failed`).
 
 - Port hôte 25565 occupé par un haproxy de l'utilisateur et :8080 par un autre service → ne jamais
