@@ -14,6 +14,8 @@ public final class Ksmc {
     public static final String LABEL_ENVIRONMENT = GROUP + "/environment";
     public static final String LABEL_PREPARED = GROUP + "/prepared";
     public static final String LABEL_MANAGED_BY = "app.kubernetes.io/managed-by";
+    /** Sur le Pod du controller actif ({@code true}) : cible du Service quand il y a plusieurs réplicas. */
+    public static final String LABEL_LEADER = GROUP + "/leader";
     public static final String MANAGED_BY = "ksmc";
 
     public static final String ANNOTATION_CONFIG_HASH = GROUP + "/config-hash";

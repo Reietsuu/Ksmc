@@ -13,6 +13,8 @@ import io.ksmc.api.spi.ScalingStrategy;
 import io.ksmc.api.spi.ServicePodCustomizer;
 import io.ksmc.api.spi.SoftwareResolver;
 import io.ksmc.api.spi.TemplateSourceProvider;
+import io.ksmc.controller.leader.Leadership;
+import io.ksmc.controller.leader.StandbyServer;
 import io.ksmc.controller.backup.BackupManager;
 import io.ksmc.controller.backup.BackupScheduler;
 import io.ksmc.controller.http.BackupApi;
@@ -67,6 +69,7 @@ import io.ksmc.controller.template.HttpTemplateSource;
 import io.ksmc.controller.template.StorageTemplateSource;
 import io.ksmc.controller.template.TemplateResolver;
 import io.ksmc.wire.messaging.MessagingTransport;
+import java.io.IOException;
 import java.net.http.HttpClient;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -85,6 +88,7 @@ public final class KsmcController {
         Clock clock = Clock.systemUTC();
 
         KubernetesClient client = new KubernetesClientBuilder().build();
+        Leadership leadership = awaitLeadership(client, config);
         HealthRegistry health = new HealthRegistry();
         health.register(new KubernetesHealthCheck(client, clock));
 
@@ -137,7 +141,9 @@ public final class KsmcController {
         BackupManager backups = new BackupManager(client, storage, nats::sendCommand, events, metrics::backupFinished, clock);
         manifests.withBackups(backups);
 
-        Operator operator = new Operator(o -> o.withKubernetesClient(client).withUseSSAToPatchPrimaryResource(false)
+        // Client laissé ouvert à l'arrêt de l'opérateur : il sert encore au journal d'audit et à rendre le verrou.
+        Operator operator = new Operator(o -> o.withKubernetesClient(client).withCloseClientOnStop(false)
+                .withUseSSAToPatchPrimaryResource(false)
                 .withMetrics(metrics));
         register(operator, config, new SoftwareDefinitionReconciler(catalog));
         register(operator, config, new CloudServiceReconciler(client, software,
@@ -200,6 +206,9 @@ public final class KsmcController {
                 templateFiles, backupApi, eventsApi, consoleApi, new OpenApiDocs(), internal, moduleApi, new LogLevelApi(audit)), metrics)
                 .start(config.httpPort());
         LOG.info("HTTP prêt sur le port {}", http.port());
+        if (leadership != null) {
+            leadership.publish();
+        }
 
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             LOG.info("Arrêt du controller");
@@ -210,8 +219,25 @@ public final class KsmcController {
             modules.disableAll();
             audit.close();
             nats.close();
+            if (leadership != null) {
+                leadership.close(); // en dernier : le remplaçant démarre dès que le verrou est rendu
+            }
             client.close();
         }, "ksmc-shutdown"));
+    }
+
+    /** Attend d'être le controller actif ; {@code null} hors cluster (nom du Pod inconnu), où il n'y a pas d'élection. */
+    private static Leadership awaitLeadership(KubernetesClient client, ControllerConfig config) throws IOException {
+        if (config.podName() == null || config.podName().isBlank()) {
+            return null;
+        }
+        // halt : un arrêt propre continuerait d'écrire pendant que le remplaçant démarre.
+        Leadership leadership = new Leadership(client, config.namespace(), config.podName(),
+                () -> Runtime.getRuntime().halt(1)).start();
+        StandbyServer standby = new StandbyServer(config.httpPort(), leadership::hasOtherLeader);
+        leadership.await();
+        standby.close(); // libère le port de l'API
+        return leadership;
     }
 
     /** Clé de signature des sessions (Secret {@code ksmc-jwt}) ; à défaut, aléatoire (sessions perdues au redémarrage). */

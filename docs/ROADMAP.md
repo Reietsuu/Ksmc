@@ -21,7 +21,7 @@ sont prévues ou ouvertes aux contributions ; la plupart s'appuient sur les poin
 | OIDC / SSO | Connexion au dashboard et à l'API par un fournisseur d'identité | `ApiAuthenticator` |
 | Stockage S3 | Template Store et artefacts sur S3/MinIO au lieu du volume du controller | `ArtifactStorage` |
 | Multi-cluster | Plusieurs clusters pour un même réseau (proxies et serveurs répartis) | messagerie NATS (leaf nodes), registre |
-| Haute disponibilité | Plusieurs réplicas du controller (élection de leader, stockage partagé) | JOSDK leader election |
+| Controllers actifs en parallèle | Répartir API et réconciliations entre réplicas (aujourd'hui : [un actif, des remplaçants](HA.md)) | état partagé, JOSDK |
 | Images natives | Controller et CLI compilés avec GraalVM (démarrage rapide, mémoire réduite) | build |
 | Comptes NATS séparés | Services et controller dans des comptes NATS distincts, pour empêcher aussi les messages relayés par JetStream (voir [MESSAGING.md](MESSAGING.md#sécurité)) | controller + chart |
 | Traçage distribué | OpenTelemetry pour les réconciliations et l'API | observabilité |

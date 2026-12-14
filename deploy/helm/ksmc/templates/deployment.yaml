@@ -7,7 +7,14 @@ metadata:
     app.kubernetes.io/component: controller
 spec:
   replicas: {{ .Values.controller.replicas }}
+  {{- if gt (int .Values.controller.replicas) 1 }}
+  # Un Pod à la fois : l'un des autres prend le relais pendant le remplacement.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 0, maxUnavailable: 1}
+  {{- else }}
   strategy: {type: Recreate}
+  {{- end }}
   selector:
     matchLabels: {{- include "ksmc.controllerSelector" . | nindent 6 }}
   template:
@@ -32,6 +39,11 @@ spec:
           env:
             - name: KSMC_NAMESPACE
               valueFrom: {fieldRef: {fieldPath: metadata.namespace}}
+            # Identité dans l'élection du controller actif (Lease ksmc-controller).
+            - name: KSMC_POD_NAME
+              valueFrom: {fieldRef: {fieldPath: metadata.name}}
+            - name: KSMC_NATS_REPLICAS
+              value: {{ include "ksmc.natsReplicas" . | quote }}
             - name: KSMC_HTTP_PORT
               value: "8080"
             - name: KSMC_NATS_URL
@@ -85,7 +97,15 @@ spec:
       volumes:
         - name: data
           persistentVolumeClaim:
-            claimName: {{ include "ksmc.fullname" . }}-data
+            claimName: {{ .Values.storage.existingClaim | default (printf "%s-data" (include "ksmc.fullname" .)) }}
+      {{- if gt (int .Values.controller.replicas) 1 }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {{- include "ksmc.controllerSelector" . | nindent 14 }}
+      {{- end }}
       {{- with .Values.controller.nodeSelector }}
       nodeSelector: {{- toYaml . | nindent 8 }}
       {{- end }}

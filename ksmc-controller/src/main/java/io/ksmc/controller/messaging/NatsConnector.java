@@ -23,6 +23,7 @@ public final class NatsConnector implements HealthCheck, CloudEvents, AutoClosea
     private final Options options;
     private final NatsAuthCallout callout;
     private final String namespace;
+    private final int replicas;
     private volatile Connection connection;
     private volatile NatsMessaging messaging;
     private final java.util.List<java.util.function.Consumer<NatsMessaging>> onReady =
@@ -38,6 +39,7 @@ public final class NatsConnector implements HealthCheck, CloudEvents, AutoClosea
     public NatsConnector(ControllerConfig config, NatsAuthCallout callout) {
         this.callout = callout;
         this.namespace = config.namespace();
+        this.replicas = config.natsReplicas();
         Options.Builder builder = new Options.Builder()
                 .server(config.natsUrl())
                 .connectionName("ksmc-controller")
@@ -64,7 +66,7 @@ public final class NatsConnector implements HealthCheck, CloudEvents, AutoClosea
                 if (callout != null) {
                     callout.attach(c);
                 }
-                NatsMessaging m = NatsMessaging.wrap(Identity.controller(namespace), c);
+                NatsMessaging m = NatsMessaging.wrap(Identity.controller(namespace), c).withReplicas(replicas);
                 m.ensureInfrastructure(BUCKETS);
                 for (var listener : onReady) {
                     listener.accept(m);

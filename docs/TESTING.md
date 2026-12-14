@@ -222,7 +222,7 @@ Chien de garde (2 proxies, joueur connecté) : `kubectl -n ksmc patch mctask t-p
 ```bash
 ./gradlew -p examples/module-hello build
 kubectl -n ksmc cp examples/module-hello/build/libs/ksmc-module-hello.jar \
-  "$(kubectl -n ksmc get pod -l app.kubernetes.io/component=controller -o name | cut -d/ -f2)":/data/modules/hello.jar
+  "$(kubectl -n ksmc get pod -l ksmc.io/leader=true -o name | cut -d/ -f2)":/data/modules/hello.jar
 ksmc module install hello --store modules/hello.jar -c greeting=Bonjour
 ksmc hello broadcast "Bonjour à tous"
 ```

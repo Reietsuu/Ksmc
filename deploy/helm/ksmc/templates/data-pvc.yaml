@@ -1,3 +1,4 @@
+{{- if not .Values.storage.existingClaim }}
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -7,10 +8,11 @@ metadata:
     # Conservé à la désinstallation : contient les templates des utilisateurs.
     helm.sh/resource-policy: keep
 spec:
-  accessModes: [ReadWriteOnce]
+  accessModes: [{{ .Values.storage.accessMode }}]
   {{- with .Values.storage.storageClassName }}
   storageClassName: {{ . }}
   {{- end }}
   resources:
     requests:
       storage: {{ .Values.storage.size }}
+{{- end }}

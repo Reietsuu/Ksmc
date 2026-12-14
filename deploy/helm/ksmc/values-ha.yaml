@@ -1,0 +1,20 @@
+# Haute disponibilité : deux controllers (un actif, un en attente) et un cluster NATS de trois serveurs.
+#   helm install ksmc … -f values-ha.yaml --set storage.storageClassName=<classe ReadWriteMany>
+# Voir docs/HA.md avant de l'appliquer à une installation existante.
+controller:
+  replicas: 2
+
+storage:
+  # La StorageClass doit accepter ReadWriteMany.
+  accessMode: ReadWriteMany
+
+nats:
+  config:
+    cluster:
+      enabled: true
+      replicas: 3
+  podTemplate:
+    topologySpreadConstraints:
+      kubernetes.io/hostname:
+        maxSkew: 1
+        whenUnsatisfiable: ScheduleAnyway

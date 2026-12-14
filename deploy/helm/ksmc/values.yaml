@@ -6,6 +6,8 @@ controller:
     # Par défaut : appVersion du chart.
     tag: ""
     pullPolicy: IfNotPresent
+  # Un seul controller est actif ; les autres attendent et prennent le relais s'il s'arrête. Avec plusieurs réplicas sur
+  # des nœuds différents, le volume doit être partagé (storage.accessMode). Voir values-ha.yaml et docs/HA.md.
   replicas: 1
   resources:
     requests: {cpu: 100m, memory: 384Mi}
@@ -20,9 +22,13 @@ controller:
   affinity: {}
   podAnnotations: {}
 
-# Stockage du controller : Template Store, cache des logiciels et des templates (PVC ReadWriteOnce).
+# Stockage du controller : Template Store, cache des logiciels et des templates, sauvegardes.
 storage:
   size: 10Gi
+  # ReadWriteMany (NFS, Longhorn, CephFS...) pour des réplicas sur plusieurs nœuds. Non modifiable après l'installation.
+  accessMode: ReadWriteOnce
+  # Utiliser un PersistentVolumeClaim existant au lieu d'en créer un.
+  existingClaim: ""
   # Vide = StorageClass par défaut du cluster
   storageClassName: ""
 
@@ -92,6 +98,8 @@ nats:
   externalAuth:
     controllerUser: ""
     serviceUser: ""
+  # NATS externe en cluster : nombre de copies des streams et buckets (1 à 5).
+  externalReplicas: 1
   fullnameOverride: ksmc-nats
   natsBox:
     enabled: false
@@ -106,9 +114,25 @@ nats:
         valueFrom: {secretKeyRef: {name: ksmc-nats-auth, key: controller-password}}
       KSMC_SERVICE_PASSWORD:
         valueFrom: {secretKeyRef: {name: ksmc-nats-auth, key: service-password}}
+      # Liaisons entre serveurs d'un cluster NATS (port 6222). Une liaison a tous les droits : sans mot de passe, un
+      # serveur de jeu pourrait s'y connecter et contourner ses permissions. Les adresses suivent fullnameOverride.
+      # (CLUSTER_PASSWORD doit précéder ROUTE_* dans l'ordre alphabétique : Kubernetes développe $(VAR) dans cet ordre.)
+      KSMC_CLUSTER_PASSWORD:
+        valueFrom: {secretKeyRef: {name: ksmc-nats-auth, key: route-password}}
+      KSMC_ROUTE_0: '"nats://route:$(KSMC_CLUSTER_PASSWORD)@ksmc-nats-0.ksmc-nats-headless:6222"'
+      KSMC_ROUTE_1: '"nats://route:$(KSMC_CLUSTER_PASSWORD)@ksmc-nats-1.ksmc-nats-headless:6222"'
+      KSMC_ROUTE_2: '"nats://route:$(KSMC_CLUSTER_PASSWORD)@ksmc-nats-2.ksmc-nats-headless:6222"'
       KSMC_CALLOUT_ISSUER:
         valueFrom: {secretKeyRef: {name: ksmc-nats-callout, key: issuer}}
   config:
+    # Cluster NATS de 3 serveurs. À choisir à l'installation : activer le cluster plus tard perd les données des modules.
+    cluster:
+      enabled: false
+      replicas: 3
+      merge:
+        authorization: {user: route, password: << $KSMC_CLUSTER_PASSWORD >>}
+        # Points d'entrée ; les serveurs suivants (4, 5) se découvrent par eux.
+        routes: ["<< $KSMC_ROUTE_0 >>", "<< $KSMC_ROUTE_1 >>", "<< $KSMC_ROUTE_2 >>"]
     jetstream:
       enabled: true
       fileStore:

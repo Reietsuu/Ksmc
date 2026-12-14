@@ -8,3 +8,8 @@ Exemples : https://github.com/Reietsuu/Ksmc/tree/main/examples
 
 Compte administrateur (mot de passe à changer à la première connexion) :
   kubectl -n {{ .Release.Namespace }} get secret ksmc-admin -o jsonpath='{.data.password}' | base64 -d
+{{- if and (gt (int .Values.controller.replicas) 1) (not .Values.storage.existingClaim) (ne .Values.storage.accessMode "ReadWriteMany") }}
+
+ATTENTION : {{ .Values.controller.replicas }} controllers partagent un volume {{ .Values.storage.accessMode }}. Le relais ne fonctionne que sur le
+même nœud : la panne de ce nœud n'est pas couverte. Utiliser storage.accessMode=ReadWriteMany (docs/HA.md).
+{{- end }}

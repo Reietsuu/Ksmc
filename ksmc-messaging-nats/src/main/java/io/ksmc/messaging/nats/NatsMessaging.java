@@ -53,6 +53,7 @@ public final class NatsMessaging implements MessagingTransport {
     private final Connection connection;
     private final Channels channels = new Channels();
     private final Events events = new Events();
+    private volatile int replicas = 1;
 
     private NatsMessaging(Identity identity, Connection connection) {
         this.identity = identity;
@@ -143,30 +144,33 @@ public final class NatsMessaging implements MessagingTransport {
         }
     }
 
+    /** Nombre de copies des streams et buckets créés ou ajustés par {@code ensure*} (taille du cluster NATS). */
+    public NatsMessaging withReplicas(int replicas) {
+        // Limite de JetStream : 5 copies au plus.
+        this.replicas = Math.max(1, Math.min(5, replicas));
+        return this;
+    }
+
     /** Crée (si besoin) le stream d'événements et un bucket KV ; réservé au controller. */
     public void ensureInfrastructure(String... buckets) throws IOException {
         JetStreamManagement jsm = connection.jetStreamManagement();
         String stream = Subjects.eventStream(identity.namespace);
         StreamConfiguration config = StreamConfiguration.builder().name(stream)
                 .subjects("ksmc." + identity.namespace + ".ev.>")
-                .storageType(StorageType.File).maxAge(EVENT_RETENTION).build();
+                .storageType(StorageType.File).maxAge(EVENT_RETENTION).replicas(replicas).build();
         try {
+            StreamInfo info = null;
             try {
-                StreamInfo info = jsm.getStreamInfo(stream);
-                if (!info.getConfiguration().getMaxAge().equals(EVENT_RETENTION)) {
-                    jsm.updateStream(config);
-                }
+                info = jsm.getStreamInfo(stream);
             } catch (JetStreamApiException notFound) {
                 jsm.addStream(config);
             }
+            if (info != null && (!info.getConfiguration().getMaxAge().equals(EVENT_RETENTION)
+                    || info.getConfiguration().getReplicas() != replicas)) {
+                jsm.updateStream(config);
+            }
             for (String bucket : buckets) {
-                String name = Subjects.bucket(identity.namespace, bucket);
-                try {
-                    connection.keyValueManagement().getStatus(name);
-                } catch (JetStreamApiException notFound) {
-                    connection.keyValueManagement().create(KeyValueConfiguration.builder().name(name)
-                            .storageType(StorageType.File).maxHistoryPerKey(1).build());
-                }
+                ensureBucket(bucket, KeyValueConfiguration.builder());
             }
         } catch (JetStreamApiException e) {
             throw new IOException("JetStream: " + e.getMessage(), e);
@@ -175,17 +179,30 @@ public final class NatsMessaging implements MessagingTransport {
 
     /** Crée un bucket KV avec TTL (les entrées expirent). Réservé au controller. */
     public void ensureBucket(String bucket, Duration ttl) throws IOException {
-        String name = Subjects.bucket(identity.namespace, bucket);
         try {
-            try {
-                connection.keyValueManagement().getStatus(name);
-            } catch (JetStreamApiException notFound) {
-                // Stockage fichier : le stockage mémoire de JetStream peut être désactivé côté serveur.
-                connection.keyValueManagement().create(KeyValueConfiguration.builder().name(name)
-                        .storageType(StorageType.File).ttl(ttl).maxHistoryPerKey(1).build());
-            }
+            ensureBucket(bucket, KeyValueConfiguration.builder().ttl(ttl));
         } catch (JetStreamApiException e) {
             throw new IOException("JetStream: " + e.getMessage(), e);
+        }
+    }
+
+    private void ensureBucket(String bucket, KeyValueConfiguration.Builder config) throws IOException, JetStreamApiException {
+        String name = Subjects.bucket(identity.namespace, bucket);
+        KeyValueConfiguration current;
+        try {
+            current = connection.keyValueManagement().getStatus(name).getConfiguration();
+        } catch (JetStreamApiException notFound) {
+            // Stockage fichier : le stockage mémoire de JetStream peut être désactivé côté serveur.
+            connection.keyValueManagement().create(config.name(name).storageType(StorageType.File).maxHistoryPerKey(1)
+                    .replicas(replicas).build());
+            return;
+        }
+        if (current.getReplicas() != replicas) {
+            // Directement sur le stream : keyValueManagement().update() perd la fenêtre de doublons et NATS refuse
+            // alors tout bucket dont le TTL est inférieur à la fenêtre par défaut (2 min).
+            JetStreamManagement jsm = connection.jetStreamManagement();
+            StreamConfiguration stream = jsm.getStreamInfo("KV_" + name).getConfiguration();
+            jsm.updateStream(StreamConfiguration.builder(stream).replicas(replicas).build());
         }
     }
 
