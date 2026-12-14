@@ -1,10 +1,11 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-14 (p16 + correctifs #26, #27 mergés ; plus aucun change actif)
+Dernière mise à jour : 2026-12-14 (v0.3.0 : p16 + correctifs #26, #27 ; plus aucun change actif)
 
 - **Mergés dans `main` depuis la v0.2.0** : #27 (BungeeCord depuis GitHub Releases), #26 (`service.deleted`, 404),
   #28 (p16 permissions NATS, archivé).
-- **Version à sortir** : `helm install --wait` échoue avec la v0.2.0 publiée (Jenkins de BungeeCord fermé, corrigé par #27).
+- **v0.3.0** (2026-12-14) : PR `chore/release-v0.3.0` (versions chart/docs/exemples) puis tag `v0.3.0` sur `main`.
+  La v0.2.0 ne s'installe plus avec `helm install --wait` (Jenkins de BungeeCord fermé).
 - **Reste** : transfert de joueurs 1.20.5+ à tester par le propriétaire avec un vrai client.
 
 - **p13-multiproxy terminé** (PR #17) : session unique (UUID + pseudo sans casse), commandes réseau, transfert à
