@@ -14,4 +14,4 @@
 ## 3. Vérification
 
 - [x] 3.1 Docs MESSAGING (droits, mise à jour, limites) et ROADMAP
-- [ ] 3.2 E2E : jeton d'un vrai Pod limité à ses sujets, montée de version ; vérifier en CI (`gh run watch`)
+- [x] 3.2 E2E : jeton d'un vrai Pod limité à ses sujets, montée de version ; vérifier en CI (`gh run watch`)
