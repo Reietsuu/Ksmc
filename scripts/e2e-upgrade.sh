@@ -53,8 +53,9 @@ step "Installation de la version précédente ($FROM)"
 helm dependency update "$PREV_CHART" >/dev/null
 kubectl apply --server-side -f "$PREV_CHART/crds/" >/dev/null
 helm install ksmc "$PREV_CHART" -n "$NAMESPACE" --create-namespace --skip-crds \
-  --set controller.image.tag="$PREV_TAG" --set runtime.image.tag="$PREV_TAG" --set minecraft.acceptEula=true \
-  --wait --timeout 8m
+  --set controller.image.tag="$PREV_TAG" --set runtime.image.tag="$PREV_TAG" --set minecraft.acceptEula=true
+# Pas de --wait : il attend aussi les SoftwareDefinition, or celle de BungeeCord de la v0.2.0 pointe vers un site fermé.
+k rollout status deployment/ksmc-controller --timeout=8m >/dev/null
 
 step "Service statique avec des données"
 k apply -f - <<'YAML'

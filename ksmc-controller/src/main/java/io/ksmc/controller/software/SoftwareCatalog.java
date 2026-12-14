@@ -30,7 +30,7 @@ public final class SoftwareCatalog {
     public SoftwareCatalog(ResolverContext context, Clock clock) {
         this.context = context;
         this.clock = clock;
-        for (SoftwareResolver r : List.of(new UrlResolver(), new PaperMcResolver(), new JenkinsResolver(),
+        for (SoftwareResolver r : List.of(new UrlResolver(), new PaperMcResolver(), new JenkinsResolver(), new GitHubReleasesResolver(),
                 new FabricMetaResolver(), new ForgeInstallerResolver(), new NeoForgeInstallerResolver(),
                 new BuildToolsResolver())) {
             register(r);

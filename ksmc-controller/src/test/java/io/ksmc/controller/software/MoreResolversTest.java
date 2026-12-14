@@ -15,15 +15,38 @@ class MoreResolversTest {
     @Test
     void jenkinsUsesBuildNumbers() throws Exception {
         FakeResolverContext ctx = new FakeResolverContext()
-                .on("https://ci.md-5.net/job/BungeeCord/lastSuccessfulBuild/buildNumber", "1950\n");
+                .on("https://ci.example.com/job/Proxy/lastSuccessfulBuild/buildNumber", "1950\n");
         JenkinsResolver r = new JenkinsResolver();
-        SoftwareDefinition d = def("bungeecord", "{type: jenkins}");
+        SoftwareDefinition d = def("proxy",
+                "{type: jenkins, params: {url: 'https://ci.example.com/job/Proxy', artifact: target/Proxy.jar}}");
 
         ResolvedSoftware latest = r.resolve(d, "latest", ctx);
         assertThat(latest.version()).isEqualTo("1950");
         assertThat(((ArtifactPlan.Download) latest.plan()).url())
-                .isEqualTo("https://ci.md-5.net/job/BungeeCord/1950/artifact/bootstrap/target/BungeeCord.jar");
+                .isEqualTo("https://ci.example.com/job/Proxy/1950/artifact/target/Proxy.jar");
         assertThatThrownBy(() -> r.resolve(d, "1.21", ctx)).isInstanceOf(SoftwareResolver.VersionNotFoundException.class);
+        assertThatThrownBy(() -> r.resolve(def("bungeecord", "{type: jenkins}"), "latest", ctx))
+                .hasMessageContaining("github-releases");
+    }
+
+    @Test
+    void gitHubReleasesKeepTagsWithThePrefix() throws Exception {
+        FakeResolverContext ctx = new FakeResolverContext().on("https://github.com/SpigotMC/BungeeCord/releases.atom", """
+                <entry><link rel="alternate" href="https://github.com/SpigotMC/BungeeCord/releases/tag/build%2Fb2118"/></entry>
+                <entry><link rel="alternate" href="https://github.com/SpigotMC/BungeeCord/releases/tag/build%2Fb2117"/></entry>
+                <entry><link rel="alternate" href="https://github.com/SpigotMC/BungeeCord/releases/tag/Minecraft-1.7.10"/></entry>
+                """);
+        GitHubReleasesResolver r = new GitHubReleasesResolver();
+        SoftwareDefinition d = def("bungeecord", "{type: github-releases, params: {repo: SpigotMC/BungeeCord, "
+                + "tagPrefix: build/b, asset: BungeeCord.jar}}");
+
+        assertThat(r.versions(d, ctx)).containsExactly("2118", "2117");
+        ResolvedSoftware latest = r.resolve(d, "latest", ctx);
+        assertThat(latest.version()).isEqualTo("2118");
+        assertThat(((ArtifactPlan.Download) latest.plan()).url())
+                .isEqualTo("https://github.com/SpigotMC/BungeeCord/releases/download/build%2Fb2118/BungeeCord.jar");
+        assertThat(((ArtifactPlan.Download) r.resolve(d, "2100", ctx).plan()).url()).contains("build%2Fb2100");
+        assertThatThrownBy(() -> r.resolve(d, "../x", ctx)).isInstanceOf(SoftwareResolver.VersionNotFoundException.class);
     }
 
     @Test
