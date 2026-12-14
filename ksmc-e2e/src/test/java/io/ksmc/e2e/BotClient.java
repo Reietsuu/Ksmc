@@ -30,6 +30,8 @@ final class BotClient implements AutoCloseable {
     private volatile boolean playing;
     private volatile String disconnectReason;
     private volatile int joins;
+    /** Messages de chat reçus (JSON). */
+    private final java.util.List<String> chat = new java.util.concurrent.CopyOnWriteArrayList<>();
     private final Thread reader;
 
     private BotClient(String name, Socket socket) throws IOException {
@@ -73,6 +75,18 @@ final class BotClient implements AutoCloseable {
         return joins;
     }
 
+    /** Envoie un message ou une commande ({@code /...}) et renvoie les messages reçus pendant les 2 s suivantes. */
+    String say(String message) throws IOException, InterruptedException {
+        chat.clear();
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        DataOutputStream d = new DataOutputStream(b);
+        writeVarInt(d, 0x01);
+        writeString(d, message);
+        send(b.toByteArray());
+        Thread.sleep(2_000);
+        return String.join("\n", chat);
+    }
+
     String disconnectReason() {
         return disconnectReason;
     }
@@ -108,6 +122,7 @@ final class BotClient implements AutoCloseable {
                         playing = true;
                         joins++;
                     }
+                    case 0x02 -> chat.add(readString(p)); // Chat
                     case 0x07 -> joins++; // Respawn (changement de serveur par le proxy)
                     case 0x40 -> { // Disconnect
                         disconnectReason = readString(p);

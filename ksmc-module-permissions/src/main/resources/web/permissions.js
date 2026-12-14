@@ -42,12 +42,12 @@ export function mount(root, api) {
   }
 
   const button = (label, action, title) =>
-    h('button', { type: 'button', title: title || label, ariaLabel: title || label, onclick: () => run(action) }, label);
+    h('button', { type: 'button', title: title || label, 'aria-label': title || label, onclick: () => run(action) }, label);
 
   /** Petit formulaire en ligne : champs [nom, libellé, obligatoire?] puis un bouton. */
   function form(label, fields, submit) {
     const inputs = fields.map(([name, text, required]) =>
-      h('input', { name, placeholder: text, ariaLabel: text, required: !!required }));
+      h('input', { name, placeholder: text, 'aria-label': text, required: !!required }));
     return h('form', {
       className: 'row',
       onsubmit: (e) => {

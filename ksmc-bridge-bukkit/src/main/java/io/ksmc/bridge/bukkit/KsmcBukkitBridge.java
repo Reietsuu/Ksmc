@@ -33,6 +33,7 @@ public final class KsmcBukkitBridge extends JavaPlugin implements Platform {
         bridge.start();
         if (bridge.env().isManaged()) {
             permissions = new BukkitPermissions(bridge.permissions(), getLogger());
+            permissions.selfCheck(getServer());
             getServer().getPluginManager().registerEvents(permissions, this);
             for (Player p : Bukkit.getOnlinePlayers()) { // /reload
                 permissions.install(p);

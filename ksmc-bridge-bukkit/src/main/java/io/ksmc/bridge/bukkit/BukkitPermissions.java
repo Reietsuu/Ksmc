@@ -32,6 +32,18 @@ final class BukkitPermissions implements Listener {
         this.logger = logger;
     }
 
+    /** Vérifie dès le démarrage que cette version du serveur convient, plutôt qu'à l'arrivée du premier joueur. */
+    void selfCheck(org.bukkit.Server server) {
+        try {
+            field(Class.forName(server.getClass().getPackage().getName() + ".entity.CraftPlayer"));
+            logger.info("[ksmc] permissions du réseau prises en charge");
+        } catch (ReflectiveOperationException e) {
+            unsupported(e);
+        } catch (RuntimeException e) {
+            unsupported(e);
+        }
+    }
+
     /**
      * À l'entrée en jeu, avant les autres plugins. {@code PlayerLoginEvent} serait plus tôt, mais l'écouter désactive des
      * fonctions des Paper récents.
@@ -49,7 +61,7 @@ final class BukkitPermissions implements Listener {
             return;
         }
         try {
-            Field field = field(player);
+            Field field = field(player.getClass());
             PermissibleBase current = (PermissibleBase) field.get(player);
             if (!(current instanceof Relay)) {
                 field.set(player, new Relay(player, current, network));
@@ -66,7 +78,7 @@ final class BukkitPermissions implements Listener {
             return;
         }
         try {
-            Field field = field(player);
+            Field field = field(player.getClass());
             Object current = field.get(player);
             if (current instanceof Relay) {
                 field.set(player, ((Relay) current).original);
@@ -83,8 +95,8 @@ final class BukkitPermissions implements Listener {
         logger.log(Level.WARNING, "[ksmc] permissions du réseau non appliquées sur cette version du serveur", e);
     }
 
-    private static Field field(Player player) throws NoSuchFieldException {
-        for (Class<?> c = player.getClass(); c != null; c = c.getSuperclass()) {
+    private static Field field(Class<?> player) throws NoSuchFieldException {
+        for (Class<?> c = player; c != null; c = c.getSuperclass()) {
             try {
                 Field f = c.getDeclaredField("perm");
                 f.setAccessible(true);
@@ -93,7 +105,7 @@ final class BukkitPermissions implements Listener {
                 // déclaré plus haut (CraftHumanEntity)
             }
         }
-        throw new NoSuchFieldException("perm (" + player.getClass().getName() + ")");
+        throw new NoSuchFieldException("perm (" + player.getName() + ")");
     }
 
     /** Commandes proposées au client (1.13 et plus récent) : recalculées d'après les nouveaux droits. */

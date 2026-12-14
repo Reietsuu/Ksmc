@@ -52,7 +52,7 @@ softwareDefinitions:
 # Modules intégrés à l'image du controller (/opt/ksmc/modules/<id>.jar) : une ressource KsmcModule est créée
 # pour chacun ; enabled: false la garde désactivée. Exemple :
 #   builtinModules:
-#     hello: {enabled: true, config: {greeting: Bonjour}}
+#     permissions: {enabled: true}   # permissions des joueurs (docs/PERMISSIONS.md)
 # Les autres modules s'installent en créant une ressource KsmcModule (voir docs/MODULES.md).
 builtinModules: {}
 

@@ -8,7 +8,7 @@ sont prévues ou ouvertes aux contributions ; la plupart s'appuient sur les poin
 
 | Piste | Idée | Point d'extension |
 |---|---|---|
-| Permissions | Groupes et permissions des joueurs synchronisés sur tout le réseau (équivalent CloudPerms) | module + messagerie KV, plugin |
+| Permissions, suite | Fabric et NeoForge, pont Vault, import LuckPerms/CloudPerms (base : [module `permissions`](PERMISSIONS.md)) | bridges, module |
 | Panneaux de connexion | Signs/NPC qui affichent l'état des services et y envoient les joueurs | plugin + API des services |
 | Smart / labymod / tablist | Modules d'intégration client et d'affichage réseau | modules |
 | Report / sanctions | Bannissements et mutes globaux, historique | module + routes REST + page dashboard |
