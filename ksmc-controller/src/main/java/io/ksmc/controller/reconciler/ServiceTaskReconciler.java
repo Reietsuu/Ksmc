@@ -7,6 +7,7 @@ import io.fabric8.kubernetes.client.KubernetesClientException;
 import io.fabric8.kubernetes.client.utils.Serialization;
 import io.javaoperatorsdk.operator.api.config.informer.InformerEventSourceConfiguration;
 import io.javaoperatorsdk.operator.api.reconciler.Context;
+import io.javaoperatorsdk.operator.api.reconciler.ErrorStatusUpdateControl;
 import io.javaoperatorsdk.operator.api.reconciler.EventSourceContext;
 import io.javaoperatorsdk.operator.api.reconciler.Reconciler;
 import io.javaoperatorsdk.operator.api.reconciler.UpdateControl;
@@ -87,6 +88,11 @@ public final class ServiceTaskReconciler implements Reconciler<ServiceTask> {
                         .map(ResourceID::fromResource).collect(Collectors.toSet()))
                 .build();
         return List.of(new InformerEventSource<>(services), new InformerEventSource<>(groups));
+    }
+
+    @Override
+    public ErrorStatusUpdateControl<ServiceTask> updateErrorStatus(ServiceTask task, Context<ServiceTask> context, Exception e) {
+        return DeletedPrimary.handle(context.getClient(), task, e);
     }
 
     @Override
@@ -417,8 +423,7 @@ public final class ServiceTaskReconciler implements Reconciler<ServiceTask> {
     private void delete(CloudService svc) {
         client.resources(CloudService.class).inNamespace(svc.getMetadata().getNamespace())
                 .withName(svc.getMetadata().getName()).delete();
-        bridges.remove(svc.getMetadata().getName());
-        cloudEvents.publish(Snapshots.service("service.deleted", svc));
+        // service.deleted et le registre des bridges : ServiceDeletionWatcher, pour toutes les suppressions.
     }
 
     // ---- Mises à jour ---------------------------------------------------------------------------

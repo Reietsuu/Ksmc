@@ -12,6 +12,7 @@ import io.fabric8.kubernetes.client.KubernetesClientException;
 import io.fabric8.kubernetes.client.utils.Serialization;
 import io.javaoperatorsdk.operator.api.config.informer.InformerEventSourceConfiguration;
 import io.javaoperatorsdk.operator.api.reconciler.Context;
+import io.javaoperatorsdk.operator.api.reconciler.ErrorStatusUpdateControl;
 import io.javaoperatorsdk.operator.api.reconciler.EventSourceContext;
 import io.javaoperatorsdk.operator.api.reconciler.Reconciler;
 import io.javaoperatorsdk.operator.api.reconciler.UpdateControl;
@@ -89,6 +90,11 @@ public final class CloudServiceReconciler implements Reconciler<CloudService> {
                 .withNamespacesInheritedFromController()
                 .build();
         return List.of(new InformerEventSource<>(config));
+    }
+
+    @Override
+    public ErrorStatusUpdateControl<CloudService> updateErrorStatus(CloudService svc, Context<CloudService> context, Exception e) {
+        return DeletedPrimary.handle(context.getClient(), svc, e);
     }
 
     @Override

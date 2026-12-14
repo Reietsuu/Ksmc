@@ -1,6 +1,6 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-11 (v0.2.0 : p13 → p15 + correctifs #22, #24 ; plus aucun change actif)
+Dernière mise à jour : 2026-12-14 (après v0.2.0 : `fix/service-deletion`, puis change p16 permissions NATS)
 
 - **p13-multiproxy terminé** (PR #17) : session unique (UUID + pseudo sans casse), commandes réseau, transfert à
   l'arrêt via `ProxyPreShutdownEvent`, tasks proxy multiples. Transfer 1.20.5+ testé en unitaire seulement.
@@ -20,15 +20,14 @@ Dernière mise à jour : 2026-12-11 (v0.2.0 : p13 → p15 + correctifs #22, #24 
 - Reste ouvert : p12 1.3 (e2e complet en local) non exécuté, décision du propriétaire. Suite : docs/ROADMAP.md.
 - Dashboard : `./gradlew build` exécute `npm ci`/`npm run build`/`npm test` (sous-projet `:dashboard`, npm du système).
   Essai navigateur local possible sans cluster : `vite preview` + Playwright avec `page.route`/`page.routeWebSocket`.
-- **Limites connues** : `service.deleted` n'est publié que pour les services supprimés par leur task
-  (pas de finalizer, pour ne jamais bloquer une suppression si le controller est absent).
+- **`service.deleted`** : publié pour toute suppression par un informer dédié (`ServiceDeletionWatcher`), sans
+  finalizer ; seules les suppressions faites pendant que le controller est arrêté ne sont pas publiées.
 - **Sécurité à revoir** : tous les services partagent l'utilisateur NATS `service` ; un service peut publier les
   rapports (joueurs, état) d'un autre service. Envisager des permissions NATS par service (p08/p11).
 - **Corrigé** : `scripts/e2e-upgrade.sh` échouait parfois (« métriques absentes après mise à jour », 2026-10-22)
   sans lien avec le change ; la vérification lit `/metrics` 20 s après le redémarrage du controller.
 - E2E Velocity : le limiteur de connexions (3 s par IP) refuse deux connexions rapprochées via port-forward.
-- **À nettoyer** : warnings 404 du controller quand il patche le statut d'une ressource déjà supprimée
-  (sans effet, bruit dans les logs). CI : chaque push d'une branche feat/ lance la CI deux fois
+- CI : chaque push d'une branche feat/ lance la CI deux fois
   (push + pull_request) — changement du workflow refusé par les permissions, à faire par l'utilisateur.
 
 ## Pièges connus de la machine de dev
