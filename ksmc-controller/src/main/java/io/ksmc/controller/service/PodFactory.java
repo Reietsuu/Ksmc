@@ -82,7 +82,10 @@ public final class PodFactory {
                 env("KSMC_ENVIRONMENT", env),
                 env("KSMC_SERVER_DIR", SERVER_DIR)));
         envVars.add(env("KSMC_NATS_URL", config.natsUrl()));
-        if (config.natsServiceUser() != null && !config.natsServiceUser().isEmpty()) {
+        if (config.natsCallout()) {
+            // identité NATS = jeton du Pod, vérifié par le controller (NatsAuthCallout)
+            envVars.add(env("KSMC_NATS_AUTH", "token"));
+        } else if (config.natsServiceUser() != null && !config.natsServiceUser().isEmpty()) {
             envVars.add(env("KSMC_NATS_USER", config.natsServiceUser()));
             envVars.add(new EnvVarBuilder().withName("KSMC_NATS_PASSWORD").withNewValueFrom().withNewSecretKeyRef()
                     .withName(NATS_AUTH_SECRET).withKey("service-password").endSecretKeyRef().endValueFrom().build());

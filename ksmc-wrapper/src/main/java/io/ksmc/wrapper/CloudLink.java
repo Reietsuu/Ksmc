@@ -1,6 +1,7 @@
 package io.ksmc.wrapper;
 
 import io.ksmc.messaging.nats.NatsMessaging;
+import io.ksmc.messaging.nats.Origin;
 import io.ksmc.messaging.nats.Subjects;
 import io.ksmc.wire.Wire;
 import io.ksmc.wire.bridge.BridgeSubjects;
@@ -58,13 +59,19 @@ final class CloudLink implements AutoCloseable {
     void connect() {
         try {
             Identity id = Identity.service(env.namespace, env.service, env.task, env.environment);
-            NatsMessaging m = NatsMessaging.connect(id, env.natsUrl, env.natsUser, env.natsPassword);
+            NatsMessaging m = env.natsToken
+                    ? NatsMessaging.connectWithTokenFile(id, env.natsUrl, env.tokenFile)
+                    : NatsMessaging.connect(id, env.natsUrl, env.natsUser, env.natsPassword);
             if (closed) {
                 m.close();
                 return;
             }
             final Connection c = m.connection();
             Dispatcher d = c.createDispatcher(msg -> {
+                if (!Origin.isCommand(msg)) {
+                    Log.warn("commande ignorée : elle ne vient pas du controller");
+                    return;
+                }
                 String command = new String(msg.getData(), IoUtil.UTF8).trim();
                 String reply;
                 try {
@@ -80,6 +87,9 @@ final class CloudLink implements AutoCloseable {
             d.subscribe(Subjects.command(env.namespace, env.service));
             if (reports != null) {
                 Dispatcher r = c.createDispatcher(msg -> {
+                    if (!Origin.isDirect(msg)) {
+                        return;
+                    }
                     try {
                         reports.report(Wire.fromJson(new String(msg.getData(), IoUtil.UTF8), ServiceReport.class));
                     } catch (RuntimeException e) {

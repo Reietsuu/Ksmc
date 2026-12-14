@@ -22,10 +22,17 @@ public final class BridgeEnv {
     public final String natsUrl;
     public final String natsUser;
     public final String natsPassword;
+    /** Jeton du Pod à utiliser pour NATS, ou {@code null} (compte partagé ou serveur sans authentification). */
+    public final File natsTokenFile;
     public final ServiceManifest manifest;
 
     public BridgeEnv(String namespace, String service, String task, String environment, String natsUrl, String natsUser,
             String natsPassword, ServiceManifest manifest) {
+        this(namespace, service, task, environment, natsUrl, natsUser, natsPassword, null, manifest);
+    }
+
+    public BridgeEnv(String namespace, String service, String task, String environment, String natsUrl, String natsUser,
+            String natsPassword, File natsTokenFile, ServiceManifest manifest) {
         this.namespace = namespace;
         this.service = service;
         this.task = task;
@@ -33,6 +40,7 @@ public final class BridgeEnv {
         this.natsUrl = natsUrl;
         this.natsUser = natsUser;
         this.natsPassword = natsPassword;
+        this.natsTokenFile = natsTokenFile;
         this.manifest = manifest == null ? new ServiceManifest() : manifest;
     }
 
@@ -41,7 +49,9 @@ public final class BridgeEnv {
         String dir = env.containsKey("KSMC_SERVER_DIR") ? env.get("KSMC_SERVER_DIR") : ".";
         return new BridgeEnv(env.get("KSMC_NAMESPACE"), env.get("KSMC_SERVICE"), env.get("KSMC_TASK"),
                 env.get("KSMC_ENVIRONMENT"), env.get("KSMC_NATS_URL"), env.get("KSMC_NATS_USER"),
-                env.get("KSMC_NATS_PASSWORD"), readManifest(new File(dir, ".ksmc/manifest.json")));
+                env.get("KSMC_NATS_PASSWORD"),
+                "token".equals(env.get("KSMC_NATS_AUTH")) ? new File(env.get("KSMC_TOKEN_FILE")) : null,
+                readManifest(new File(dir, ".ksmc/manifest.json")));
     }
 
     static ServiceManifest readManifest(File file) {

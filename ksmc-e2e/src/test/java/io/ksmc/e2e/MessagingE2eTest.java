@@ -6,11 +6,15 @@ import static io.ksmc.e2e.E2eSupport.await;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.fabric8.kubernetes.api.model.Pod;
+import io.fabric8.kubernetes.api.model.authentication.TokenRequestBuilder;
 import io.fabric8.kubernetes.client.LocalPortForward;
 import io.fabric8.kubernetes.client.utils.Serialization;
 import io.ksmc.api.model.CloudService;
 import io.ksmc.messaging.nats.NatsMessaging;
+import io.ksmc.messaging.nats.Origin;
 import io.ksmc.messaging.nats.Subjects;
+import io.ksmc.wire.bridge.BridgeSubjects;
 import io.ksmc.wire.messaging.CloudEvent;
 import io.ksmc.wire.messaging.EventFilter;
 import io.ksmc.wire.messaging.Identity;
@@ -75,8 +79,8 @@ class MessagingE2eTest {
             String[] ack = new String[1];
             await("accusé de commande", Duration.ofSeconds(30), () -> {
                 try {
-                    Message reply = observer.connection().request(Subjects.command(NAMESPACE, "e2e-msg"),
-                            "velocity version".getBytes(StandardCharsets.UTF_8), Duration.ofSeconds(3));
+                    Message reply = observer.connection().request(Origin.command(Subjects.command(NAMESPACE, "e2e-msg"),
+                            "velocity version"), Duration.ofSeconds(3));
                     ack[0] = reply == null || reply.isStatusMessage() ? null : new String(reply.getData(), StandardCharsets.UTF_8);
                 } catch (Exception e) {
                     ack[0] = null;
@@ -85,9 +89,33 @@ class MessagingE2eTest {
             });
             String logs = CLIENT.pods().inNamespace(NAMESPACE).withName("e2e-msg").inContainer("server").getLog();
             assertThat(logs).containsIgnoringCase("velocity");
+            serviceIsLimitedToItsOwnSubjects(observer);
         }
     }
 
+    /** Avec un vrai jeton du Pod {@code e2e-msg}, tel que le wrapper et le bridge l'utilisent. */
+    private static void serviceIsLimitedToItsOwnSubjects(NatsMessaging observer) throws Exception {
+        Pod pod = CLIENT.pods().inNamespace(NAMESPACE).withName("e2e-msg").get();
+        assertThat(pod.getSpec().getContainers().getFirst().getEnv()).noneMatch(e -> e.getName().equals("KSMC_NATS_PASSWORD"));
+        String token = CLIENT.serviceAccounts().inNamespace(NAMESPACE).withName("ksmc-service").tokenRequest(
+                new TokenRequestBuilder().withNewSpec().withAudiences("ksmc").withExpirationSeconds(600L)
+                        .withNewBoundObjectRef().withApiVersion("v1").withKind("Pod").withName("e2e-msg")
+                        .withUid(pod.getMetadata().getUid()).endBoundObjectRef().endSpec().build()).getStatus().getToken();
+        List<String> seen = new CopyOnWriteArrayList<>();
+        observer.connection().createDispatcher(m -> seen.add(m.getSubject())).subscribe("ksmc.*.report.e2e-forged")
+                .subscribe("ksmc.*.pev.e2e-msg.test");
+        observer.connection().flush(Duration.ofSeconds(3));
+        try (NatsMessaging service = NatsMessaging.connectWithToken(Identity.service(NAMESPACE, "e2e-msg", null, "proxy"), url,
+                token::toCharArray)) {
+            service.connection().publish(BridgeSubjects.report(NAMESPACE, "e2e-forged"), new byte[0]);
+            service.connection().publish(BridgeSubjects.playerEvent(NAMESPACE, "e2e-msg", "test"), new byte[0]);
+            service.connection().flush(Duration.ofSeconds(3));
+            await("événement du proxy", Duration.ofSeconds(5), () -> !seen.isEmpty());
+        }
+        assertThat(seen).containsExactly(BridgeSubjects.playerEvent(NAMESPACE, "e2e-msg", "test"));
+    }
+
+    /** Compte partagé des services démarrés avant la v0.3. */
     @Test
     void servicesCannotPublishCloudEvents() throws Exception {
         try (NatsMessaging service = NatsMessaging.connect(Identity.service(NAMESPACE, "rogue", "x", "server"), url,

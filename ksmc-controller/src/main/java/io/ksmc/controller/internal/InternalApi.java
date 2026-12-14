@@ -81,14 +81,20 @@ public final class InternalApi implements HttpRoutes {
         return auth.authenticate(token).orElseThrow(UnauthorizedResponse::new);
     }
 
+    /** Pod du service de {@code ns} auquel appartient {@code id}. */
+    public static Optional<Pod> servicePod(KubernetesClient client, PodIdentity id, String ns) {
+        if (!id.namespace().equals(ns) || !id.serviceAccount().equals(SERVICE_SA)) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(client.pods().inNamespace(ns).withName(id.podName()).get())
+                .filter(p -> p.getMetadata().getLabels() != null
+                        && p.getMetadata().getLabels().get(Ksmc.LABEL_SERVICE) != null);
+    }
+
     /** Vérifie que l'appelant est le Pod du service {@code ns/name}. */
     private void requireServicePod(Context ctx, String ns, String name) {
-        PodIdentity id = identity(ctx);
-        if (!id.namespace().equals(ns) || !id.serviceAccount().equals(SERVICE_SA)) {
-            throw new ForbiddenResponse();
-        }
-        Pod pod = client.pods().inNamespace(ns).withName(id.podName()).get();
-        if (pod == null || !name.equals(pod.getMetadata().getLabels().get(Ksmc.LABEL_SERVICE))) {
+        Pod pod = servicePod(client, identity(ctx), ns).orElseThrow(ForbiddenResponse::new);
+        if (!name.equals(pod.getMetadata().getLabels().get(Ksmc.LABEL_SERVICE))) {
             throw new ForbiddenResponse();
         }
     }

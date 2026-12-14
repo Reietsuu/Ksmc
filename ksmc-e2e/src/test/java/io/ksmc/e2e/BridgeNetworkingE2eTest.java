@@ -166,7 +166,7 @@ class BridgeNetworkingE2eTest {
         steve.proxy = "e2en-proxy-1";
         try (NatsMessaging proxyIdentity = NatsMessaging.connect(Identity.service(NAMESPACE, "e2en-proxy-1", "e2en-proxy", "proxy"),
                 "nats://127.0.0.1:" + natsForward.getLocalPort(), "service", secret("service-password"))) {
-            proxyIdentity.connection().publish(BridgeSubjects.playerEvent(NAMESPACE, "login"),
+            proxyIdentity.connection().publish(BridgeSubjects.playerEvent(NAMESPACE, steve.proxy, "login"),
                     Wire.toJson(steve).getBytes(StandardCharsets.UTF_8));
             proxyIdentity.connection().flush(Duration.ofSeconds(2));
         }

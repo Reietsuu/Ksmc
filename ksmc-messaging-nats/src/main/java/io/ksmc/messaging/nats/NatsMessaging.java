@@ -27,14 +27,18 @@ import io.nats.client.api.StorageType;
 import io.nats.client.api.StreamConfiguration;
 import io.nats.client.api.StreamInfo;
 import io.nats.client.JetStreamApiException;
+import io.nats.client.impl.PersistentConnection;
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.Charset;
+import java.nio.file.Files;
 import java.time.Duration;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -64,6 +68,32 @@ public final class NatsMessaging implements MessagingTransport {
             b.userInfo(user, password);
         }
         return new NatsMessaging(identity, Nats.connectReconnectOnConnect(b.build()));
+    }
+
+    /**
+     * Connexion d'un service avec le jeton de son Pod, relu à chaque (re)connexion car Kubernetes le renouvelle.
+     * Bloquante jusqu'à la première connexion ; un refus n'est jamais définitif (controller absent, par exemple).
+     */
+    public static NatsMessaging connectWithToken(Identity identity, String url, Supplier<char[]> token)
+            throws IOException, InterruptedException {
+        Options options = new Options.Builder().server(url).connectionName(identity.sender.toString())
+                .maxReconnects(-1).reconnectWait(Duration.ofSeconds(2)).tokenSupplier(token)
+                .inboxPrefix(ServicePermissions.inboxPrefix(identity.sender.name)).build();
+        return new NatsMessaging(identity, PersistentConnection.open(options));
+    }
+
+    /** {@link #connectWithToken(Identity, String, Supplier)} avec un jeton lu dans un fichier. */
+    public static NatsMessaging connectWithTokenFile(Identity identity, String url, final File tokenFile)
+            throws IOException, InterruptedException {
+        return connectWithToken(identity, url, () -> {
+            try {
+                return new String(Files.readAllBytes(tokenFile.toPath()), UTF8).trim().toCharArray();
+            } catch (IOException e) {
+                // jeton vide : refusé par le serveur, puis nouvel essai
+                LOG.log(Level.WARNING, "token file unreadable: " + e.getMessage());
+                return new char[0];
+            }
+        });
     }
 
     /** Utilise une connexion existante (ex. celle du controller). */

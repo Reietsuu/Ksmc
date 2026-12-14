@@ -1,0 +1,294 @@
+package io.ksmc.controller.messaging;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import io.fabric8.kubernetes.api.model.PodBuilder;
+import io.fabric8.kubernetes.client.KubernetesClient;
+import io.fabric8.kubernetes.client.server.mock.EnableKubernetesMockClient;
+import io.fabric8.kubernetes.client.utils.Serialization;
+import io.ksmc.api.model.CloudService;
+import io.ksmc.api.model.Ksmc;
+import io.ksmc.controller.bridge.BridgeHub;
+import io.ksmc.controller.internal.InternalApi;
+import io.ksmc.controller.internal.PodIdentity;
+import io.ksmc.messaging.nats.NatsMessaging;
+import io.ksmc.messaging.nats.Origin;
+import io.ksmc.messaging.nats.ServicePermissions;
+import io.ksmc.messaging.nats.Subjects;
+import io.ksmc.wire.Wire;
+import io.ksmc.wire.bridge.BridgeSubjects;
+import io.ksmc.wire.messaging.ChannelMessage;
+import io.ksmc.wire.messaging.CloudEvent;
+import io.ksmc.wire.messaging.EventFilter;
+import io.ksmc.wire.messaging.Identity;
+import io.ksmc.wire.messaging.MessagingException;
+import io.ksmc.wire.messaging.Target;
+import io.nats.client.Connection;
+import io.nats.client.Message;
+import io.nats.client.Nats;
+import io.nats.client.Options;
+import io.nats.client.api.AckPolicy;
+import io.nats.client.api.ConsumerConfiguration;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.images.builder.Transferable;
+
+/** Contre un vrai serveur NATS de la version du chart : droits accordés à chaque service par le controller. */
+@EnableKubernetesMockClient(crud = true)
+class NatsAuthCalloutTest {
+    KubernetesClient client;
+    static final Map<String, Identity> TOKENS = Map.of(
+            "t-lobby", Identity.service("prod", "lobby-1", "lobby", "server"),
+            "t-game", Identity.service("prod", "game-1", "game", "server"),
+            "t-proxy", Identity.service("prod", "proxy-1", "proxy", "proxy"));
+    static GenericContainer<?> nats;
+    static String url;
+    static NKey key;
+    static NatsMessaging controller;
+    final List<NatsMessaging> open = new CopyOnWriteArrayList<>();
+
+    @BeforeAll
+    static void start() throws Exception {
+        NKey.Generated pair = NKey.generate();
+        key = NKey.of(pair.privateKey(), pair.publicKey());
+        nats = new GenericContainer<>("nats:2.15.1-alpine").withCopyToContainer(Transferable.of("""
+                jetstream {}
+                authorization {
+                  users: [{user: controller, password: secret}]
+                  auth_callout {issuer: %s, auth_users: [controller]}
+                }
+                """.formatted(pair.publicKey())), "/etc/ksmc.conf").withCommand("-c", "/etc/ksmc.conf").withExposedPorts(4222);
+        nats.start();
+        url = "nats://" + nats.getHost() + ":" + nats.getMappedPort(4222);
+        controller = connectController();
+        controller.ensureInfrastructure("shared");
+        controller.ensureBucket(BridgeSubjects.SERVICES_BUCKET, Duration.ofMinutes(5));
+        controller.ensureBucket(BridgeSubjects.PLAYERS_BUCKET, Duration.ofMinutes(5));
+    }
+
+    static NatsMessaging connectController() throws Exception {
+        Connection c = Nats.connect(new Options.Builder().server(url).userInfo("controller", "secret").build());
+        new NatsAuthCallout(key, t -> Optional.ofNullable(TOKENS.get(t)), Clock.systemUTC()).attach(c);
+        c.flush(Duration.ofSeconds(3));
+        return NatsMessaging.wrap(Identity.controller("prod"), c);
+    }
+
+    @AfterAll
+    static void stop() {
+        controller.close();
+        nats.stop();
+    }
+
+    @AfterEach
+    void close() {
+        open.forEach(NatsMessaging::close);
+    }
+
+    NatsMessaging service(String token) throws Exception {
+        NatsMessaging m = NatsMessaging.connectWithToken(TOKENS.get(token), url, token::toCharArray);
+        open.add(m);
+        return m;
+    }
+
+    static void await(BooleanSupplier condition) throws InterruptedException {
+        for (int i = 0; i < 100 && !condition.getAsBoolean(); i++) {
+            Thread.sleep(50);
+        }
+        assertThat(condition.getAsBoolean()).isTrue();
+    }
+
+    static byte[] bytes(String s) {
+        return s.getBytes(StandardCharsets.UTF_8);
+    }
+
+    /** Sujets reçus par le controller après les publications de {@code from}. */
+    static List<String> received(NatsMessaging from, String... subjects) throws Exception {
+        List<String> seen = new CopyOnWriteArrayList<>();
+        var d = controller.connection().createDispatcher(m -> seen.add(m.getSubject())).subscribe("ksmc.>");
+        controller.connection().flush(Duration.ofSeconds(3));
+        for (String s : subjects) {
+            from.connection().publish(s, bytes("{}"));
+        }
+        from.connection().flush(Duration.ofSeconds(3));
+        controller.connection().flush(Duration.ofSeconds(3));
+        Thread.sleep(200);
+        controller.connection().closeDispatcher(d);
+        return seen;
+    }
+
+    @Test
+    void aServiceOnlyPublishesItsOwnReport() throws Exception {
+        assertThat(received(service("t-lobby"), BridgeSubjects.report("prod", "lobby-1"), BridgeSubjects.report("prod", "game-1"),
+                BridgeSubjects.report("test", "lobby-1"), BridgeSubjects.playerEvent("prod", "lobby-1", "login"),
+                BridgeSubjects.broadcast("prod"), Subjects.command("prod", "game-1"), Subjects.event("prod", "service.deleted")))
+                .containsExactly(BridgeSubjects.report("prod", "lobby-1"));
+    }
+
+    @Test
+    void aProxyOnlyPublishesItsOwnPlayerEvents() throws Exception {
+        assertThat(received(service("t-proxy"), BridgeSubjects.playerEvent("prod", "proxy-1", "login"),
+                BridgeSubjects.playerEvent("prod", "proxy-2", "login"), BridgeSubjects.broadcast("prod")))
+                .containsExactly(BridgeSubjects.playerEvent("prod", "proxy-1", "login"), BridgeSubjects.broadcast("prod"));
+    }
+
+    @Test
+    void theBridgeAndPluginApiKeepWorking() throws Exception {
+        NatsMessaging lobby = service("t-lobby");
+        NatsMessaging proxy = service("t-proxy");
+        // clé-valeur : lecture, écriture, surveillance, liste
+        List<String> watched = new CopyOnWriteArrayList<>();
+        lobby.keyValue("shared").watchWithCurrent(">", e -> watched.add(e.key));
+        proxy.keyValue("shared").put("season", bytes("3"));
+        assertThat(lobby.keyValue("shared").get("season").valueAsString()).isEqualTo("3");
+        await(() -> watched.contains("season"));
+        lobby.keyValue("shared").delete("season");
+        proxy.keyValue(BridgeSubjects.PLAYERS_BUCKET).put("uuid-1", bytes("{}"));
+        assertThat(lobby.connection().keyValue(Subjects.bucket("prod", BridgeSubjects.PLAYERS_BUCKET)).keys())
+                .contains("uuid-1");
+        // seuls les proxies écrivent les joueurs, seul le controller écrit les services
+        assertThatThrownBy(() -> lobby.keyValue(BridgeSubjects.PLAYERS_BUCKET).put("uuid-1", bytes("x")))
+                .isInstanceOf(MessagingException.class);
+        assertThatThrownBy(() -> proxy.keyValue(BridgeSubjects.SERVICES_BUCKET).put("game-1", bytes("x")))
+                .isInstanceOf(MessagingException.class);
+        // requête et réponse entre services
+        proxy.channels().subscribe("chat", m -> ChannelMessage.of("chat", "pong"));
+        proxy.connection().flush(Duration.ofSeconds(3));
+        assertThat(lobby.channels().request(ChannelMessage.of("chat", "ping").target(Target.service("proxy-1")), 3000)
+                .get(5, TimeUnit.SECONDS).message).isEqualTo("pong");
+        // événements cloud
+        List<String> events = new CopyOnWriteArrayList<>();
+        lobby.events().subscribe(EventFilter.type("service.*"), e -> events.add(e.type));
+        controller.events().publish(CloudEvent.of("service.ready", "game-1"));
+        await(() -> events.contains("service.ready"));
+    }
+
+    @Test
+    void aServiceCannotListenToOthers() throws Exception {
+        NatsMessaging lobby = service("t-lobby");
+        List<String> seen = new CopyOnWriteArrayList<>();
+        for (String s : List.of("_INBOX.>", ServicePermissions.inboxPrefix("game-1") + ">", NatsAuthCallout.SUBJECT,
+                "ksmc.>", Subjects.command("prod", "game-1"), "ksmc.prod.ch.chat.service.game-1")) {
+            lobby.connection().createDispatcher(m -> seen.add(s)).subscribe(s);
+        }
+        lobby.connection().flush(Duration.ofSeconds(3));
+        service("t-game");
+        controller.connection().publish(Subjects.command("prod", "game-1"), bytes("stop"));
+        controller.connection().publish("ksmc.prod.ch.chat.service.game-1", bytes("{}"));
+        controller.connection().publish(ServicePermissions.inboxPrefix("game-1") + "x", bytes("{}"));
+        controller.connection().flush(Duration.ofSeconds(3));
+        Thread.sleep(300);
+        assertThat(seen).isEmpty();
+    }
+
+    /**
+     * Les droits ne suffisent pas : un service peut faire publier le serveur ou un autre composant à sa place. Les
+     * destinataires reconnaissent ces messages et ne les prennent pas pour des commandes.
+     */
+    @Test
+    void relayedMessagesAreNotTakenForCommands() throws Exception {
+        NatsMessaging lobby = service("t-lobby");
+        String target = Subjects.command("prod", "game-1");
+        List<Message> received = new CopyOnWriteArrayList<>();
+        var d = controller.connection().createDispatcher(received::add).subscribe(target);
+        controller.connection().flush(Duration.ofSeconds(3));
+        String kv = Subjects.bucket("prod", "shared");
+        Message forged = Origin.command("$KV." + kv + ".payload", "op attacker");
+        lobby.connection().jetStream().publish(forged);
+
+        lobby.connection().jetStreamManagement().addOrUpdateConsumer("KV_" + kv, ConsumerConfiguration.builder()
+                .name("relay").deliverSubject(target).ackPolicy(AckPolicy.None).build());
+        await(() -> received.size() >= 1);
+        lobby.connection().publish("$JS.API.DIRECT.GET.KV_" + kv + ".$KV." + kv + ".payload", target, new byte[0]);
+        await(() -> received.stream().anyMatch(m -> !m.isJetStream()));
+        service("t-proxy").channels().subscribe("chat", m -> ChannelMessage.of("chat", "pong"));
+        Thread.sleep(200);
+        int before = received.size();
+        lobby.connection().publish(Subjects.channel("prod", "chat", Target.service("proxy-1")), target,
+                bytes(Wire.toJson(ChannelMessage.of("chat", "ping"))));
+        await(() -> received.size() > before);
+        assertThat(received).noneMatch(Origin::isCommand);
+
+        controller.connection().publish(Origin.command(target, "list"));
+        await(() -> received.stream().anyMatch(Origin::isCommand));
+        controller.connection().closeDispatcher(d);
+        lobby.connection().jetStreamManagement().deleteConsumer("KV_" + kv, "relay");
+    }
+
+    @Test
+    void theControllerTrustsTheSubjectNotTheContentOfAReport() throws Exception {
+        for (String name : List.of("lobby-1", "game-1")) {
+            client.resource(Serialization.unmarshal("""
+                    apiVersion: ksmc.io/v1alpha1
+                    kind: CloudService
+                    metadata: {name: %s, namespace: prod}
+                    spec: {environment: server, software: {name: paper}}
+                    """.formatted(name), CloudService.class)).create();
+        }
+        BridgeHub hub = new BridgeHub(client, "prod", e -> { }, Clock.systemUTC());
+        hub.attach(controller);
+        controller.connection().flush(Duration.ofSeconds(3));
+        NatsMessaging lobby = service("t-lobby");
+        lobby.connection().publish(BridgeSubjects.report("prod", "lobby-1"), bytes("{\"service\":\"game-1\",\"onlinePlayers\":99}"));
+        lobby.connection().publish(BridgeSubjects.report("prod", "lobby-1"), bytes("{\"service\":\"lobby-1\",\"onlinePlayers\":2}"));
+        await(() -> players("lobby-1") != null);
+        assertThat(players("lobby-1")).isEqualTo(2);
+        assertThat(players("game-1")).isNull();
+    }
+
+    Integer players(String service) {
+        CloudService s = client.resources(CloudService.class).inNamespace("prod").withName(service).get();
+        return s.getStatus() == null ? null : s.getStatus().onlinePlayers;
+    }
+
+    @Test
+    void theSigningKeyIsCreatedOnceAndReused() {
+        String issuer = NatsAuthCallout.signingKey(client, "prod").publicKey;
+        assertThat(issuer).matches("A[A-Z2-7]{55}");
+        assertThat(NatsAuthCallout.signingKey(client, "prod").publicKey).isEqualTo(issuer);
+    }
+
+    @Test
+    void onlyServicePodsAreRecognized() {
+        for (String name : List.of("lobby-1", "other")) {
+            client.resource(new PodBuilder().withNewMetadata().withName(name).withNamespace("prod")
+                    .withLabels("other".equals(name) ? Map.of() : Map.of(Ksmc.LABEL_SERVICE, name, Ksmc.LABEL_TASK, "lobby",
+                            Ksmc.LABEL_ENVIRONMENT, "server")).endMetadata().build()).create();
+        }
+        assertThat(InternalApi.servicePod(client, new PodIdentity("prod", "ksmc-service", "lobby-1"), "prod")).isPresent();
+        assertThat(InternalApi.servicePod(client, new PodIdentity("prod", "ksmc-service", "other"), "prod")).isEmpty();
+        assertThat(InternalApi.servicePod(client, new PodIdentity("prod", "ksmc-builder", "lobby-1"), "prod")).isEmpty();
+        assertThat(InternalApi.servicePod(client, new PodIdentity("test", "ksmc-service", "lobby-1"), "prod")).isEmpty();
+    }
+
+    @Test
+    void anInvalidTokenIsRefusedAndTheServiceRetriesUntilTheControllerAnswers() throws Exception {
+        assertThatThrownBy(() -> Nats.connect(new Options.Builder().server(url).token("nope".toCharArray()).build()))
+                .isInstanceOf(java.io.IOException.class);
+        // controller absent : refus répétés, puis connexion dès son retour
+        controller.close();
+        var pending = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+            try {
+                return service("t-lobby");
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        Thread.sleep(12_000);
+        assertThat(pending).isNotDone();
+        controller = connectController();
+        assertThat(pending.get(20, TimeUnit.SECONDS).isConnected()).isTrue();
+    }
+}
