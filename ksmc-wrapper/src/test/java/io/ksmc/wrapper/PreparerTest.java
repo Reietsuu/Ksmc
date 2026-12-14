@@ -145,4 +145,67 @@ class PreparerTest {
         assertThat(IoUtil.globToRegex("**/*.tmp").matcher("a/b/c.tmp").matches()).isTrue();
         assertThat(Collections.<String>emptyList()).isEmpty();
     }
+
+    ServiceManifest restoring(String request) {
+        ServiceManifest m = manifest();
+        m.staticService = true;
+        m.restore = new ServiceManifest.Restore();
+        m.restore.request = request;
+        m.restore.url = "/backup.zip";
+        m.restore.excludes.add("dynmap/");
+        return m;
+    }
+
+    @Test
+    void restoreReplacesTheFilesOnceAndKeepsExcludedOnes() throws Exception {
+        ServiceManifest first = manifest();
+        first.staticService = true;
+        serve(first);
+        new Preparer(env, new InternalClient(env)).prepare();
+        Path dir = env.serverDir.toPath();
+        Files.createDirectories(dir.resolve("world/region"));
+        Files.writeString(dir.resolve("world/region/new.mca"), "après");
+        Files.writeString(dir.resolve("world/level.dat"), "après");
+        Files.createDirectories(dir.resolve("dynmap"));
+        Files.writeString(dir.resolve("dynmap/tile.png"), "carte");
+        controller.responses.put("/backup.zip", FakeControllerServer.zip(Map.of("world/level.dat", "avant")));
+
+        serve(restoring("20261214-030000@1"));
+        assertThat(new Preparer(env, new InternalClient(env)).prepare()).isZero();
+
+        assertThat(read("world/level.dat")).isEqualTo("avant");
+        assertThat(dir.resolve("world/region")).doesNotExist();
+        assertThat(read("dynmap/tile.png")).isEqualTo("carte");
+        assertThat(read("server.jar")).isEqualTo("JAR"); // logiciel réinstallé
+        assertThat(dir.resolve("plugins/A.jar")).doesNotExist(); // templates non réappliqués
+        assertThat(new String(controller.uploads.get("/internal/v1/services/test/lobby-1/restored")))
+                .isEqualTo("20261214-030000@1");
+
+        // Accusé perdu : la même demande ne restaure pas deux fois.
+        Files.writeString(dir.resolve("world/level.dat"), "joué depuis");
+        assertThat(new Preparer(env, new InternalClient(env)).prepare()).isZero();
+        assertThat(read("world/level.dat")).isEqualTo("joué depuis");
+    }
+
+    @Test
+    void restoreOnANewVolumeDoesNotApplyTemplates() throws Exception {
+        controller.responses.put("/backup.zip", FakeControllerServer.zip(Map.of("server.properties", "motd=Restored\n")));
+        serve(restoring("20261214-030000@2"));
+
+        assertThat(new Preparer(env, new InternalClient(env)).prepare()).isZero();
+
+        assertThat(read("server.properties")).contains("motd=Restored");
+    }
+
+    @Test
+    void unreadableBackupLeavesTheFilesUntouched() throws Exception {
+        Files.createDirectories(env.serverDir.toPath());
+        Files.writeString(env.serverDir.toPath().resolve("world.dat"), "monde");
+        serve(restoring("20261214-030000@3"));
+        assertThat(new Preparer(env, new InternalClient(env)).prepare()).isEqualTo(1); // 404
+
+        controller.responses.put("/backup.zip", "pas un zip".getBytes());
+        assertThat(new Preparer(env, new InternalClient(env)).prepare()).isEqualTo(1);
+        assertThat(read("world.dat")).isEqualTo("monde");
+    }
 }

@@ -1,6 +1,7 @@
 package io.ksmc.wrapper;
 
 import io.ksmc.wire.Wire;
+import io.ksmc.wire.manifest.BackupRequest;
 import io.ksmc.wire.manifest.ServiceManifest;
 import java.io.BufferedReader;
 import java.io.File;
@@ -24,9 +25,15 @@ final class Runner {
     private volatile Process process;
     private Writer stdin;
     private ServiceManifest manifest;
+    private final Backup backup;
 
     Runner(WrapperEnv env) {
         this.env = env;
+        this.backup = new Backup(env, new Backup.Console() {
+            public void send(String command) throws IOException {
+                sendCommand(command);
+            }
+        });
     }
 
     int run() throws Exception {
@@ -63,6 +70,9 @@ final class Runner {
             public void send(String command) throws IOException {
                 if (command.startsWith(DEPLOY_COMMAND)) {
                     deployNow(command.substring(DEPLOY_COMMAND.length()).trim());
+                } else if (command.startsWith(BackupRequest.COMMAND)) {
+                    backup.start(Wire.fromJson(command.substring(BackupRequest.COMMAND.length()), BackupRequest.class),
+                            "server".equals(manifest.environment));
                 } else {
                     sendCommand(command);
                 }
@@ -99,6 +109,10 @@ final class Runner {
     synchronized void sendCommand(String command) throws IOException {
         if (process == null || !process.isAlive()) {
             throw new IOException("server is not running");
+        }
+        if (backup.savesPaused() && manifest != null && command.trim().equals(manifest.launch.stopCommand)) {
+            // Les très vieilles versions n'écrivent pas leur monde à l'arrêt après « save-off ».
+            stdin.write(Backup.SAVE_ON + "\n");
         }
         stdin.write(command + "\n");
         stdin.flush();

@@ -129,6 +129,39 @@ class InternalClient {
         }
     }
 
+    /** Écrit le corps d'une requête au fur et à mesure. */
+    interface Body {
+        void writeTo(OutputStream out) throws IOException;
+    }
+
+    /**
+     * Envoie un corps produit à la volée. Si la production échoue, la connexion est coupée sans bloc final : le
+     * controller voit une erreur de lecture au lieu d'un contenu tronqué d'apparence complète.
+     */
+    void putStream(String url, Body body) throws IOException {
+        HttpURLConnection c = open(url, "PUT");
+        try {
+            c.setDoOutput(true);
+            c.setChunkedStreamingMode(64 * 1024);
+            c.setRequestProperty("Content-Type", "application/octet-stream");
+            OutputStream out = c.getOutputStream();
+            body.writeTo(out);
+            out.close();
+            check(c, url);
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    /** Envoie un court texte en PUT. */
+    void putText(String url, final String text) throws IOException {
+        putStream(url, new Body() {
+            public void writeTo(OutputStream out) throws IOException {
+                out.write(text.getBytes(IoUtil.UTF8));
+            }
+        });
+    }
+
     /** Envoie un fichier en PUT. */
     void put(String url, File file) throws IOException {
         HttpURLConnection c = open(url, "PUT");
