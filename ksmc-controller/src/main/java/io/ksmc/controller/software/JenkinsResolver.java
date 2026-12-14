@@ -9,13 +9,10 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * Résolveur {@code jenkins} : artefact d'un job Jenkins, version = numéro de build (BungeeCord).
- * Paramètres : {@code url} (job, défaut BungeeCord de md-5), {@code artifact} (chemin relatif).
+ * Résolveur {@code jenkins} : artefact d'un job Jenkins, version = numéro de build.
+ * Paramètres : {@code url} (job) et {@code artifact} (chemin relatif).
  */
 public final class JenkinsResolver implements SoftwareResolver {
-    static final String DEFAULT_JOB = "https://ci.md-5.net/job/BungeeCord";
-    static final String DEFAULT_ARTIFACT = "bootstrap/target/BungeeCord.jar";
-
     @Override
     public String type() {
         return "jenkins";
@@ -27,19 +24,28 @@ public final class JenkinsResolver implements SoftwareResolver {
     }
 
     private static String lastSuccessful(SoftwareDefinition def, ResolverContext ctx) throws IOException {
-        return ctx.getString(Resolvers.param(def, "url", DEFAULT_JOB) + "/lastSuccessfulBuild/buildNumber").trim();
+        return ctx.getString(required(def, "url") + "/lastSuccessfulBuild/buildNumber").trim();
     }
 
     @Override
     public ResolvedSoftware resolve(SoftwareDefinition def, String requested, ResolverContext ctx) throws IOException {
-        String job = Resolvers.param(def, "url", DEFAULT_JOB);
+        String job = required(def, "url");
         String build = "latest".equals(requested) ? lastSuccessful(def, ctx) : requested;
         if (!build.matches("\\d+")) {
             throw new VersionNotFoundException("jenkins versions are build numbers, got: " + requested);
         }
-        String url = job + "/" + build + "/artifact/" + Resolvers.param(def, "artifact", DEFAULT_ARTIFACT);
+        String url = job + "/" + build + "/artifact/" + required(def, "artifact");
         String cacheKey = "jenkins/" + def.getMetadata().getName() + "/" + build + "/server.jar";
         return new ResolvedSoftware(build, build, new ArtifactPlan.Download(url, null, "server.jar", cacheKey), 0,
                 ResolvedSoftware.jarLaunch());
+    }
+
+    private static String required(SoftwareDefinition def, String param) throws IOException {
+        String value = Resolvers.param(def, param, "");
+        if (value.isEmpty()) {
+            throw new IOException("jenkins requires params." + param
+                    + " (BungeeCord left Jenkins: use the github-releases resolver)");
+        }
+        return value;
     }
 }
