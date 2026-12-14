@@ -32,7 +32,9 @@ restaurer sans perdre la sauvegarde ni laisser un service à moitié restauré.
    atomique de `ArtifactStorage`).
 6. **Le controller n'accepte que la sauvegarde qu'il a demandée**, une seule fois : un serveur compromis ne peut ni
    remplir le stockage ni réécrire ses anciennes sauvegardes. Conséquence : une sauvegarde en cours est perdue si le
-   controller redémarre ; elle est rattrapée par la règle du point 1. Délai maximal : 2 h.
+   controller redémarre ; elle est rattrapée par la règle du point 1. Délais : 5 min pour commencer
+   l'envoi (un ancien wrapper ne bloque pas la file), 2 h au total. Une planifiée impossible (service qui redémarre, NATS
+   coupé) est retentée pendant 15 min avant d'être signalée en échec.
 7. **Clés** `backups/<ns>/<service>/<aaaammjj-hhmmss>[-manual].zip` (UTC). La liste vient du stockage, sans base
    annexe. La rétention (`keep`, 7 par défaut) ne compte et ne supprime que les planifiées, après une réussite ; les
    manuelles restent jusqu'à leur suppression. Supprimer un service conserve ses sauvegardes, comme son volume.

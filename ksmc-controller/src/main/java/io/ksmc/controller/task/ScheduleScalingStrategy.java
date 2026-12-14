@@ -60,6 +60,13 @@ public final class ScheduleScalingStrategy implements ScalingStrategy {
         return time.isMatch(at) ? Optional.of(at) : time.lastExecution(at);
     }
 
+    /** Dernière occurrence d'une expression cron Unix, minute courante incluse. Lève une exception si elle est invalide. */
+    public static Optional<Instant> lastExecution(String expression, String timeZone, Instant now) {
+        ExecutionTime time = ExecutionTime.forCron(PARSER.parse(expression).validate());
+        ZonedDateTime at = now.atZone(ZoneId.of(timeZone == null ? "UTC" : timeZone)).truncatedTo(ChronoUnit.MINUTES);
+        return (time.isMatch(at) ? Optional.of(at) : time.lastExecution(at)).map(ZonedDateTime::toInstant);
+    }
+
     /** Lève {@link IllegalArgumentException} si une expression ou un fuseau est invalide. */
     public static void validate(ServiceTaskSpec.ScheduleRule rule) {
         PARSER.parse(rule.from).validate();

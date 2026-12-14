@@ -24,6 +24,8 @@ public final class Permissions {
     public static final String SERVICE_WRITE = "ksmc.service.write";
     public static final String SERVICE_COMMAND = "ksmc.service.command";
     public static final String SERVICE_CONSOLE = "ksmc.service.console";
+    /** Créer, télécharger, restaurer et supprimer les sauvegardes d'un service (les lister : {@link #SERVICE_READ}). */
+    public static final String SERVICE_BACKUP = "ksmc.service.backup";
     public static final String SOFTWARE_READ = "ksmc.software.read";
     public static final String SOFTWARE_WRITE = "ksmc.software.write";
     public static final String MODULE_READ = "ksmc.module.read";
@@ -38,8 +40,8 @@ public final class Permissions {
 
     /** Permissions intégrées, pour la liste {@code GET /api/v1/permissions}. */
     public static final List<String> BUILTIN = List.of(TASK_READ, TASK_WRITE, TASK_START, GROUP_READ, GROUP_WRITE,
-            TEMPLATE_READ, TEMPLATE_WRITE, SERVICE_READ, SERVICE_WRITE, SERVICE_COMMAND, SERVICE_CONSOLE, SOFTWARE_READ,
-            SOFTWARE_WRITE, MODULE_READ, MODULE_WRITE, PLAYER_READ, PLAYER_ACTION, EVENT_READ, AUDIT_READ, ACCOUNT_ADMIN, ADMIN_LOGS);
+            TEMPLATE_READ, TEMPLATE_WRITE, SERVICE_READ, SERVICE_WRITE, SERVICE_COMMAND, SERVICE_CONSOLE, SERVICE_BACKUP,
+            SOFTWARE_READ, SOFTWARE_WRITE, MODULE_READ, MODULE_WRITE, PLAYER_READ, PLAYER_ACTION, EVENT_READ, AUDIT_READ, ACCOUNT_ADMIN, ADMIN_LOGS);
 
     public static final List<String> VIEWER = List.of(TASK_READ, GROUP_READ, TEMPLATE_READ, SERVICE_READ, SOFTWARE_READ,
             MODULE_READ, PLAYER_READ, EVENT_READ);

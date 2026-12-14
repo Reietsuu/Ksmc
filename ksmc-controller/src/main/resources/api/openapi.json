@@ -2357,6 +2357,164 @@
     }
    }
   },
+  "/api/v1/services/{name}/backups": {
+   "get": {
+    "summary": "Sauvegardes d'un service statique, de la plus récente à la plus ancienne",
+    "tags": [
+     "services"
+    ],
+    "description": "Permission : `ksmc.service.read`.",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   },
+   "post": {
+    "summary": "Sauvegarder maintenant (asynchrone : la sauvegarde apparaît dans la liste une fois reçue)",
+    "tags": [
+     "services"
+    ],
+    "description": "Permission : `ksmc.service.backup`.",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "description": "OK"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/api/v1/services/{name}/backups/{id}": {
+   "get": {
+    "summary": "Télécharger une sauvegarde (ZIP)",
+    "tags": [
+     "services"
+    ],
+    "description": "Permission : `ksmc.service.backup`.",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "identifiant, ex. 20261214-030000"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   },
+   "delete": {
+    "summary": "Supprimer une sauvegarde",
+    "tags": [
+     "services"
+    ],
+    "description": "Permission : `ksmc.service.backup`.",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "identifiant, ex. 20261214-030000"
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "OK"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/api/v1/services/{name}/backups/{id}/restore": {
+   "post": {
+    "summary": "Restaurer une sauvegarde : le service redémarre avec ses fichiers",
+    "tags": [
+     "services"
+    ],
+    "description": "Permission : `ksmc.service.backup`.",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "identifiant, ex. 20261214-030000"
+     }
+    ],
+    "responses": {
+     "202": {
+      "description": "OK"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
   "/api/v1/services/{name}/console": {
    "get": {
     "summary": "Console (WebSocket) : 200 dernières lignes puis le direct ; messages texte = commandes",

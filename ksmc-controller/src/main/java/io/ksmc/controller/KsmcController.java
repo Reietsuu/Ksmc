@@ -13,6 +13,9 @@ import io.ksmc.api.spi.ScalingStrategy;
 import io.ksmc.api.spi.ServicePodCustomizer;
 import io.ksmc.api.spi.SoftwareResolver;
 import io.ksmc.api.spi.TemplateSourceProvider;
+import io.ksmc.controller.backup.BackupManager;
+import io.ksmc.controller.backup.BackupScheduler;
+import io.ksmc.controller.http.BackupApi;
 import io.ksmc.controller.auth.AccountStore;
 import io.ksmc.controller.auth.Jwt;
 import io.ksmc.controller.auth.LoginRateLimiter;
@@ -131,6 +134,9 @@ public final class KsmcController {
             }
         }, clock);
         bridges.onFrozen(metrics::serviceFrozen);
+        BackupManager backups = new BackupManager(client, storage, nats::sendCommand, events, metrics::backupFinished, clock);
+        manifests.withBackups(backups);
+
         Operator operator = new Operator(o -> o.withKubernetesClient(client).withUseSSAToPatchPrimaryResource(false)
                 .withMetrics(metrics));
         register(operator, config, new SoftwareDefinitionReconciler(catalog));
@@ -165,9 +171,10 @@ public final class KsmcController {
         });
         operator.start();
         ServiceDeletionWatcher deletions = new ServiceDeletionWatcher(nats, bridges).start(client, config.namespace());
+        BackupScheduler backupScheduler = new BackupScheduler(client, config.namespace(), backups, events, clock).start();
 
         InternalApi internal = new InternalApi(podAuth, client, storage, manifests,
-                config.bridgesDir());
+                config.bridgesDir(), backups);
         // API publique : comptes (Secret ksmc-accounts), sessions JWT, jetons d'API, audit.
         AccountStore accounts = new AccountStore(client, config.namespace(), clock);
         try {
@@ -185,17 +192,19 @@ public final class KsmcController {
         ResourceApi resourceApi = new ResourceApi(client, config.namespace(), players, audit);
         ActionApi actionApi = new ActionApi(client, config.namespace(), nats::sendCommand, players, audit);
         TemplateFilesApi templateFiles = new TemplateFilesApi(storage, audit);
+        BackupApi backupApi = new BackupApi(client, config.namespace(), backups, audit);
         EventsApi eventsApi = new EventsApi(sessions, nats::messaging, audit);
         ConsoleApi consoleApi = new ConsoleApi(client, config.namespace(), sessions,
                 ConsoleApi.kubernetes(client, config.namespace()), nats::sendCommand, audit);
         HttpServer http = new HttpServer(health, List.of(new ApiSupport(sessions), authApi, actionApi, resourceApi,
-                templateFiles, eventsApi, consoleApi, new OpenApiDocs(), internal, moduleApi, new LogLevelApi(audit)), metrics)
+                templateFiles, backupApi, eventsApi, consoleApi, new OpenApiDocs(), internal, moduleApi, new LogLevelApi(audit)), metrics)
                 .start(config.httpPort());
         LOG.info("HTTP prêt sur le port {}", http.port());
 
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             LOG.info("Arrêt du controller");
             http.close();
+            backupScheduler.close();
             operator.stop();
             deletions.close();
             modules.disableAll();

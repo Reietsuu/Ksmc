@@ -9,10 +9,10 @@
 
 ## 2. Controller
 
-- [ ] 2.1 `backup/BackupManager` (demande, réception, rétention, restauration) + routes internes + manifest ; tests ; vérifier `./gradlew :ksmc-controller:test -q`
-- [ ] 2.2 `backup/BackupScheduler` (cron, rattrapage, limite de 2) ; tests ; même vérification
-- [ ] 2.3 `http/BackupApi`, permission, OpenAPI, audit, métrique ; tests ; même vérification
-- [ ] 2.4 Commit + push (`feat(controller): scheduled backups of static services`)
+- [x] 2.1 `backup/BackupManager` (demande, réception, rétention, restauration) + routes internes + manifest ; tests ; vérifier `./gradlew :ksmc-controller:test -q`
+- [x] 2.2 `backup/BackupScheduler` (cron, rattrapage, limite de 2) ; tests ; même vérification
+- [x] 2.3 `http/BackupApi`, permission, OpenAPI, audit, métrique ; tests ; même vérification
+- [x] 2.4 Commit + push (`feat(controller): scheduled backups of static services`)
 
 ## 3. Outils et documentation
 
