@@ -4,8 +4,8 @@ Dernière mise à jour : 2026-12-14 (v0.4.0 : p17 + p18)
 
 - **v0.4.0** (2026-12-14) : sauvegardes des services statiques (p17, PR #31) et haute disponibilité (p18, PR #32), archivés.
   PR `chore/release-v0.4.0` (versions chart/docs/exemples) puis tag `v0.4.0` sur `main`.
-- **p19-permissions** (`feat/p19-permissions`) : code, tests unitaires et docs faits ; reste la recette réelle (4.1 :
-  `NetworkAcceptanceE2eTest`, droits accordés/retirés en jeu) et la CI. Piège : interdire l'écriture d'un bucket NATS ne suffit
+- **p19-permissions** (`feat/p19-permissions`) : terminé, recette réelle réussie en local (
+  `NetworkAcceptanceE2eTest`) ; reste la CI (4.2) puis le merge après accord du propriétaire. Piège : interdire l'écriture d'un bucket NATS ne suffit
   pas (relais JetStream), d'où les entrées signées (`SignedValue`). Suite : panneaux.
 
 - **Mergés dans `main` depuis la v0.2.0** : #27 (BungeeCord depuis GitHub Releases), #26 (`service.deleted`, 404),

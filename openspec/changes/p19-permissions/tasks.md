@@ -14,5 +14,5 @@
 - [x] 3.2 Velocity, BungeeCord, Bukkit
 
 ## 4. Vérification et docs
-- [ ] 4.1 Test e2e : droit accordé puis retiré sans redémarrage, sur proxy et serveur
+- [x] 4.1 Test e2e : droit accordé puis retiré sans redémarrage, sur proxy et serveur
 - [ ] 4.2 `docs/PERMISSIONS.md`, feuille de route, CI verte
