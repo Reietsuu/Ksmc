@@ -21,7 +21,9 @@ public record ControllerConfig(
         String builtinModulesDir,
         String dataDir,
         String adminPassword,
-        String jwtKey) {
+        String jwtKey,
+        String podName,
+        int natsReplicas) {
 
     private static final Path SA_NAMESPACE = Path.of("/var/run/secrets/kubernetes.io/serviceaccount/namespace");
 
@@ -42,7 +44,9 @@ public record ControllerConfig(
                 env.getOrDefault("KSMC_BUILTIN_MODULES_DIR", "/opt/ksmc/modules"),
                 env.getOrDefault("KSMC_DATA_DIR", "/data"),
                 env.get("KSMC_ADMIN_PASSWORD"),
-                env.get("KSMC_JWT_KEY"));
+                env.get("KSMC_JWT_KEY"),
+                env.get("KSMC_POD_NAME"),
+                Integer.parseInt(env.getOrDefault("KSMC_NATS_REPLICAS", "1")));
     }
 
     /** Image runtime pour une version de Java (ex. {@code ghcr.io/reietsuu/ksmc-runtime:0.1.0-java21}). */
