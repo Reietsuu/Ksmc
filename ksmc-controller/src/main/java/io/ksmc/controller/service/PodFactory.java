@@ -47,6 +47,7 @@ public final class PodFactory {
     private final ControllerConfig config;
     private final KubernetesSerialization serialization = new KubernetesSerialization();
     private final Supplier<List<ServicePodCustomizer>> customizers;
+    private String signingKey;
 
     public PodFactory(ControllerConfig config) {
         this(config, List::of);
@@ -56,6 +57,12 @@ public final class PodFactory {
     public PodFactory(ControllerConfig config, Supplier<List<ServicePodCustomizer>> customizers) {
         this.config = config;
         this.customizers = customizers;
+    }
+
+    /** Clé publique vérifiant les valeurs signées par le controller ({@code SignedValue}). */
+    public PodFactory withSigningKey(String publicKey) {
+        this.signingKey = publicKey;
+        return this;
     }
 
     public static String pvcName(CloudService svc) {
@@ -89,6 +96,9 @@ public final class PodFactory {
             envVars.add(env("KSMC_NATS_USER", config.natsServiceUser()));
             envVars.add(new EnvVarBuilder().withName("KSMC_NATS_PASSWORD").withNewValueFrom().withNewSecretKeyRef()
                     .withName(NATS_AUTH_SECRET).withKey("service-password").endSecretKeyRef().endValueFrom().build());
+        }
+        if (signingKey != null) {
+            envVars.add(env("KSMC_SIGNING_KEY", signingKey));
         }
         spec.env.forEach((k, v) -> envVars.add(env(k, v)));
 

@@ -22,6 +22,8 @@ import io.ksmc.wire.messaging.ChannelMessage;
 import io.ksmc.wire.messaging.CloudEvent;
 import io.ksmc.wire.messaging.EventFilter;
 import io.ksmc.wire.messaging.Identity;
+import io.ksmc.wire.messaging.KeyValueApi;
+import io.ksmc.wire.messaging.SignedValue;
 import io.ksmc.wire.messaging.MessagingException;
 import io.ksmc.wire.messaging.Target;
 import io.nats.client.Connection;
@@ -74,7 +76,7 @@ class NatsAuthCalloutTest {
         nats.start();
         url = "nats://" + nats.getHost() + ":" + nats.getMappedPort(4222);
         controller = connectController();
-        controller.ensureInfrastructure("shared");
+        controller.ensureInfrastructure("shared", "permissions");
         controller.ensureBucket(BridgeSubjects.SERVICES_BUCKET, Duration.ofMinutes(5));
         controller.ensureBucket(BridgeSubjects.PLAYERS_BUCKET, Duration.ofMinutes(5));
     }
@@ -225,6 +227,45 @@ class NatsAuthCalloutTest {
         await(() -> received.stream().anyMatch(Origin::isCommand));
         controller.connection().closeDispatcher(d);
         lobby.connection().jetStreamManagement().deleteConsumer("KV_" + kv, "relay");
+    }
+
+    /** NATS refuse l'écriture directe, mais un relais JetStream passe : seule la signature protège les permissions. */
+    @Test
+    void onlyTheControllerCanWritePermissions() throws Exception {
+        NatsMessaging lobby = service("t-lobby");
+        assertThatThrownBy(() -> lobby.keyValue("permissions").put("player.x", bytes("{}")))
+                .isInstanceOf(MessagingException.class);
+        SigningKey signing = SigningKey.generate();
+        KeyValueApi signed = new SignedKeyValue(controller.keyValue("permissions"), "permissions", signing, Clock.systemUTC());
+        signed.put("player.x", bytes("{\"name\":\"x\"}"));
+        String genuine = lobby.keyValue("permissions").get("player.x").valueAsString();
+        assertThat(SignedValue.open(signing.publicKey, "permissions", "player.x", genuine).payload).isEqualTo("{\"name\":\"x\"}");
+
+        String kv = Subjects.bucket("prod", "shared");
+        String victim = "$KV." + Subjects.bucket("prod", "permissions") + ".player.";
+        // valeur inventée sur x, vraie valeur de x recopiée sur y
+        lobby.keyValue("shared").put("forged", bytes("{\"permissions\":[]}"));
+        lobby.keyValue("shared").put("copied", bytes(genuine));
+        lobby.connection().publish("$JS.API.DIRECT.GET.KV_" + kv + ".$KV." + kv + ".forged", victim + "x", new byte[0]);
+        lobby.connection().publish("$JS.API.DIRECT.GET.KV_" + kv + ".$KV." + kv + ".copied", victim + "y", new byte[0]);
+        await(() -> !genuine.equals(controller.keyValue("permissions").get("player.x").valueAsString())
+                && controller.keyValue("permissions").get("player.y") != null);
+        for (String key : List.of("player.x", "player.y")) {
+            assertThat(SignedValue.open(signing.publicKey, "permissions", key,
+                    lobby.keyValue("permissions").get(key).valueAsString())).isNull();
+            assertThat(signed.get(key)).isNull();
+        }
+        // réécriture puis suppression, elle aussi signée ; les dates ne reculent jamais
+        signed.put("player.x", bytes("{}"));
+        long written = SignedValue.open(signing.publicKey, "permissions", "player.x",
+                lobby.keyValue("permissions").get("player.x").valueAsString()).issuedAt;
+        new SignedKeyValue(controller.keyValue("permissions"), "permissions", signing,
+                Clock.fixed(java.time.Instant.EPOCH, java.time.ZoneOffset.UTC)).delete("player.x");
+        SignedValue deleted = SignedValue.open(signing.publicKey, "permissions", "player.x",
+                lobby.keyValue("permissions").get("player.x").valueAsString());
+        assertThat(deleted.payload).isNull();
+        assertThat(deleted.issuedAt).isGreaterThan(written);
+        assertThat(signed.get("player.x")).isNull();
     }
 
     @Test

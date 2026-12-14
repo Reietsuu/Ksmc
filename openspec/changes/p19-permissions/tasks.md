@@ -1,0 +1,18 @@
+# Tasks
+
+## 1. Modèle et diffusion
+- [x] 1.1 `ksmc-wire` : modèle et résolution (priorité, héritage, jokers, refus, durée, portée) + tests
+- [x] 1.2 Bucket `permissions` créé par le controller, lecture seule pour les services + tests
+
+## 2. Module
+- [ ] 2.1 `ksmc-module-permissions` : stockage, publication, désactivation, embarqué dans l'image + tests
+- [ ] 2.2 Routes REST et commandes CLI + tests
+- [ ] 2.3 Page du dashboard
+
+## 3. Serveurs
+- [ ] 3.1 Cache commun et API des plugins 1.2.0 + tests
+- [ ] 3.2 Velocity, BungeeCord, Bukkit
+
+## 4. Vérification et docs
+- [ ] 4.1 Test e2e : droit accordé puis retiré sans redémarrage, sur proxy et serveur
+- [ ] 4.2 `docs/PERMISSIONS.md`, feuille de route, CI verte
