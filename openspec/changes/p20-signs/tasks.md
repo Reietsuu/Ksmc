@@ -13,5 +13,5 @@
 - [x] 3.1 Panneaux Spigot/Paper/Folia : affichage, clic, protection, `/cloudsign`
 
 ## 4. Vérification et docs
-- [ ] 4.1 Test e2e : panneau affiché, clic, joueur transféré
+- [x] 4.1 Test e2e : panneau affiché, clic, joueur transféré (Spigot 1.8.8) ; affichage relu à la main sur Paper et Folia récents
 - [ ] 4.2 `docs/SIGNS.md`, feuille de route, CI verte

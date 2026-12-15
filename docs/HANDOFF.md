@@ -2,7 +2,7 @@
 
 Dernière mise à jour : 2026-12-15 (p20 panneaux en cours)
 
-- **p20-signs** (`feat/p20-signs`) : module `signs`, bridge Bukkit, docs et tests unitaires faits ; reste la recette réelle (4.1) et
+- **p20-signs** (`feat/p20-signs`) : module `signs`, bridge Bukkit, docs, tests et recette réelle faits (Folia et Paper compris) ; reste
   la CI (4.2), puis merge après accord du propriétaire. Corrige aussi le bridge, jamais chargé sur Folia.
 - **p19-permissions mergé** (PR #34) : à archiver quand la CI de `main` est verte (cocher 4.2, écrire le Purpose de
   `player-permissions`). Piège : interdire l'écriture d'un bucket NATS ne suffit pas (relais JetStream), d'où `SignedValue`.
