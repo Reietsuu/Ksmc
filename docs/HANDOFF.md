@@ -1,11 +1,10 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-15 (p22 file d'attente en cours)
+Dernière mise à jour : 2026-12-15 (v0.6.0 : p21 + p22)
 
-- **p21-sanctions mergé** (PR #37) : à archiver quand la CI de `main` est verte (cocher 4.2, écrire le Purpose de `player-sanctions`).
-- **p22-queue** (`feat/p22-queue`) : module `queue`, bridges, docs, tests et recette e2e faits ; reste la CI (3.2), puis merge après
-  accord du propriétaire. p21 et p22 iront dans la v0.6.0.
-- **Défaut connu** : un Job de construction raté (Spigot) n'est relancé qu'après une heure (`BuildJobRunner`, TTL du Job).
+- **v0.6.0** (2026-12-15) : sanctions (p21, PR #37), file d'attente (p22, PR #38), archivées ; constructions ratées relancées après 5 min
+  (PR #39). PR `chore/release-v0.6.0` (versions chart/docs/exemples) puis tag `v0.6.0` sur `main`.
+- **CI** : les échecs « 429 Too Many Requests » viennent de Maven Central ; relancer avec `gh run rerun <id> --failed`.
 - **v0.5.0 publiée** (2026-12-15) : permissions (p19), panneaux et bridge sur Folia (p20).
 - **À tester par le propriétaire avec un client récent** : clic sur un panneau, permissions et mute sur Paper.
 - **Pièges** : interdire l'écriture d'un bucket NATS ne suffit pas (relais JetStream), d'où `SignedValue` ; un channel ne prouve pas son

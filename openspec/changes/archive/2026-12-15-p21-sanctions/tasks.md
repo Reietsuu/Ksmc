@@ -15,4 +15,4 @@
 
 ## 4. Vérification et docs
 - [x] 4.1 Test e2e via Velocity et BungeeCord : mute, levée, bannissement en ligne, refus au retour, levée
-- [ ] 4.2 `docs/SANCTIONS.md`, feuille de route, CI verte
+- [x] 4.2 `docs/SANCTIONS.md`, feuille de route, CI verte

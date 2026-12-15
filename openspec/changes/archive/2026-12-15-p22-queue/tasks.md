@@ -10,4 +10,4 @@
 
 ## 3. Vérification et docs
 - [x] 3.1 Test e2e : deux joueurs sur deux proxies, serveur à une place (Spigot 1.8.8)
-- [ ] 3.2 `docs/QUEUE.md`, feuille de route, CI verte
+- [x] 3.2 `docs/QUEUE.md`, feuille de route, CI verte
