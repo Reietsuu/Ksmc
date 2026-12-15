@@ -2,7 +2,7 @@
 # Tests de bout en bout sur un cluster kind éphémère.
 # Usage : scripts/e2e-kind.sh [--keep] [--skip-build]
 #   --keep        conserve le cluster après les tests (pour tester à la main)
-#   --skip-build  réutilise l'image déjà chargée
+#   --skip-build  réutilise l'image déjà chargée, sans les essais des serveurs moddés
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -44,6 +44,12 @@ cleanup() {
   exit $code
 }
 trap cleanup EXIT
+
+if [[ "$SKIP_BUILD" == false ]]; then
+  # Avant le cluster : une version de Minecraft incompatible se voit en quelques minutes.
+  step "Bridges Fabric et NeoForge dans de vrais serveurs"
+  ./gradlew -q :ksmc-e2e:moddedTest
+fi
 
 step "Cluster kind '$CLUSTER'"
 if ! kind get clusters | grep -qx "$CLUSTER"; then

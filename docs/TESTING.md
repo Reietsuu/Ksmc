@@ -6,6 +6,9 @@ commandes à exécuter et le **résultat attendu**. Durée : environ 30 minutes 
 Les blocs marqués « vérifié en CI » sont exécutés tels quels à la fin du job e2e (`scripts/testing-md.sh`) : ils
 échouent si le résultat attendu n'est pas obtenu.
 
+Les bridges Fabric et NeoForge ont leurs propres essais automatiques, sans cluster (Docker, JDK 25 et environ 3 Go de RAM libres) :
+`./gradlew :ksmc-e2e:moddedTest` lance de vrais serveurs de plusieurs versions de Minecraft. Journaux : `ksmc-e2e/build/modded-servers/`.
+
 ## 0. Préparation
 
 Un cluster kind dédié (4 CPU et 8 Go de RAM libres conseillés) et les outils :

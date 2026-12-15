@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "ksmctest",
+  "version": "1",
+  "environment": "server",
+  "entrypoints": {
+    "server": ["io.ksmc.servertest.FabricTestMod"]
+  },
+  "depends": {
+    "fabric-api": "*"
+  }
+}
