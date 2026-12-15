@@ -55,7 +55,7 @@ class PluginApiTest {
     @BeforeEach
     void setUp() throws Exception {
         controller = NatsMessaging.connect(Identity.controller("prod"), url, null, null);
-        controller.ensureInfrastructure("shared", "permissions", "signs", "sanctions");
+        controller.ensureInfrastructure("shared", "permissions", "signs", "sanctions", "queue");
         controller.ensureBucket(BridgeSubjects.SERVICES_BUCKET, Duration.ofMinutes(1));
         controller.ensureBucket(BridgeSubjects.PLAYERS_BUCKET, Duration.ofSeconds(30));
     }
@@ -195,7 +195,7 @@ class PluginApiTest {
 
         putSigned("sanctions", "settings", "{}", 10);
         await(() -> platform.calls.stream().anyMatch(c -> c.startsWith("kick u-online") && c.contains("triche")));
-        assertThat(platform.calls).contains("sanctionCommands true");
+        assertThat(platform.calls).contains("commands ban true");
         assertThat(sanctions.banMessage("u-online")).contains("jamais").contains("abc");
         assertThat(sanctions.banMessage("u-short")).isNotNull();
         assertThat(sanctions.banMessage("u-forged")).isNull();
@@ -216,8 +216,87 @@ class PluginApiTest {
                 .contains("\"issuer\":\"Alice\"");
 
         putSigned("sanctions", "settings", null, 11);
-        await(() -> platform.calls.contains("sanctionCommands false"));
+        await(() -> platform.calls.contains("commands ban false"));
         assertThat(sanctions.banMessage("u-online")).as("module désactivé").isNull();
+    }
+
+    @Test
+    void fullServicesHoldPlayersUntilTheModuleGrantsASlot() throws Exception {
+        FakePlatform platform = new FakePlatform();
+        controller.keyValue("queue").delete("settings"); // laissés par un autre test
+        controller.keyValue("queue").delete("waiting.qalone");
+        startBridge("gate-2", "proxy", platform);
+        ServiceInfo full = svc("qbw-1", "qbw", null);
+        full.onlinePlayers = 10;
+        full.maxPlayers = 10;
+        publish(full);
+        ServiceInfo hub = svc("qhub-1", "qhub", null);
+        hub.fallback = true;
+        hub.onlinePlayers = 10;
+        hub.maxPlayers = 10;
+        publish(hub);
+        await(() -> bridge.registry().get("qbw-1") != null && bridge.registry().get("qhub-1") != null);
+        NetworkQueue queue = bridge.queue();
+        assertThat(queue.hold("u1", "Bob", "qhub-1", "qbw-1", p -> false)).as("module inactif").isFalse();
+        putSigned("queue", "settings", Wire.toJson(new io.ksmc.wire.queue.QueueSettings()), 10);
+        await(() -> platform.calls.contains("commands queue true"));
+
+        assertThat(queue.hold("u1", "Bob", null, "qbw-1", p -> false)).as("connexion au réseau").isFalse();
+        assertThat(queue.hold("u1", "Bob", "x-1", "qhub-1", p -> false)).as("lobby plein").isFalse();
+        assertThat(queue.hold("u1", "Bob", "qhub-1", "qbw-1", p -> p.equals("ksmc.queue.bypass"))).isFalse();
+        List<String> asked = new CopyOnWriteArrayList<>();
+        java.util.concurrent.atomic.AtomicReference<String> reply = new java.util.concurrent.atomic.AtomicReference<>(
+                "{\"tickets\":{\"u1\":{\"position\":2,\"size\":3}}}");
+        controller.connection().createDispatcher(m -> {
+            asked.add(new String(m.getData(), StandardCharsets.UTF_8));
+            controller.connection().publish(m.getReplyTo(), reply.get().getBytes(StandardCharsets.UTF_8));
+        }).subscribe(BridgeSubjects.moduleRequest("prod", "queue", "gate-2"));
+        controller.connection().flush(Duration.ofSeconds(3));
+        assertThat(queue.hold("u1", "Bob", "qhub-1", "qbw-1", p -> p.equals("ksmc.queue.priority"))).isTrue();
+        await(() -> platform.calls.stream().anyMatch(c -> c.startsWith("message u1") && c.contains("position &f2&e/3")));
+        assertThat(asked.get(0)).contains("\"priority\":true").contains("\"task\":\"qbw\"");
+
+        // place accordée : l'envoi passe, même si le registre dit encore « plein » ; un retour au lobby garde l'attente
+        reply.set("{\"tickets\":{\"u1\":{\"position\":1,\"size\":3,\"service\":\"qbw-1\"}}}");
+        await(() -> platform.calls.contains("send u1 qbw-1"));
+        reply.set("{\"tickets\":{}}");
+        assertThat(queue.hold("u1", "Bob", "qhub-1", "qbw-1", p -> false)).isFalse();
+        bridge.playerSwitch("u1", "Bob", "qhub-1");
+        assertThat(queue.execute("u1", new String[0]).toString()).contains("position");
+        bridge.playerSwitch("u1", "Bob", "qbw-1");
+        assertThat(queue.execute("u1", new String[0]).toString()).contains("aucune file");
+        await(() -> asked.get(asked.size() - 1).contains("\"waiting\":[]")); // place libérée pour les suivants
+
+        // file existante : un nouveau venu attend aussi quand le service a une place
+        full.onlinePlayers = 9;
+        publish(full);
+        putSigned("queue", "waiting.qbw", "true", 10);
+        await(() -> bridge.registry().get("qbw-1").onlinePlayers == 9
+                && queue.hold("u2", "Eve", "qhub-1", "qbw-1", p -> false));
+        assertThat(queue.execute("u2", new String[] {"leave"}).toString()).contains("quitté");
+        assertThat(queue.execute("u2", new String[] {"leave"}).toString()).contains("aucune file");
+    }
+
+    @Test
+    void withoutAnswerTheProxySendsPlayersItself() throws Exception {
+        FakePlatform platform = new FakePlatform();
+        controller.keyValue("queue").delete("settings"); // laissés par un autre test
+        controller.keyValue("queue").delete("waiting.qalone");
+        startBridge("gate-3", "proxy", platform);
+        ServiceInfo open = svc("qalone-1", "qalone", null);
+        open.onlinePlayers = 9;
+        open.maxPlayers = 10;
+        publish(open);
+        putSigned("queue", "settings", Wire.toJson(new io.ksmc.wire.queue.QueueSettings()), 20);
+        putSigned("queue", "waiting.qalone", "true", 20);
+        await(() -> bridge.registry().get("qalone-1") != null
+                && bridge.queue().hold("u5", "Bob", "qhub-9", "qalone-1", p -> false));
+        bridge.queue().hold("u6", "Eve", "qhub-9", "qalone-1", p -> false);
+        long end = System.currentTimeMillis() + 16_000;
+        while (!platform.calls.contains("send u5 qalone-1") && System.currentTimeMillis() < end) {
+            Thread.sleep(100);
+        }
+        assertThat(platform.calls).contains("send u5 qalone-1").doesNotContain("send u6 qalone-1");
     }
 
     @Test

@@ -35,7 +35,8 @@ La liste est aussi dans le dashboard (menu **Panneaux**).
 - Les services qu'on peut rejoindre d'abord. Un panneau garde son service tant qu'il est proposé.
 - Jamais le service où se trouve le joueur, ni un service préparé, ni un service dont l'état est masqué (`INGAME` par défaut : un
   plugin de jeu l'annonce avec `Ksmc.get().state()`, voir [MODULES.md](MODULES.md)).
-- Un service plein, en démarrage ou en maintenance est affiché, mais le clic est refusé (sauf maintenance avec
+- Un service plein est affiché ; le clic met en [file d'attente](QUEUE.md) si ce module est actif, sinon il est refusé.
+- Un service en démarrage ou en maintenance est affiché, mais le clic est refusé (sauf maintenance avec
   `ksmc.maintenance.bypass`).
 
 ## Textes

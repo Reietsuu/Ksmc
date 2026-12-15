@@ -68,8 +68,8 @@ final class FakePlatform implements Platform {
     }
 
     @Override
-    public void sanctionCommands(boolean enabled) {
-        calls.add("sanctionCommands " + enabled);
+    public void moduleCommands(List<String> names, boolean enabled) {
+        calls.add("commands " + names.get(0) + " " + enabled);
     }
 
     @Override

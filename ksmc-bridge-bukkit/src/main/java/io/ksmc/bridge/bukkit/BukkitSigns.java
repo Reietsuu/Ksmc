@@ -133,7 +133,7 @@ final class BukkitSigns implements Listener, TabExecutor {
             return;
         }
         lastClick.put(player.getUniqueId(), now);
-        String refusal = NetworkSigns.refusal(view, new Router.Permissions() {
+        String refusal = signs.clickRefusal(view, new Router.Permissions() {
             public boolean has(String permission) {
                 return player.hasPermission(permission);
             }
