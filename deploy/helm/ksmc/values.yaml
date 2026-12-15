@@ -53,6 +53,7 @@ softwareDefinitions:
 # pour chacun ; enabled: false la garde désactivée. Exemple :
 #   builtinModules:
 #     permissions: {enabled: true}   # permissions des joueurs (docs/PERMISSIONS.md)
+#     signs: {enabled: true}         # panneaux de connexion (docs/SIGNS.md)
 # Les autres modules s'installent en créant une ressource KsmcModule (voir docs/MODULES.md).
 builtinModules: {}
 
