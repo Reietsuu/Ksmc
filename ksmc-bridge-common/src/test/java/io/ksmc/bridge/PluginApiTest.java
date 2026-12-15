@@ -55,7 +55,7 @@ class PluginApiTest {
     @BeforeEach
     void setUp() throws Exception {
         controller = NatsMessaging.connect(Identity.controller("prod"), url, null, null);
-        controller.ensureInfrastructure("shared", "permissions");
+        controller.ensureInfrastructure("shared", "permissions", "signs");
         controller.ensureBucket(BridgeSubjects.SERVICES_BUCKET, Duration.ofMinutes(1));
         controller.ensureBucket(BridgeSubjects.PLAYERS_BUCKET, Duration.ofSeconds(30));
     }
@@ -119,8 +119,52 @@ class PluginApiTest {
     }
 
     private void putPermission(String key, String json, long issuedAt) {
-        controller.keyValue("permissions").put(key, io.ksmc.wire.messaging.SignedValue.sign(SIGNING.getPrivate(),
-                "permissions", key, json, issuedAt).getBytes(StandardCharsets.UTF_8));
+        putSigned("permissions", key, json, issuedAt);
+    }
+
+    private void putSigned(String bucket, String key, String json, long issuedAt) {
+        controller.keyValue(bucket).put(key, io.ksmc.wire.messaging.SignedValue.sign(SIGNING.getPrivate(),
+                bucket, key, json, issuedAt).getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void signsFollowServicesAndAskTheProxyOfThePlayer() throws Exception {
+        io.ksmc.wire.signs.SignInfo sign = new io.ksmc.wire.signs.SignInfo("bedwars", "world", 1, 2, 3, "signhub");
+        putSigned("signs", "sign." + sign.id, Wire.toJson(sign), 10);
+        startBridge();
+        NetworkSigns signs = bridge.signs();
+        await(() -> signs.update().size() == 1);
+        assertThat(NetworkSigns.refusal(signs.update().get(0), p -> false)).contains("Aucun serveur");
+        ServiceInfo lobby = svc("signhub-1", "signhub", null);
+        lobby.maxPlayers = 10;
+        publish(lobby);
+        await(() -> signs.update().get(0).service != null);
+        assertThat(NetworkSigns.refusal(signs.update().get(0), p -> false)).isNull();
+        lobby.maintenance = true;
+        publish(lobby);
+        await(() -> signs.update().get(0).situation.equals("maintenance"));
+        assertThat(NetworkSigns.refusal(signs.update().get(0), p -> false)).contains("maintenance");
+        assertThat(NetworkSigns.refusal(signs.update().get(0), p -> p.equals("ksmc.maintenance.bypass"))).isNull();
+
+        // envoi par le proxy qui héberge le joueur
+        assertThat(signs.connect("uuid-sign", "signhub-1")).contains("proxy");
+        controller.keyValue(BridgeSubjects.PLAYERS_BUCKET).put("uuid-sign",
+                "{\"uuid\":\"uuid-sign\",\"proxy\":\"proxy-1\"}".getBytes(StandardCharsets.UTF_8));
+        List<String> asked = new CopyOnWriteArrayList<>();
+        controller.connection().createDispatcher(m -> {
+            asked.add(new String(m.getData(), StandardCharsets.UTF_8));
+            controller.connection().publish(m.getReplyTo(), "ok".getBytes(StandardCharsets.UTF_8));
+        }).subscribe(BridgeSubjects.playerRpc("prod", "proxy-1"));
+        controller.connection().flush(Duration.ofSeconds(3));
+        assertThat(signs.connect("uuid-sign", "signhub-1")).isNull();
+        assertThat(asked).singleElement().asString().contains("\"targetService\":\"signhub-1\"").contains("SEND");
+
+        // création en jeu : réponse du module transmise telle quelle
+        assertThat(signs.create("world", 1, 2, 3, "x")).contains("module signs");
+        controller.channels().subscribe("ksmc-signs", m -> m.reply(m.message.equals("create") ? "task inconnue : x" : "ok"));
+        controller.connection().flush(Duration.ofSeconds(3));
+        assertThat(signs.create("world", 1, 2, 3, "x")).isEqualTo("task inconnue : x");
+        assertThat(signs.remove("world", 1, 2, 3)).isNull();
     }
 
     @Test

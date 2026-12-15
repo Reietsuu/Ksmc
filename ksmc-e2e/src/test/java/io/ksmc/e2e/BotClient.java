@@ -30,6 +30,10 @@ final class BotClient implements AutoCloseable {
     private volatile boolean playing;
     private volatile String disconnectReason;
     private volatile int joins;
+    /** Position donnée par le serveur : x, y (pieds), z. */
+    private volatile double[] position;
+    /** Texte des panneaux reçus, par position « x y z ». */
+    private final java.util.Map<String, String> signs = new java.util.concurrent.ConcurrentHashMap<>();
     /** Messages de chat reçus (JSON). */
     private final java.util.List<String> chat = new java.util.concurrent.CopyOnWriteArrayList<>();
     private final Thread reader;
@@ -73,6 +77,29 @@ final class BotClient implements AutoCloseable {
     /** Nombre de « Join Game » / « Respawn » de changement de serveur reçus. */
     int joins() {
         return joins;
+    }
+
+    double[] position() {
+        return position;
+    }
+
+    /** Texte (JSON) du panneau à cette position, ou chaîne vide. */
+    String sign(int x, int y, int z) {
+        return signs.getOrDefault(x + " " + y + " " + z, "");
+    }
+
+    /** Clic droit sur le dessus d'un bloc, main vide. */
+    void click(int x, int y, int z) throws IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        DataOutputStream d = new DataOutputStream(b);
+        writeVarInt(d, 0x08);
+        d.writeLong((x & 0x3FFFFFFL) << 38 | (y & 0xFFFL) << 26 | z & 0x3FFFFFFL);
+        d.writeByte(1);
+        d.writeShort(-1);
+        d.writeByte(8);
+        d.writeByte(8);
+        d.writeByte(8);
+        send(b.toByteArray());
     }
 
     /** Envoie un message ou une commande ({@code /...}) et renvoie les messages reçus pendant les 2 s suivantes. */
@@ -124,6 +151,32 @@ final class BotClient implements AutoCloseable {
                     }
                     case 0x02 -> chat.add(readString(p)); // Chat
                     case 0x07 -> joins++; // Respawn (changement de serveur par le proxy)
+                    case 0x08 -> { // Player Position And Look : à confirmer, sinon le serveur ignore les clics
+                        double x = p.readDouble();
+                        double y = p.readDouble();
+                        double z = p.readDouble();
+                        p.readFloat();
+                        p.readFloat();
+                        int relative = p.readUnsignedByte();
+                        double[] old = position;
+                        position = new double[] {(relative & 1) != 0 ? old[0] + x : x, (relative & 2) != 0 ? old[1] + y : y,
+                                (relative & 4) != 0 ? old[2] + z : z};
+                        ByteArrayOutputStream b = new ByteArrayOutputStream();
+                        DataOutputStream d = new DataOutputStream(b);
+                        writeVarInt(d, 0x06);
+                        for (double c : position) {
+                            d.writeDouble(c);
+                        }
+                        d.writeFloat(0);
+                        d.writeFloat(0);
+                        d.writeBoolean(true);
+                        send(b.toByteArray());
+                    }
+                    case 0x33 -> { // Update Sign
+                        long at = p.readLong();
+                        signs.put((at >> 38) + " " + (at << 26 >> 52) + " " + (at << 38 >> 38),
+                                readString(p) + readString(p) + readString(p) + readString(p));
+                    }
                     case 0x40 -> { // Disconnect
                         disconnectReason = readString(p);
                         return;

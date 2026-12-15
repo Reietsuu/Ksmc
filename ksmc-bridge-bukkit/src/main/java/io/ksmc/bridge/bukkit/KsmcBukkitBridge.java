@@ -9,9 +9,14 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -21,6 +26,7 @@ public final class KsmcBukkitBridge extends JavaPlugin implements Platform {
     private KsmcBridge bridge;
     private Method paperTps;
     private BukkitPermissions permissions;
+    private ScheduledExecutorService signTimer;
 
     @Override
     public void onEnable() {
@@ -38,11 +44,44 @@ public final class KsmcBukkitBridge extends JavaPlugin implements Platform {
             for (Player p : Bukkit.getOnlinePlayers()) { // /reload
                 permissions.install(p);
             }
+            startSigns();
         }
+    }
+
+    private void startSigns() {
+        final BukkitSigns signs = new BukkitSigns(this, bridge.signs());
+        getServer().getPluginManager().registerEvents(signs, this);
+        getCommand("cloudsign").setExecutor(signs);
+        // Pas l'ordonnanceur Bukkit : absent de Folia. Le dessin, lui, passe par le thread du bloc (runAt).
+        signTimer = Executors.newSingleThreadScheduledExecutor(new ThreadFactory() {
+            public Thread newThread(Runnable r) {
+                Thread t = new Thread(r, "ksmc-signs");
+                t.setDaemon(true);
+                return t;
+            }
+        });
+        signTimer.scheduleWithFixedDelay(new Runnable() {
+            private boolean failed;
+
+            public void run() {
+                try {
+                    signs.refresh();
+                    failed = false;
+                } catch (RuntimeException e) {
+                    if (!failed) { // une fois par panne, pas chaque seconde
+                        getLogger().log(java.util.logging.Level.WARNING, "[ksmc] panneaux non rafraîchis", e);
+                    }
+                    failed = true;
+                }
+            }
+        }, 1, 1, TimeUnit.SECONDS);
     }
 
     @Override
     public void onDisable() {
+        if (signTimer != null) {
+            signTimer.shutdownNow();
+        }
         if (permissions != null) {
             for (Player p : Bukkit.getOnlinePlayers()) {
                 permissions.uninstall(p);
@@ -63,7 +102,9 @@ public final class KsmcBukkitBridge extends JavaPlugin implements Platform {
             }
         }
         try {
-            return Bukkit.getScheduler().callSyncMethod(this, task).get(5, TimeUnit.SECONDS);
+            FutureTask<T> result = new FutureTask<T>(task);
+            mainThread().execute(result); // callSyncMethod n'existe pas sur Folia
+            return result.get(5, TimeUnit.SECONDS);
         } catch (Exception e) {
             return fallback;
         }
@@ -127,7 +168,12 @@ public final class KsmcBukkitBridge extends JavaPlugin implements Platform {
                 if (p == null) {
                     return false;
                 }
-                p.kickPlayer(color(reason));
+                final Player target = p;
+                runAt(p.getLocation(), new Runnable() {
+                    public void run() {
+                        target.kickPlayer(color(reason));
+                    }
+                });
                 return true;
             }
         }, false);
@@ -190,8 +236,12 @@ public final class KsmcBukkitBridge extends JavaPlugin implements Platform {
         if (permissions != null) {
             mainThread().execute(new Runnable() {
                 public void run() {
-                    for (Player p : Bukkit.getOnlinePlayers()) {
-                        permissions.refreshCommands(p);
+                    for (final Player p : Bukkit.getOnlinePlayers()) {
+                        runAt(p.getLocation(), new Runnable() {
+                            public void run() {
+                                permissions.refreshCommands(p);
+                            }
+                        });
                     }
                 }
             });
@@ -199,6 +249,7 @@ public final class KsmcBukkitBridge extends JavaPlugin implements Platform {
     }
 
     private volatile Executor mainThread;
+    private volatile boolean onFolia;
 
     /** Thread principal (ordonnanceur Bukkit) ; Folia : ordonnanceur de la région globale. */
     @Override
@@ -206,6 +257,7 @@ public final class KsmcBukkitBridge extends JavaPlugin implements Platform {
         Executor e = mainThread;
         if (e == null) {
             e = folia();
+            onFolia = e != null;
             if (e == null) {
                 e = task -> {
                     if (Bukkit.isPrimaryThread()) {
@@ -218,6 +270,22 @@ public final class KsmcBukkitBridge extends JavaPlugin implements Platform {
             mainThread = e;
         }
         return e;
+    }
+
+    /** Exécute sur le thread qui gère ce bloc : celui de sa région sur Folia, le thread principal ailleurs. */
+    void runAt(final Location at, final Runnable task) {
+        mainThread();
+        if (!onFolia) {
+            mainThread().execute(task);
+            return;
+        }
+        try {
+            Object scheduler = org.bukkit.Server.class.getMethod("getRegionScheduler").invoke(getServer());
+            Class.forName("io.papermc.paper.threadedregions.scheduler.RegionScheduler")
+                    .getMethod("execute", Plugin.class, Location.class, Runnable.class).invoke(scheduler, this, at, task);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Ordonnanceur global de Folia (absent de l'API 1.8.8, donc par réflexion), ou {@code null} hors Folia. */

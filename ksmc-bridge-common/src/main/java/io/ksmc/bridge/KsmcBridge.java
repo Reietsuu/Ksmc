@@ -60,6 +60,7 @@ public final class KsmcBridge implements AutoCloseable {
     private volatile String frozenReason;
     private final io.ksmc.plugin.MetricsRegistry metrics;
     private final NetworkPermissions permissions;
+    private final NetworkSigns signs;
     private final AtomicBoolean permissionsNotice = new AtomicBoolean();
 
     public KsmcBridge(BridgeEnv env, Platform platform) {
@@ -70,6 +71,7 @@ public final class KsmcBridge implements AutoCloseable {
                 return System.currentTimeMillis();
             }
         });
+        this.signs = new NetworkSigns(this, env);
         this.metrics = new io.ksmc.plugin.MetricsRegistry(new java.util.function.Consumer<String>() {
             public void accept(String message) {
                 platform.log(message);
@@ -138,7 +140,16 @@ public final class KsmcBridge implements AutoCloseable {
                         registry.apply(entry);
                     }
                 }));
-        subscribePermissions();
+        follow(permissions.entries, new Runnable() {
+            public void run() {
+                permissionsChanged();
+            }
+        });
+        follow(signs.entries, new Runnable() {
+            public void run() {
+                // lus à chaque passage de l'affichage
+            }
+        });
         subscribePlayerActions();
         if (env.isProxy()) {
             subscribeBroadcasts();
@@ -162,19 +173,18 @@ public final class KsmcBridge implements AutoCloseable {
         platform.log("[ksmc] connecté au cloud (" + env.namespace + "/" + env.service + ")");
     }
 
-    /** Les permissions ne doivent jamais empêcher le bridge de démarrer : un échec est journalisé. */
-    private void subscribePermissions() {
+    /** Suit un bucket signé. Ces fonctions annexes n'empêchent jamais le bridge de démarrer : un échec est journalisé. */
+    private void follow(final SignedEntries entries, final Runnable changed) {
         try {
-            subscriptions.add(messaging.keyValue(PermissionResolver.BUCKET).watchWithCurrent(">",
-                    new KeyValueApi.Watcher() {
-                        public void changed(KeyValueApi.Entry entry) {
-                            if (permissions.apply(entry.key, entry.valueAsString())) {
-                                permissionsChanged();
-                            }
-                        }
-                    }));
+            subscriptions.add(messaging.keyValue(entries.bucket()).watchWithCurrent(">", new KeyValueApi.Watcher() {
+                public void changed(KeyValueApi.Entry entry) {
+                    if (entries.apply(entry.key, entry.valueAsString())) {
+                        changed.run();
+                    }
+                }
+            }));
         } catch (RuntimeException e) {
-            platform.log("[ksmc] permissions du réseau indisponibles : " + e.getMessage());
+            platform.log("[ksmc] " + entries.bucket() + " indisponible : " + e.getMessage());
         }
     }
 
@@ -198,6 +208,11 @@ public final class KsmcBridge implements AutoCloseable {
     /** Permissions du réseau ; sans module ni cloud, ne se prononcent jamais. */
     public NetworkPermissions permissions() {
         return permissions;
+    }
+
+    /** Panneaux de connexion de cette task ; vides sans le module {@code signs}. */
+    public NetworkSigns signs() {
+        return signs;
     }
 
     private static void sleep(long ms) {
@@ -650,25 +665,30 @@ public final class KsmcBridge implements AutoCloseable {
             }
 
             public String act(String proxy, PlayerAction action) {
-                if (env.service.equals(proxy)) {
-                    return execute(action);
-                }
-                try {
-                    io.nats.client.Message reply = connected().connection().request(
-                            BridgeSubjects.playerRpc(env.namespace, proxy), Wire.toJson(action).getBytes(UTF8),
-                            java.time.Duration.ofSeconds(5));
-                    return reply == null || reply.isStatusMessage() ? "error: proxy " + proxy + " did not answer"
-                            : new String(reply.getData(), UTF8);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    return "error: interrupted";
-                }
+                return KsmcBridge.this.act(proxy, action);
             }
 
             public void broadcast(String text) {
                 KsmcBridge.this.broadcast(text);
             }
         }, env.property("ksmc.alert.prefix", "&c[Annonce] &f"));
+    }
+
+    /** Fait exécuter une action par le proxy du joueur ; {@code ok} ou {@code error: ...}. */
+    String act(String proxy, PlayerAction action) {
+        if (env.service.equals(proxy)) {
+            return execute(action);
+        }
+        try {
+            io.nats.client.Message reply = connected().connection().request(
+                    BridgeSubjects.playerRpc(env.namespace, proxy), Wire.toJson(action).getBytes(UTF8),
+                    java.time.Duration.ofSeconds(5));
+            return reply == null || reply.isStatusMessage() ? "error: proxy " + proxy + " did not answer"
+                    : new String(reply.getData(), UTF8);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return "error: interrupted";
+        }
     }
 
     private NatsMessaging connected() {

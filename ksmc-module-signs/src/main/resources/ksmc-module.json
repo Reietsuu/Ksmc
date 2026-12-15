@@ -1,0 +1,8 @@
+{
+  "id": "signs",
+  "name": "Signs",
+  "version": "1.0.0",
+  "description": "Panneaux de connexion : affichent les services et y envoient les joueurs.",
+  "main": "io.ksmc.module.signs.SignsModule",
+  "apiVersion": "^1.0"
+}

@@ -3,6 +3,7 @@ package io.ksmc.messaging.nats;
 import io.ksmc.wire.bridge.BridgeSubjects;
 import io.ksmc.wire.messaging.Identity;
 import io.ksmc.wire.permissions.PermissionResolver;
+import io.ksmc.wire.signs.SignBoard;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -47,7 +48,7 @@ public final class ServicePermissions {
         pub.add("$JS.API.INFO");
         readStream(pub, Subjects.eventStream(ns));
         for (String bucket : new String[] {SHARED_BUCKET, BridgeSubjects.SERVICES_BUCKET, BridgeSubjects.PLAYERS_BUCKET,
-                PermissionResolver.BUCKET}) {
+                PermissionResolver.BUCKET, SignBoard.BUCKET}) {
             readStream(pub, "KV_" + Subjects.bucket(ns, bucket));
         }
 

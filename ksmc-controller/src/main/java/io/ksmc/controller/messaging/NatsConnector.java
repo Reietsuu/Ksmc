@@ -17,7 +17,8 @@ import org.slf4j.LoggerFactory;
 /** Connexion NATS du controller, avec reconnexion infinie ; sert aussi de vérification de readiness. */
 public final class NatsConnector implements HealthCheck, CloudEvents, AutoCloseable {
     /** Buckets KV créés par le controller au démarrage. */
-    static final String[] BUCKETS = {"shared", io.ksmc.wire.permissions.PermissionResolver.BUCKET};
+    static final String[] BUCKETS = {"shared", io.ksmc.wire.permissions.PermissionResolver.BUCKET,
+            io.ksmc.wire.signs.SignBoard.BUCKET};
     private static final Logger LOG = LoggerFactory.getLogger(NatsConnector.class);
 
     private final Options options;
