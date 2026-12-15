@@ -53,6 +53,7 @@ include(
     "ksmc-bridge-neoforge",
     "ksmc-controller",
     "ksmc-module-permissions",
+    "ksmc-module-signs",
     "ksmc-cli",
     "ksmc-e2e",
     "dashboard",

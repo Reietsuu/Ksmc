@@ -82,6 +82,7 @@ class NetworkAcceptanceE2eTest {
     @AfterAll
     static void tearDown() throws Exception {
         CLIENT.resources(io.ksmc.api.model.KsmcModule.class).inNamespace(NAMESPACE).withName("permissions").delete();
+        CLIENT.resources(io.ksmc.api.model.KsmcModule.class).inNamespace(NAMESPACE).withName("signs").delete();
         CLIENT.resources(ServiceTask.class).inNamespace(NAMESPACE).withLabel("e2e", "acceptance").delete();
         await("services de recette supprimés", Duration.ofMinutes(3), () -> CLIENT.pods().inNamespace(NAMESPACE)
                 .list().getItems().stream().noneMatch(p -> p.getMetadata().getName().startsWith("e2ea-")));
@@ -139,6 +140,29 @@ class NetworkAcceptanceE2eTest {
         await(bot + " : droit retiré sur le serveur", Duration.ofSeconds(30), () -> answers(client, serverCommand, tps, false));
     }
 
+    /** Panneau posé devant le joueur : il affiche l'autre service de la task, et un clic y envoie le joueur. */
+    static void signClick(BotClient client, String bot, String from, String to) throws Exception {
+        await(bot + " : position reçue", Duration.ofSeconds(10), () -> client.position() != null);
+        int x = (int) Math.floor(client.position()[0]) + 1;
+        int y = (int) Math.floor(client.position()[1]) + 1;
+        int z = (int) Math.floor(client.position()[2]);
+        command(from, "execute " + bot + " ~ ~ ~ setblock " + x + " " + (y - 1) + " " + z + " stone");
+        command(from, "execute " + bot + " ~ ~ ~ setblock " + x + " " + y + " " + z + " standing_sign");
+        HttpResponse<String> created = api.call("POST", "/api/v1/modules/signs/signs?task=e2ea-legacy&target=e2ea-legacy&world=world&x="
+                + x + "&y=" + y + "&z=" + z, api.admin(), null);
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(200);
+        await(bot + " : panneau de " + to + " sur " + from, Duration.ofSeconds(30), () -> client.sign(x, y, z).contains(to));
+        client.click(x, y, z);
+        await(bot + " envoyé sur " + to + " par le panneau", Duration.ofSeconds(30), () -> player(bot) != null
+                && to.equals(player(bot).path("server").asText()));
+        api.call("DELETE", "/api/v1/modules/signs/signs/" + ApiClient.json(created).path("id").asText(), api.admin(), null);
+    }
+
+    static void command(String service, String command) {
+        HttpResponse<String> r = api.call("POST", "/api/v1/services/" + service + "/command", api.admin(), Map.of("command", command));
+        assertThat(r.statusCode()).as(r.body()).isLessThan(300);
+    }
+
     static void journey(String proxy, String bot) throws Exception {
         try (LocalPortForward fwd = CLIENT.services().inNamespace(NAMESPACE).withName(proxy).portForward(25565);
                 BotClient client = BotClient.connect("127.0.0.1", fwd.getLocalPort(), bot)) {
@@ -158,11 +182,7 @@ class NetworkAcceptanceE2eTest {
             // commande du bridge sur Velocity, commande native réservée aux administrateurs sur BungeeCord (sans message : sans effet)
             permissions(client, bot, proxy.endsWith("velocity") ? "/ksmc glist" : "/alert");
 
-            HttpResponse<String> send = api.call("POST", "/api/v1/players/" + bot + "/send", api.admin(),
-                    Map.of("service", to));
-            assertThat(send.statusCode()).as(send.body()).isLessThan(300);
-            await(bot + " envoyé sur " + to, Duration.ofSeconds(30), () -> player(bot) != null
-                    && to.equals(player(bot).path("server").asText()));
+            signClick(client, bot, from, to);
             assertThat(client.playing()).as(client.toString()).isTrue();
 
             HttpResponse<String> kick = api.call("POST", "/api/v1/players/" + bot + "/kick", api.admin(),
@@ -195,14 +215,17 @@ class NetworkAcceptanceE2eTest {
         }
 
         assertThat(logs("e2ea-lobby-1")).contains("permissions du réseau prises en charge");
-        task("""
-                apiVersion: ksmc.io/v1alpha1
-                kind: KsmcModule
-                metadata: {name: permissions}
-                spec: {source: {builtin: permissions}}
-                """);
-        await("module permissions actif", Duration.ofMinutes(1), () -> api.call("GET", "/api/v1/modules/permissions/groups",
-                api.admin(), null).statusCode() == 200);
+        for (String module : List.of("permissions", "signs")) {
+            task("""
+                    apiVersion: ksmc.io/v1alpha1
+                    kind: KsmcModule
+                    metadata: {name: %s}
+                    spec: {source: {builtin: %s}}
+                    """.formatted(module, module));
+        }
+        await("modules actifs", Duration.ofMinutes(1), () -> api.call("GET", "/api/v1/modules/permissions/groups",
+                api.admin(), null).statusCode() == 200
+                && api.call("GET", "/api/v1/modules/signs/signs", api.admin(), null).statusCode() == 200);
         permissionsApi("PUT", "groups/e2e-staff?priority=10");
         permissionsApi("POST", "groups/e2e-staff/permissions?permission=ksmc.command.*");
         permissionsApi("POST", "groups/e2e-staff/permissions?permission=bungeecord.command.*");

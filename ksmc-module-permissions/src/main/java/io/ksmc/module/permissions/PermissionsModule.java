@@ -9,10 +9,10 @@ import io.ksmc.api.module.RestRoutes;
 import io.ksmc.api.module.RestRoutes.Method;
 import io.ksmc.api.module.RestRoutes.Request;
 import io.ksmc.api.module.RestRoutes.Response;
+import io.ksmc.api.module.SignedMirror;
 import io.ksmc.wire.Wire;
 import io.ksmc.wire.bridge.BridgeSubjects;
 import io.ksmc.wire.bridge.PlayerInfo;
-import io.ksmc.wire.messaging.KeyValueApi;
 import io.ksmc.wire.permissions.PermissionEntry;
 import io.ksmc.wire.permissions.PermissionPlayer;
 import io.ksmc.wire.permissions.PermissionResolver;
@@ -24,28 +24,20 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
-import java.util.Objects;
 import java.util.UUID;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Permissions des joueurs. Les données vivent dans le dossier du module ; le bucket signé {@code permissions} en est une
- * copie que les bridges appliquent. Toute différence (NATS indisponible lors d'une modification, NATS recréé, entrée
- * altérée) est corrigée par la resynchronisation.
+ * copie que les bridges appliquent ({@link SignedMirror}).
  */
 public final class PermissionsModule implements KsmcModule {
     static final String READ = "permissions.read";
     static final String WRITE = "permissions.write";
-    private static final int RETRY_SECONDS = 5;
-    private static final int RESYNC_SECONDS = 300;
     private static final int KNOWN_PLAYERS = 50_000;
 
     private ModuleContext ctx;
     private PermissionStore store;
-    private ScheduledExecutorService worker;
-    private volatile boolean watching;
+    private SignedMirror mirror;
     /** Nom (minuscules) → joueur vu sur le réseau, pour désigner un joueur par son nom. */
     private final Map<String, PlayerInfo> known = Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
         @Override
@@ -57,98 +49,22 @@ public final class PermissionsModule implements KsmcModule {
     @Override
     public void onEnable(ModuleContext context) {
         ctx = context;
-        worker = Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().name("ksmc-permissions").factory());
-        ctx.registry().onDisable(worker::shutdownNow);
+        mirror = new SignedMirror(ctx, PermissionResolver.BUCKET, () -> store.entries(), () ->
+                ctx.kv(BridgeSubjects.PLAYERS_BUCKET).watchWithCurrent(">", e -> seen(e.valueAsString())));
         try {
-            store = new PermissionStore(ctx.dataDirectory(), System::currentTimeMillis, (key, json) -> later(key));
+            store = new PermissionStore(ctx.dataDirectory(), System::currentTimeMillis, (key, json) -> mirror.changed(key));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
         routes(ctx.rest());
         commands();
         ctx.dashboardPage(new DashboardPage("Permissions", "key", "web/permissions.js"));
-        worker.execute(this::resync);
+        mirror.start();
     }
 
-    /**
-     * L'arrêt du controller passe aussi par ici : les droits ne sont retirés des serveurs que si le module est vraiment
-     * désactivé ou supprimé.
-     */
     @Override
     public void onDisable() {
-        worker.shutdownNow();
-        try {
-            worker.awaitTermination(5, TimeUnit.SECONDS);
-            var resource = ctx.kubernetes().resources(io.ksmc.api.model.KsmcModule.class).inNamespace(ctx.namespace())
-                    .withName(ctx.descriptor().id).get();
-            if (resource != null && resource.getMetadata().getDeletionTimestamp() == null && resource.getSpec().enabled) {
-                return;
-            }
-            KeyValueApi kv = ctx.signedKv(PermissionResolver.BUCKET);
-            for (String key : store.entries().keySet()) {
-                kv.delete(key);
-            }
-            ctx.logger().info("Module désactivé : permissions retirées des serveurs (données conservées)");
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        } catch (RuntimeException e) {
-            ctx.logger().warn("Permissions non retirées des serveurs : {}", e.getMessage());
-        }
-    }
-
-    // ---- Diffusion -------------------------------------------------------------------------------
-
-    private void later(String key) {
-        if (!worker.isShutdown()) {
-            worker.execute(() -> {
-                try {
-                    publish(ctx.signedKv(PermissionResolver.BUCKET), key);
-                } catch (RuntimeException e) {
-                    ctx.logger().warn("Permission {} enregistrée, diffusion retardée : {}", key, e.getMessage());
-                    worker.schedule(() -> later(key), RETRY_SECONDS, TimeUnit.SECONDS);
-                }
-            });
-        }
-    }
-
-    /** Écrit l'entrée si le bucket ne contient pas déjà la bonne. */
-    private void publish(KeyValueApi kv, String key) {
-        String expected = store.entry(key);
-        KeyValueApi.Entry current = kv.get(key);
-        if (Objects.equals(expected, current == null ? null : current.valueAsString())) {
-            return;
-        }
-        if (expected == null) {
-            kv.delete(key);
-        } else {
-            kv.put(key, expected.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        }
-    }
-
-    private void resync() {
-        int next = RESYNC_SECONDS;
-        try {
-            KeyValueApi kv = ctx.signedKv(PermissionResolver.BUCKET);
-            if (!watching) {
-                // Entrée altérée ou périmée (aussi celles d'un module remis à zéro) : rétablie aussitôt.
-                kv.watchWithCurrent(">", e -> {
-                    if (!Objects.equals(store.entry(e.key), e.valueAsString())) {
-                        later(e.key);
-                    }
-                });
-                ctx.kv(BridgeSubjects.PLAYERS_BUCKET).watchWithCurrent(">", e -> seen(e.valueAsString()));
-                watching = true;
-            }
-            for (String key : store.entries().keySet()) {
-                publish(kv, key);
-            }
-        } catch (RuntimeException e) {
-            ctx.logger().warn("Diffusion des permissions impossible pour l'instant : {}", e.getMessage());
-            next = RETRY_SECONDS;
-        }
-        if (!worker.isShutdown()) {
-            worker.schedule(this::resync, next, TimeUnit.SECONDS);
-        }
+        mirror.stop();
     }
 
     private void seen(String json) {

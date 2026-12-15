@@ -6,3 +6,13 @@ description: Intégration des serveurs Spigot/Paper au cloud Ksmc
 # Ignoré par les versions sans api-version (1.8-1.12) ; évite le mode "legacy" sur les versions récentes.
 api-version: '1.13'
 load: STARTUP
+# Sans ce champ, Folia refuse de charger le plugin.
+folia-supported: true
+commands:
+  cloudsign:
+    description: Panneaux de connexion (module signs)
+    usage: /cloudsign create <task> | remove
+permissions:
+  ksmc.command.sign:
+    description: Créer et retirer des panneaux de connexion
+    default: op

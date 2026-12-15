@@ -1,0 +1,235 @@
+package io.ksmc.module.signs;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import io.ksmc.api.model.ServiceTask;
+import io.ksmc.api.module.CliCommand;
+import io.ksmc.api.module.CliCommand.Argument;
+import io.ksmc.api.module.DashboardPage;
+import io.ksmc.api.module.KsmcModule;
+import io.ksmc.api.module.ModuleContext;
+import io.ksmc.api.module.RestRoutes.Method;
+import io.ksmc.api.module.RestRoutes.Request;
+import io.ksmc.api.module.RestRoutes.Response;
+import io.ksmc.api.module.SignedMirror;
+import io.ksmc.wire.Wire;
+import io.ksmc.wire.messaging.ChannelMessage;
+import io.ksmc.wire.signs.SignBoard;
+import io.ksmc.wire.signs.SignInfo;
+import io.ksmc.wire.signs.SignSettings;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.TreeMap;
+import java.util.function.Predicate;
+
+/**
+ * Panneaux de connexion. La liste vit dans {@code signs.json} (dossier du module) ; le bucket signé {@code signs} en est une
+ * copie, avec les textes de la configuration, que les bridges affichent.
+ */
+public final class SignsModule implements KsmcModule {
+    static final String READ = "signs.read";
+    static final String WRITE = "signs.write";
+    /** Garde-fou : un serveur de jeu peut demander la création de panneaux. */
+    static final int MAX_SIGNS = 2000;
+
+    private ModuleContext ctx;
+    private SignedMirror mirror;
+    private Path file;
+    private final Map<String, SignInfo> signs = new TreeMap<>();
+    private volatile String settings = Wire.toJson(new SignSettings());
+    private volatile boolean ingame = true;
+    Predicate<String> taskExists = task -> ctx.kubernetes().resources(ServiceTask.class).inNamespace(ctx.namespace())
+            .withName(task).get() != null;
+
+    @Override
+    public void onEnable(ModuleContext context) {
+        ctx = context;
+        file = ctx.dataDirectory().resolve("signs.json");
+        try {
+            Files.createDirectories(file.getParent());
+            if (Files.exists(file)) {
+                for (SignInfo s : Wire.fromJson(Files.readString(file), SignInfo[].class)) {
+                    signs.put(s.id, s);
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        mirror = new SignedMirror(ctx, SignBoard.BUCKET, this::entries,
+                () -> ctx.messaging().channels().subscribe(SignBoard.CHANNEL, this::fromGame));
+        onConfigChanged(ctx.config());
+        routes();
+        ctx.dashboardPage(new DashboardPage("Panneaux", "sign", "web/signs.js"));
+        mirror.start();
+    }
+
+    @Override
+    public void onDisable() {
+        mirror.stop();
+    }
+
+    /** {@code layouts}, {@code hiddenStates} et {@code ingame} ; une erreur garde les réglages précédents. */
+    @Override
+    public void onConfigChanged(JsonNode config) {
+        SignSettings s = new SignSettings();
+        for (var e : config.path("layouts").properties()) {
+            if (!SignSettings.situations().contains(e.getKey())) {
+                throw new IllegalArgumentException("layouts : situation inconnue « " + e.getKey() + " » (attendu : "
+                        + String.join(", ", SignSettings.situations()) + ")");
+            }
+            if (!e.getValue().isArray() || e.getValue().size() > 4) {
+                throw new IllegalArgumentException("layouts." + e.getKey() + " : liste de 4 lignes au plus attendue");
+            }
+            List<String> lines = new ArrayList<>();
+            e.getValue().forEach(l -> lines.add(l.asText()));
+            s.layouts.put(e.getKey(), lines);
+        }
+        if (config.has("hiddenStates")) {
+            s.hiddenStates = new ArrayList<>();
+            config.get("hiddenStates").forEach(state -> s.hiddenStates.add(state.asText()));
+        }
+        ingame = config.path("ingame").asBoolean(true);
+        settings = Wire.toJson(s);
+        mirror.changed(SignBoard.SETTINGS_KEY);
+    }
+
+    // ---- Panneaux --------------------------------------------------------------------------------
+
+    private synchronized Map<String, String> entries() {
+        Map<String, String> out = new LinkedHashMap<>();
+        out.put(SignBoard.SETTINGS_KEY, settings);
+        signs.forEach((id, s) -> out.put(SignBoard.SIGN_KEY + id, Wire.toJson(s)));
+        return out;
+    }
+
+    private synchronized List<SignInfo> list() {
+        return signs.values().stream().sorted(Comparator.comparing((SignInfo s) -> s.task).thenComparing(s -> s.target)
+                .thenComparingLong(s -> s.createdAt)).toList();
+    }
+
+    private SignInfo create(SignInfo wanted) {
+        for (String task : Arrays.asList(wanted.task, wanted.target)) {
+            if (task == null || !task.matches("[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?") || !taskExists.test(task)) {
+                throw new NoSuchElementException("task inconnue : " + task);
+            }
+        }
+        if (wanted.world == null || wanted.world.isBlank() || wanted.world.length() > 128) {
+            throw new IllegalArgumentException("monde invalide");
+        }
+        // L'id est recalculé : celui d'une demande venue du jeu n'est pas fiable.
+        SignInfo s = new SignInfo(wanted.task, wanted.world, wanted.x, wanted.y, wanted.z, wanted.target);
+        synchronized (this) {
+            SignInfo previous = signs.get(s.id);
+            if (previous == null && signs.size() >= MAX_SIGNS) {
+                throw new IllegalArgumentException("limite de " + MAX_SIGNS + " panneaux atteinte");
+            }
+            s.createdAt = previous == null ? System.currentTimeMillis() : previous.createdAt;
+            signs.put(s.id, s);
+            save(s.id, previous);
+        }
+        mirror.changed(SignBoard.SIGN_KEY + s.id);
+        return s;
+    }
+
+    private void remove(String id) {
+        synchronized (this) {
+            SignInfo previous = signs.remove(id);
+            if (previous == null) {
+                throw new NoSuchElementException("panneau inconnu");
+            }
+            save(id, previous);
+        }
+        mirror.changed(SignBoard.SIGN_KEY + id);
+    }
+
+    /** Écrit la liste ; en cas d'échec, remet l'ancienne valeur pour ne pas diffuser ce qui serait oublié. */
+    private void save(String id, SignInfo previous) {
+        try {
+            Path tmp = file.resolveSibling("signs.json.tmp");
+            Files.writeString(tmp, Wire.toJson(signs.values()));
+            Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            if (previous == null) {
+                signs.remove(id);
+            } else {
+                signs.put(id, previous);
+            }
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Demande d'un serveur de jeu, qui a déjà vérifié la permission du joueur. Réponse : {@code ok} ou un message d'erreur. */
+    private ChannelMessage fromGame(ChannelMessage m) {
+        if (!ingame) {
+            return m.reply("gestion en jeu désactivée (config.ingame du module signs)");
+        }
+        try {
+            SignInfo s = m.data(SignInfo.class);
+            switch (m.message) {
+                case "create" -> create(s);
+                case "remove" -> remove(SignInfo.id(s.task, s.world, s.x, s.y, s.z));
+                default -> throw new IllegalArgumentException("action inconnue : " + m.message);
+            }
+            return m.reply("ok");
+        } catch (RuntimeException e) {
+            return m.reply(e.getMessage() == null ? "erreur : " + e : e.getMessage());
+        }
+    }
+
+    // ---- API et CLI ------------------------------------------------------------------------------
+
+    private interface Action {
+        Object run(Request r);
+    }
+
+    private void routes() {
+        route(Method.GET, "signs", READ, r -> list());
+        route(Method.POST, "signs", WRITE, r -> create(new SignInfo(r.queryParam("task"), r.queryParam("world"),
+                integer(r, "x"), integer(r, "y"), integer(r, "z"), r.queryParam("target"))));
+        route(Method.DELETE, "signs/{id}", WRITE, r -> {
+            remove(r.pathParam("id"));
+            return null;
+        });
+        command("list", "Liste les panneaux", "GET", "signs");
+        command("create", "Déclare un panneau existant du monde", "POST", "signs",
+                new Argument("task", "task des serveurs où il se trouve", true), new Argument("target", "task affichée", true),
+                new Argument("world", "monde", true), new Argument("x", "x", true), new Argument("y", "y", true),
+                new Argument("z", "z", true));
+        command("delete", "Supprime un panneau", "DELETE", "signs/{id}", new Argument("id", "voir list", true));
+    }
+
+    /** Erreurs de saisie en 400, objets inconnus en 404 ; {@code null} : 204. */
+    private void route(Method method, String path, String permission, Action action) {
+        ctx.rest().route(method, path, permission, r -> {
+            try {
+                Object body = action.run(r);
+                return body == null ? Response.status(204, null) : Response.ok(body);
+            } catch (IllegalArgumentException e) {
+                return Response.status(400, Map.of("error", e.getMessage()));
+            } catch (NoSuchElementException e) {
+                return Response.status(404, Map.of("error", e.getMessage()));
+            }
+        });
+    }
+
+    private static int integer(Request r, String name) {
+        try {
+            return Integer.parseInt(String.valueOf(r.queryParam(name)).trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(name + " : nombre entier attendu");
+        }
+    }
+
+    private void command(String name, String description, String method, String path, Argument... args) {
+        ctx.cliCommand(new CliCommand(name, description, List.of(args), method, path));
+    }
+}

@@ -1,0 +1,46 @@
+package io.ksmc.wire.signs;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Réglages des panneaux (bucket KV {@code signs}, clé {@code settings}). */
+public class SignSettings {
+    public static final String ONLINE = "online";
+    public static final String FULL = "full";
+    public static final String STARTING = "starting";
+    public static final String MAINTENANCE = "maintenance";
+    public static final String SEARCHING = "searching";
+
+    /** Situation → quatre lignes ; codes {@code &} et {@code {name} {task} {online} {max} {state} {motd}}. */
+    public Map<String, List<String>> layouts = new LinkedHashMap<String, List<String>>();
+    /** États de service jamais proposés. */
+    public List<String> hiddenStates = new ArrayList<String>(Arrays.asList("INGAME"));
+
+    private static final Map<String, List<String>> DEFAULTS = new LinkedHashMap<String, List<String>>();
+
+    static {
+        DEFAULTS.put(ONLINE, Arrays.asList("&1{name}", "&2&lOuvert", "&0{online}/{max}", "&8{state}"));
+        DEFAULTS.put(FULL, Arrays.asList("&1{name}", "&6&lComplet", "&0{online}/{max}", "&8{state}"));
+        DEFAULTS.put(STARTING, Arrays.asList("&1{name}", "&7Démarrage...", "", ""));
+        DEFAULTS.put(MAINTENANCE, Arrays.asList("&1{name}", "&cMaintenance", "", ""));
+        DEFAULTS.put(SEARCHING, Arrays.asList("&1{task}", "&7Recherche d'un", "&7serveur...", ""));
+    }
+
+    /** Situations reconnues. */
+    public static java.util.Set<String> situations() {
+        return DEFAULTS.keySet();
+    }
+
+    /** Ligne {@code i} (0 à 3) d'une situation ; texte par défaut si la situation n'est pas configurée. */
+    String line(String situation, int i) {
+        List<String> lines = layouts == null ? null : layouts.get(situation);
+        if (lines == null) {
+            lines = DEFAULTS.get(situation);
+        }
+        String line = i < lines.size() ? lines.get(i) : null;
+        return line == null ? "" : line;
+    }
+}

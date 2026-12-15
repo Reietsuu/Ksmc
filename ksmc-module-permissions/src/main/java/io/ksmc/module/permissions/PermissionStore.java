@@ -61,10 +61,6 @@ final class PermissionStore {
         return new TreeMap<>(entries);
     }
 
-    synchronized String entry(String key) {
-        return entries.get(key);
-    }
-
     // ---- Lecture ---------------------------------------------------------------------------------
 
     synchronized List<PermissionGroup> groups() {

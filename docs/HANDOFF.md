@@ -1,12 +1,12 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-14 (v0.4.0 : p17 + p18)
+Dernière mise à jour : 2026-12-15 (p20 panneaux en cours)
 
-- **v0.4.0** (2026-12-14) : sauvegardes des services statiques (p17, PR #31) et haute disponibilité (p18, PR #32), archivés.
-  PR `chore/release-v0.4.0` (versions chart/docs/exemples) puis tag `v0.4.0` sur `main`.
-- **p19-permissions** (`feat/p19-permissions`) : terminé, recette réelle réussie en local (
-  `NetworkAcceptanceE2eTest`) ; reste la CI (4.2) puis le merge après accord du propriétaire. Piège : interdire l'écriture d'un bucket NATS ne suffit
-  pas (relais JetStream), d'où les entrées signées (`SignedValue`). Suite : panneaux.
+- **p20-signs** (`feat/p20-signs`) : module `signs`, bridge Bukkit, docs, tests et recette réelle faits (Folia et Paper compris) ; reste
+  la CI (4.2), puis merge après accord du propriétaire. Corrige aussi le bridge, jamais chargé sur Folia.
+- **p19-permissions mergé** (PR #34) : à archiver quand la CI de `main` est verte (cocher 4.2, écrire le Purpose de
+  `player-permissions`). Piège : interdire l'écriture d'un bucket NATS ne suffit pas (relais JetStream), d'où `SignedValue`.
+- **v0.4.0 publiée** (2026-12-14) : p17 et p18. p19 et p20 iront dans la v0.5.0.
 
 - **Mergés dans `main` depuis la v0.2.0** : #27 (BungeeCord depuis GitHub Releases), #26 (`service.deleted`, 404),
   #28 (p16 permissions NATS, archivé).
