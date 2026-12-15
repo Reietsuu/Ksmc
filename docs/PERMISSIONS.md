@@ -52,6 +52,8 @@ puis le refus. Une permission peut être limitée à une task (argument `task`) 
 
 ## Venir de LuckPerms
 
+> **Expérimental** : pas encore essayé avec un export venant d'un vrai serveur. Commencer par l'aperçu (étape 2) et sauvegarder les données.
+
 1. Sur un serveur avec LuckPerms : `/lp export sauvegarde`, puis récupérer `sauvegarde.json.gz` dans le dossier de LuckPerms.
 2. Voir ce qui serait importé, sans rien écrire : `ksmc permissions import-luckperms sauvegarde.json.gz true`
 3. Importer : `ksmc permissions import-luckperms sauvegarde.json.gz`

@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "io.ksmc"
-version = rootProject.findProperty("ksmcVersion")?.toString() ?: "0.6.1-SNAPSHOT"
+version = rootProject.findProperty("ksmcVersion")?.toString() ?: "0.7.0-SNAPSHOT"
 
 val libs = the<VersionCatalogsExtension>().named("libs")
 
