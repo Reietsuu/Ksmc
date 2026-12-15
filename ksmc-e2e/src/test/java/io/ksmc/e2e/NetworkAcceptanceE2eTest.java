@@ -84,6 +84,7 @@ class NetworkAcceptanceE2eTest {
         CLIENT.resources(io.ksmc.api.model.KsmcModule.class).inNamespace(NAMESPACE).withName("permissions").delete();
         CLIENT.resources(io.ksmc.api.model.KsmcModule.class).inNamespace(NAMESPACE).withName("signs").delete();
         CLIENT.resources(io.ksmc.api.model.KsmcModule.class).inNamespace(NAMESPACE).withName("sanctions").delete();
+        CLIENT.resources(io.ksmc.api.model.KsmcModule.class).inNamespace(NAMESPACE).withName("queue").delete();
         CLIENT.resources(ServiceTask.class).inNamespace(NAMESPACE).withLabel("e2e", "acceptance").delete();
         await("services de recette supprimés", Duration.ofMinutes(3), () -> CLIENT.pods().inNamespace(NAMESPACE)
                 .list().getItems().stream().noneMatch(p -> p.getMetadata().getName().startsWith("e2ea-")));
@@ -271,7 +272,7 @@ class NetworkAcceptanceE2eTest {
         }
 
         assertThat(logs("e2ea-lobby-1")).contains("permissions du réseau prises en charge");
-        for (String module : List.of("permissions", "signs", "sanctions")) {
+        for (String module : List.of("permissions", "signs", "sanctions", "queue")) {
             task("""
                     apiVersion: ksmc.io/v1alpha1
                     kind: KsmcModule
@@ -282,7 +283,8 @@ class NetworkAcceptanceE2eTest {
         await("modules actifs", Duration.ofMinutes(1), () -> api.call("GET", "/api/v1/modules/permissions/groups",
                 api.admin(), null).statusCode() == 200
                 && api.call("GET", "/api/v1/modules/signs/signs", api.admin(), null).statusCode() == 200
-                && api.call("GET", "/api/v1/modules/sanctions/sanctions", api.admin(), null).statusCode() == 200);
+                && api.call("GET", "/api/v1/modules/sanctions/sanctions", api.admin(), null).statusCode() == 200
+                && api.call("GET", "/api/v1/modules/queue/queues", api.admin(), null).statusCode() == 200);
         permissionsApi("PUT", "groups/e2e-staff?priority=10");
         permissionsApi("POST", "groups/e2e-staff/permissions?permission=ksmc.command.*");
         permissionsApi("POST", "groups/e2e-staff/permissions?permission=bungeecord.command.*");
@@ -290,5 +292,48 @@ class NetworkAcceptanceE2eTest {
 
         journey("e2ea-velocity", "BotVelocity");
         journey("e2ea-bungee", "BotBungee");
+        queue();
+    }
+
+    /** Serveur à une place : le second joueur, sur un autre proxy, attend au lobby puis prend la place libérée. */
+    static void queue() throws Exception {
+        // les serveurs moddés ont fini : leur mémoire sert au serveur plein
+        for (String done : List.of("e2ea-fabric", "e2ea-neoforge")) {
+            CLIENT.resources(ServiceTask.class).inNamespace(NAMESPACE).withName(done).delete();
+        }
+        server("e2ea-tiny", "spigot", "1.8.8", 768, 1, "processArgs: [--max-players, \"1\"]");
+        awaitRunning("e2ea-tiny-1");
+        try (LocalPortForward velocity = CLIENT.services().inNamespace(NAMESPACE).withName("e2ea-velocity").portForward(25565);
+                LocalPortForward bungee = CLIENT.services().inNamespace(NAMESPACE).withName("e2ea-bungee").portForward(25565);
+                BotClient first = BotClient.connect("127.0.0.1", velocity.getLocalPort(), "BotFirst");
+                BotClient second = BotClient.connect("127.0.0.1", bungee.getLocalPort(), "BotSecond")) {
+            for (String bot : List.of("BotFirst", "BotSecond")) {
+                await(bot + " au lobby", Duration.ofSeconds(60), () -> on(bot, "e2ea-legacy-"));
+            }
+            sendToTiny("BotFirst");
+            await("BotFirst sur le serveur à une place", Duration.ofSeconds(30), () -> on("BotFirst", "e2ea-tiny-1"));
+            await("serveur plein", Duration.ofSeconds(30), () -> "1/1".equals(CLIENT.resources(CloudService.class)
+                    .inNamespace(NAMESPACE).withName("e2ea-tiny-1").get().getStatus().players));
+            sendToTiny("BotSecond");
+            await("BotSecond en file", Duration.ofSeconds(30), () -> {
+                JsonNode queue = ApiClient.json(api.call("GET", "/api/v1/modules/queue/queues", api.admin(), null));
+                return queue.size() == 1 && queue.get(0).path("player").asText().equals("BotSecond");
+            });
+            assertThat(second.say("/queue")).contains("1").contains("e2ea-tiny");
+            assertThat(on("BotSecond", "e2ea-legacy-")).as("attend au lobby").isTrue();
+            first.close();
+            await("BotSecond envoyé à la place libérée", Duration.ofSeconds(60), () -> on("BotSecond", "e2ea-tiny-1"));
+            assertThat(second.disconnectReason()).isNull();
+        }
+    }
+
+    static boolean on(String bot, String server) {
+        JsonNode p = player(bot);
+        return p != null && p.path("server").asText().startsWith(server);
+    }
+
+    static void sendToTiny(String bot) {
+        HttpResponse<String> r = api.call("POST", "/api/v1/players/" + bot + "/send", api.admin(), Map.of("service", "e2ea-tiny-1"));
+        assertThat(r.statusCode()).as(r.body()).isLessThan(300);
     }
 }

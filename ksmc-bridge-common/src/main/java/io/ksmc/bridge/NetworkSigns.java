@@ -37,6 +37,11 @@ public final class NetworkSigns {
         return board.update(bridge.registry().all());
     }
 
+    /** Comme {@link #refusal}, mais un service plein est accepté si le réseau a une file d'attente : le proxy y mettra le joueur. */
+    public String clickRefusal(SignBoard.View view, Router.Permissions perms) {
+        return SignSettings.FULL.equals(view.situation) && bridge.queue().enabled() ? null : refusal(view, perms);
+    }
+
     /** Raison de refuser ce clic, ou {@code null} : le joueur peut être envoyé. */
     public static String refusal(SignBoard.View view, Router.Permissions perms) {
         if (view.service == null) {

@@ -2,13 +2,13 @@ package io.ksmc.bridge.bungee;
 
 import io.ksmc.bridge.BridgeEnv;
 import io.ksmc.bridge.KsmcBridge;
-import io.ksmc.bridge.NetworkCommands;
-import io.ksmc.bridge.NetworkSanctions;
 import io.ksmc.bridge.Platform;
 import io.ksmc.bridge.Router;
 import java.net.InetSocketAddress;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import net.md_5.bungee.api.ChatColor;
@@ -81,40 +81,44 @@ public final class KsmcBungeeBridge extends Plugin implements Listener, Platform
         }
     }
 
-    private final List<Command> sanctionCommands = new ArrayList<Command>();
+    private final Map<String, Command> moduleCommands = new HashMap<String, Command>();
 
     @Override
-    public synchronized void sanctionCommands(boolean enabled) {
-        if (!enabled) {
-            for (Command c : sanctionCommands) {
-                getProxy().getPluginManager().unregisterCommand(c);
-            }
-            sanctionCommands.clear();
-        } else if (sanctionCommands.isEmpty()) {
-            for (final String name : NetworkSanctions.COMMANDS) {
-                Command c = new Command(name, NetworkCommands.PERMISSION_PREFIX + name) {
-                    @Override
-                    public void execute(final CommandSender sender, final String[] args) {
-                        // hors du thread réseau : la demande attend la réponse du controller
-                        getProxy().getScheduler().runAsync(KsmcBungeeBridge.this, new Runnable() {
-                            public void run() {
-                                Router.Permissions perms = new Router.Permissions() {
-                                    public boolean has(String permission) {
-                                        return sender.hasPermission(permission);
-                                    }
-                                };
-                                String issuer = sender instanceof ProxiedPlayer ? sender.getName() : "console";
-                                for (String line : bridge.sanctions().execute(perms, issuer, name, args)) {
-                                    sender.sendMessage(text(line));
-                                }
-                            }
-                        });
-                    }
-                };
+    public synchronized void moduleCommands(List<String> names, boolean enabled) {
+        for (String name : names) {
+            Command known = enabled ? null : moduleCommands.remove(name);
+            if (known != null) {
+                getProxy().getPluginManager().unregisterCommand(known);
+            } else if (enabled && !moduleCommands.containsKey(name)) {
+                Command c = moduleCommand(name);
+                moduleCommands.put(name, c);
                 getProxy().getPluginManager().registerCommand(this, c);
-                sanctionCommands.add(c);
             }
         }
+    }
+
+    private Command moduleCommand(final String name) {
+        return new Command(name, KsmcBridge.commandPermission(name)) {
+            @Override
+            public void execute(final CommandSender sender, final String[] args) {
+                // hors du thread réseau : la demande peut attendre la réponse du controller
+                getProxy().getScheduler().runAsync(KsmcBungeeBridge.this, new Runnable() {
+                    public void run() {
+                        Router.Permissions perms = new Router.Permissions() {
+                            public boolean has(String permission) {
+                                return sender.hasPermission(permission);
+                            }
+                        };
+                        boolean player = sender instanceof ProxiedPlayer;
+                        for (String line : bridge.moduleCommand(perms,
+                                player ? ((ProxiedPlayer) sender).getUniqueId().toString() : null,
+                                player ? sender.getName() : "console", name, args)) {
+                            sender.sendMessage(text(line));
+                        }
+                    }
+                });
+            }
+        };
     }
 
     @EventHandler
@@ -129,10 +133,15 @@ public final class KsmcBungeeBridge extends Plugin implements Listener, Platform
 
     @EventHandler
     public void onConnect(ServerConnectEvent event) {
+        ProxiedPlayer p = event.getPlayer();
         if (event.getReason() != ServerConnectEvent.Reason.JOIN_PROXY) {
+            // Service plein : le joueur reste où il est et entre dans la file d'attente.
+            if (!event.isCancelled() && bridge.queue().hold(p.getUniqueId().toString(), p.getName(),
+                    p.getServer() == null ? null : p.getServer().getInfo().getName(), event.getTarget().getName(), perms(p))) {
+                event.setCancelled(true);
+            }
             return;
         }
-        ProxiedPlayer p = event.getPlayer();
         InetSocketAddress host = p.getPendingConnection().getVirtualHost();
         String target = bridge.initialServer(perms(p), host == null ? null : host.getHostString());
         ServerInfo server = target == null ? null : getProxy().getServerInfo(target);

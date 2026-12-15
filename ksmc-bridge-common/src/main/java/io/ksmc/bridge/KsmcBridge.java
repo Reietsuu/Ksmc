@@ -11,6 +11,7 @@ import io.ksmc.wire.bridge.ServiceReport;
 import io.ksmc.wire.messaging.Identity;
 import io.ksmc.wire.messaging.KeyValueApi;
 import io.ksmc.wire.permissions.PermissionResolver;
+import io.ksmc.wire.queue.QueueSettings;
 import io.ksmc.wire.sanctions.SanctionList;
 import io.ksmc.wire.messaging.Subscription;
 import io.nats.client.Connection;
@@ -64,6 +65,7 @@ public final class KsmcBridge implements AutoCloseable {
     private final NetworkPermissions permissions;
     private final NetworkSigns signs;
     private final NetworkSanctions sanctions;
+    private final NetworkQueue queue;
     private final AtomicBoolean permissionsNotice = new AtomicBoolean();
 
     public KsmcBridge(BridgeEnv env, Platform platform) {
@@ -76,6 +78,7 @@ public final class KsmcBridge implements AutoCloseable {
         });
         this.signs = new NetworkSigns(this, env);
         this.sanctions = new NetworkSanctions(this, env);
+        this.queue = new NetworkQueue(this, env, platform);
         this.metrics = new io.ksmc.plugin.MetricsRegistry(new Consumer<String>() {
             public void accept(String message) {
                 platform.log(message);
@@ -159,6 +162,13 @@ public final class KsmcBridge implements AutoCloseable {
                 sanctionChanged(key);
             }
         });
+        follow(queue.entries, new Consumer<String>() {
+            public void accept(String key) {
+                if (env.isProxy() && QueueSettings.SETTINGS_KEY.equals(key)) {
+                    platform.moduleCommands(NetworkQueue.COMMANDS, queue.enabled());
+                }
+            }
+        });
         subscribePlayerActions();
         if (env.isProxy()) {
             subscribeBroadcasts();
@@ -174,6 +184,15 @@ public final class KsmcBridge implements AutoCloseable {
                     refreshPlayers();
                 }
             }, PLAYER_REFRESH_SECONDS, PLAYER_REFRESH_SECONDS, TimeUnit.SECONDS);
+            scheduler.scheduleAtFixedRate(new Runnable() {
+                public void run() {
+                    try {
+                        queue.poll();
+                    } catch (RuntimeException e) {
+                        platform.log("[ksmc] file d'attente : " + e.getMessage());
+                    }
+                }
+            }, NetworkQueue.POLL_SECONDS, NetworkQueue.POLL_SECONDS, TimeUnit.SECONDS);
         }
         PluginApi api = pluginApi;
         if (api != null) {
@@ -229,12 +248,31 @@ public final class KsmcBridge implements AutoCloseable {
         return sanctions;
     }
 
+    /** File d'attente des services pleins ; ne retient personne sans le module {@code queue}. */
+    public NetworkQueue queue() {
+        return queue;
+    }
+
+    /** Permission exigée par une commande de module, ou {@code null} : ouverte à tous. */
+    public static String commandPermission(String name) {
+        return NetworkQueue.COMMANDS.contains(name) ? null : NetworkCommands.PERMISSION_PREFIX + name;
+    }
+
+    /**
+     * Exécute une commande annoncée par {@link Platform#moduleCommands} ; peut attendre la réponse du controller.
+     *
+     * @param uuid joueur, ou {@code null} pour la console
+     */
+    public List<String> moduleCommand(Router.Permissions perms, String uuid, String issuer, String name, String[] args) {
+        return NetworkQueue.COMMANDS.contains(name) ? queue.execute(uuid, args) : sanctions.execute(perms, issuer, name, args);
+    }
+
     private void sanctionChanged(String key) {
         if (!env.isProxy()) {
             return;
         }
         if (SanctionList.SETTINGS_KEY.equals(key)) {
-            platform.sanctionCommands(sanctions.commandsEnabled());
+            platform.moduleCommands(NetworkSanctions.COMMANDS, sanctions.commandsEnabled());
             for (String uuid : players.keySet()) { // bannissements reçus avant les réglages
                 kickIfBanned(uuid);
             }
@@ -416,10 +454,12 @@ public final class KsmcBridge implements AutoCloseable {
             p = players.get(uuid);
         }
         p.server = server;
+        queue.switched(uuid, server);
         publishPlayer("switch", p);
     }
 
     public void playerDisconnect(String uuid) {
+        queue.disconnected(uuid);
         PlayerInfo p = players.remove(uuid);
         if (p != null) {
             publishPlayer("disconnect", p);

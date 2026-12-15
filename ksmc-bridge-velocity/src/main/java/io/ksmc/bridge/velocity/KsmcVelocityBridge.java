@@ -14,6 +14,7 @@ import com.velocitypowered.api.event.permission.PermissionsSetupEvent;
 import com.velocitypowered.api.event.player.KickedFromServerEvent;
 import com.velocitypowered.api.event.player.PlayerChooseInitialServerEvent;
 import com.velocitypowered.api.event.player.ServerConnectedEvent;
+import com.velocitypowered.api.event.player.ServerPreConnectEvent;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.event.proxy.ProxyPingEvent;
 import com.velocitypowered.api.event.proxy.ProxyPreShutdownEvent;
@@ -31,6 +32,7 @@ import io.ksmc.bridge.BridgeEnv;
 import io.ksmc.bridge.FreezeResponse;
 import io.ksmc.bridge.KsmcBridge;
 import io.ksmc.bridge.NetworkCommands;
+import io.ksmc.bridge.NetworkQueue;
 import io.ksmc.bridge.NetworkSanctions;
 import io.ksmc.bridge.Platform;
 import io.ksmc.bridge.Router;
@@ -40,7 +42,9 @@ import java.net.InetSocketAddress;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Executor;
@@ -132,7 +136,7 @@ public final class KsmcVelocityBridge implements Platform {
     }
 
     /** Commandes réseau : {@code /ksmc <commande>} et, sauf {@code ksmc.commands.replace-builtin: false}, en direct. */
-    private boolean sanctionCommands;
+    private final Set<String> moduleCommands = new HashSet<>();
 
     private void registerCommands() {
         CommandManager commands = proxy.getCommandManager();
@@ -157,14 +161,14 @@ public final class KsmcVelocityBridge implements Platform {
     }
 
     @Override
-    public synchronized void sanctionCommands(boolean enabled) {
+    public synchronized void moduleCommands(List<String> names, boolean enabled) {
         CommandManager commands = proxy.getCommandManager();
-        for (String name : NetworkSanctions.COMMANDS) {
+        for (String name : names) {
             if (!enabled) {
-                if (sanctionCommands) {
+                if (moduleCommands.remove(name)) {
                     commands.unregister(name);
                 }
-            } else if (!sanctionCommands) {
+            } else if (moduleCommands.add(name)) {
                 commands.register(commands.metaBuilder(name).plugin(this).build(), new SimpleCommand() {
                     @Override
                     public void execute(Invocation inv) {
@@ -174,19 +178,32 @@ public final class KsmcVelocityBridge implements Platform {
                     /** Sans la permission, Velocity laisse la commande au serveur (ex. /ban de Minecraft pour un opérateur). */
                     @Override
                     public boolean hasPermission(Invocation inv) {
-                        return inv.source() instanceof ConsoleCommandSource
-                                || inv.source().hasPermission(NetworkCommands.PERMISSION_PREFIX + name);
+                        String permission = KsmcBridge.commandPermission(name);
+                        return permission == null || inv.source() instanceof ConsoleCommandSource
+                                || inv.source().hasPermission(permission);
                     }
                 });
             }
         }
-        sanctionCommands = enabled;
+    }
+
+    /** Service plein : le joueur reste où il est et entre dans la file d'attente. */
+    @Subscribe(order = PostOrder.LAST)
+    public void onServerPreConnect(ServerPreConnectEvent event) {
+        Player p = event.getPlayer();
+        String target = event.getResult().getServer().map(s -> s.getServerInfo().getName()).orElse(null);
+        String current = p.getCurrentServer().map(s -> s.getServerInfo().getName()).orElse(null);
+        if (target != null && bridge.queue().hold(p.getUniqueId().toString(), p.getUsername(), current, target, p::hasPermission)) {
+            event.setResult(ServerPreConnectEvent.ServerResult.denied());
+        }
     }
 
     private void run(CommandSource source, String name, String[] args) {
         Router.Permissions perms = p -> source instanceof ConsoleCommandSource || source.hasPermission(p);
         String issuer = source instanceof Player p ? p.getUsername() : "console";
-        for (String line : NetworkSanctions.COMMANDS.contains(name) ? bridge.sanctions().execute(perms, issuer, name, args)
+        String uuid = source instanceof Player p ? p.getUniqueId().toString() : null;
+        for (String line : NetworkSanctions.COMMANDS.contains(name) || NetworkQueue.COMMANDS.contains(name)
+                ? bridge.moduleCommand(perms, uuid, issuer, name, args)
                 : bridge.commands().execute(perms, name, args)) {
             source.sendMessage(text(line));
         }

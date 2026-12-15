@@ -9,10 +9,10 @@ sont prévues ou ouvertes aux contributions ; la plupart s'appuient sur les poin
 | Piste | Idée | Point d'extension |
 |---|---|---|
 | Permissions, suite | Fabric et NeoForge, pont Vault, import LuckPerms/CloudPerms (base : [module `permissions`](PERMISSIONS.md)) | bridges, module |
-| Panneaux, suite | PNJ, blocs colorés, file d'attente des services pleins (base : [module `signs`](SIGNS.md)) | bridge Bukkit, module |
+| Panneaux, suite | PNJ, blocs colorés (base : [module `signs`](SIGNS.md)) | bridge Bukkit, module |
 | Smart / labymod / tablist | Modules d'intégration client et d'affichage réseau | modules |
 | Sanctions, suite | Signalements entre joueurs, avertissements, hiérarchie des modérateurs (base : [module `sanctions`](SANCTIONS.md)) | module, bridges |
-| Mise en file d'attente | File d'attente avant un serveur plein | bridge proxy |
+| File d'attente, suite | File à l'entrée du réseau, groupes d'amis, page du dashboard (base : [module `queue`](QUEUE.md)) | module, bridge proxy |
 
 ## Plateforme
 

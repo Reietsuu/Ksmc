@@ -60,8 +60,11 @@ public interface Platform {
     default void permissionsChanged() {
     }
 
-    /** Proxies : propose ou retire {@link NetworkSanctions#COMMANDS} (peut être rappelée avec la même valeur). */
-    default void sanctionCommands(boolean enabled) {
+    /**
+     * Proxies : propose ou retire ces commandes d'un module, exécutées par {@link KsmcBridge#moduleCommand} (peut être rappelée avec la même
+     * valeur).
+     */
+    default void moduleCommands(List<String> names, boolean enabled) {
     }
 
     // --- API plugins ------------------------------------------------------------------------------

@@ -1,0 +1,8 @@
+{
+  "id": "queue",
+  "name": "Queue",
+  "version": "1.0.0",
+  "description": "File d'attente des services pleins, commune à tous les proxies.",
+  "main": "io.ksmc.module.queue.QueueModule",
+  "apiVersion": "^1.0"
+}
