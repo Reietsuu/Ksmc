@@ -1,10 +1,10 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-15 (v0.7.0 : p23)
+Dernière mise à jour : 2026-12-15 (v0.7.1 : p24)
 
-- **p24** (branche `feat/p24-modded-server-tests`) : bridges Fabric et NeoForge essayés dans de vrais serveurs par `scripts/e2e-kind.sh`.
-- **Défaut de la v0.7.0** : NeoForge 26.1 et 26.2 plantent au démarrage (classe de configuration renommée en 26.3). Corrigé dans p24 ;
-  publier une v0.7.1 (accord du propriétaire requis).
+- **v0.7.1** (2026-12-15) : corrige la v0.7.0, qui fait planter NeoForge 26.1 et 26.2 au démarrage (classe de configuration renommée en 26.3).
+- **p24** (PR #44) : `scripts/e2e-kind.sh` essaie les bridges Fabric et NeoForge dans de vrais serveurs (`:ksmc-e2e:moddedTest`). La CI peut
+  donc devenir rouge à la sortie d'une version de Minecraft.
 - **v0.7.0** (2026-12-15) : permissions sur Fabric et NeoForge, import LuckPerms (p23, PR #42).
 - **À faire** : essayer l'import avec un vrai fichier `/lp export`, puis retirer la mention « expérimental » de `docs/PERMISSIONS.md`.
 - **Piège** : Minecraft 26.4 a refondu les commandes (`Commands.getDispatcher()` supprimé) ; un bridge compilé contre 26.3 doit attraper
