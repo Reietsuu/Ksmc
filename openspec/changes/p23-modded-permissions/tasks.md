@@ -7,7 +7,8 @@
 - [x] 1.4 Essai sur de vrais serveurs Fabric et NeoForge
 
 ## 2. Import LuckPerms
-- [ ] 2.1 Lecture d'un `/lp export`, compte rendu, REST, CLI et dashboard + tests
+- [x] 2.1 Lecture d'un `/lp export`, compte rendu, REST, CLI et dashboard + tests
 
 ## 3. Docs
-- [ ] 3.1 `docs/PERMISSIONS.md`, feuille de route, CI verte
+- [x] 3.1 `docs/PERMISSIONS.md`, feuille de route, CI verte
+- [ ] 3.2 Import essayé avec un vrai fichier `/lp export`

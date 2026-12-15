@@ -22,6 +22,8 @@ public final class ModuleApi implements HttpRoutes {
 
     private static final Logger LOG = LoggerFactory.getLogger(ModuleApi.class);
     static final String PREFIX = "/api/v1/modules/";
+    /** Corps le plus gros remis à un module (ex. import de données). */
+    private static final int MAX_BODY = 16 << 20;
 
     private final ExtensionRegistry extensions;
     private final ApiAuthenticator auth;
@@ -135,6 +137,17 @@ public final class ModuleApi implements HttpRoutes {
             ctx.status(403).json(Map.of("error", "permission requise : " + route.permission()));
             return;
         }
+        byte[] body;
+        try {
+            body = ctx.bodyInputStream().readNBytes(MAX_BODY + 1);
+        } catch (java.io.IOException e) {
+            ctx.status(400).json(Map.of("error", "corps de requête illisible"));
+            return;
+        }
+        if (body.length > MAX_BODY) {
+            ctx.status(413).json(Map.of("error", "corps de requête trop gros (" + (MAX_BODY >> 20) + " Mio au plus)"));
+            return;
+        }
         Map<String, String> headers = new LinkedHashMap<>();
         ctx.headerMap().forEach((k, v) -> {
             if (!k.equalsIgnoreCase("Authorization") && !k.equalsIgnoreCase("Cookie")) {
@@ -142,7 +155,7 @@ public final class ModuleApi implements HttpRoutes {
             }
         });
         RestRoutes.Request request = new RestRoutes.Request(method, path, Map.copyOf(params),
-                Map.copyOf(ctx.queryParamMap()), headers, ctx.body(), user.name());
+                Map.copyOf(ctx.queryParamMap()), headers, new String(body, java.nio.charset.StandardCharsets.UTF_8), user.name());
         Thread thread = Thread.currentThread();
         ClassLoader previous = thread.getContextClassLoader();
         thread.setContextClassLoader(route.classLoader());

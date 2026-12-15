@@ -22,6 +22,7 @@ Aucune.
 
 ### Modified Capabilities
 - `player-permissions` : serveurs Fabric et NeoForge, commandes de base, import LuckPerms.
+- `module-system` : argument fichier des commandes CLI, corps de requête plus gros.
 
 ## Impact
 

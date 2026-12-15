@@ -21,9 +21,9 @@ export function mount(root, api) {
   let alive = true;
   let player = '';
 
-  async function call(method, path, query = {}) {
+  async function call(method, path, query = {}, content = undefined) {
     const q = Object.entries(query).filter(([, v]) => v !== '' && v !== undefined).map(([k, v]) => `${k}=${enc(v)}`).join('&');
-    const r = await api.fetch(path + (q ? `?${q}` : ''), { method });
+    const r = await api.fetch(path + (q ? `?${q}` : ''), { method, ...(content === undefined ? {} : { body: content }) });
     const body = r.status === 204 ? null : await r.json().catch(() => null);
     if (!r.ok) throw new Error((body && body.error) || `HTTP ${r.status}`);
     return body;
@@ -87,6 +87,32 @@ export function mount(root, api) {
 
   const opened = new Set();
 
+  /** Contenu d'un fichier, décompressé s'il est en gzip. */
+  async function textOf(file) {
+    const start = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+    if (start[0] !== 0x1f || start[1] !== 0x8b) return file.text();
+    return new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  }
+
+  /** Import LuckPerms : compte rendu d'abord, écriture seulement après confirmation. */
+  function importView() {
+    const report = h('div', { role: 'status' });
+    const show = (r, ...actions) => report.replaceChildren(
+      h('p', {}, `${r.preview ? 'À importer' : 'Importé'} : ${r.groups} groupe(s), ${r.players} joueur(s), ${r.permissions} permission(s).`),
+      h('ul', {}, ...r.ignored.map((i) => h('li', {}, `Ignoré, ${i.reason} : ${i.count} (${i.examples.join(', ')}${i.count > i.examples.length ? '…' : ''})`)),
+        ...r.warnings.map((w) => h('li', {}, `À vérifier : ${w}`))), ...actions);
+    const input = h('input', { type: 'file', accept: '.json,.gz', 'aria-label': 'Fichier LuckPerms', onchange: () => run(async () => {
+      report.replaceChildren();
+      if (!input.files[0]) return;
+      const content = await textOf(input.files[0]);
+      const preview = await call('POST', 'import/luckperms', { preview: 'true' }, content);
+      show(preview, button('Importer', async () => { show(await call('POST', 'import/luckperms', {}, content)); input.value = ''; }));
+    }) });
+    return h('details', { className: 'card' }, h('summary', {}, 'Importer depuis LuckPerms'),
+      h('p', { className: 'muted' }, 'Fichier créé par la commande /lp export. Rien n\'est supprimé ; un compte rendu s\'affiche avant l\'import.'),
+      input, report);
+  }
+
   async function refresh() {
     const groups = await call('GET', 'groups');
     const p = player ? await call('GET', `players/${enc(player)}`) : null;
@@ -107,7 +133,7 @@ export function mount(root, api) {
       entries(p.permissions, `${path}/permissions`));
   }
 
-  root.replaceChildren(h('h1', {}, 'Permissions'), error, groupsBox, playerBox);
+  root.replaceChildren(h('h1', {}, 'Permissions'), error, groupsBox, playerBox, importView());
   run(async () => {});
   return () => { alive = false; };
 }

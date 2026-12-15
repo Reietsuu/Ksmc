@@ -16,7 +16,9 @@ class ModuleCommandsTest extends CliTestSupport {
                "args": [{"name": "name", "description": "qui", "required": true},
                         {"name": "lang", "description": "langue", "required": false}]},
               {"name": "broadcast", "description": "Diffuser", "httpMethod": "POST", "path": "broadcast",
-               "args": [{"name": "text", "required": true}]}
+               "args": [{"name": "text", "required": true}]},
+              {"name": "load", "description": "Charger", "httpMethod": "POST", "path": "load",
+               "args": [{"name": "file", "required": true, "file": true}, {"name": "preview", "required": false}]}
             ],
              "task": [{"name": "pirate", "httpMethod": "GET", "path": "x", "args": []}]}""";
 
@@ -50,6 +52,22 @@ class ModuleCommandsTest extends CliTestSupport {
         assertThat(missing.code()).as(missing.err()).isEqualTo(1);
         assertThat(run("hello", "greet", "--help").out()).contains("Saluer", "NAME", "qui");
         assertThat(run("hello").out()).contains("greet", "broadcast");
+    }
+
+    @Test
+    void aFileArgumentIsSentAsTheBodyAndDecompressed() throws Exception {
+        api.on("POST /api/v1/modules/hello/load?preview=true", 200, "{}");
+        Path plain = Files.writeString(home.resolve("plain.json"), "{\"é\":1}");
+        Path gz = home.resolve("export.json.gz");
+        try (var out = new java.util.zip.GZIPOutputStream(Files.newOutputStream(gz))) {
+            out.write(Files.readAllBytes(plain));
+        }
+        for (Path file : new Path[] {plain, gz}) {
+            Result r = run("hello", "load", file.toString(), "true");
+            assertThat(r.code()).as(r.err()).isZero();
+            assertThat(new String(api.last("POST").body(), java.nio.charset.StandardCharsets.UTF_8)).isEqualTo("{\"é\":1}");
+        }
+        assertThat(run("hello", "load", home.resolve("absent").toString()).err()).contains("fichier illisible");
     }
 
     @Test

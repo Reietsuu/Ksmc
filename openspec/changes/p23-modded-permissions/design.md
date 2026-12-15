@@ -21,3 +21,14 @@ serveurs moddés, et Minecraft seul ne connaît que des niveaux d'opérateur.
    vérifie ses propres commandes avant ce changement, mais un mod peut vérifier un droit pendant l'exécution : se fier à l'entité lui
    montrerait les droits d'un autre joueur. L'auteur est le joueur dont la `CommandSource` est celle de la commande ;
    sinon (console, panneau, bloc de commande) le réseau ne se prononce pas.
+6. **Import : fusion et compte rendu.** Le fichier est converti en entier avant la première écriture. Rien n'est supprimé, et l'import peut
+   être répété. Un droit au contexte sans équivalent est ignoré, jamais élargi. Le groupe `default` devient le groupe par défaut : ses
+   membres ne sont pas enregistrés un par un. Le contexte `server` devient une task, signalé dans le compte rendu.
+7. **Fichier envoyé par la CLI** : `CliCommand.Argument.file`, nouveau champ du descripteur (constructeur existant conservé). Une CLI plus
+   ancienne enverrait le nom du fichier en paramètre et recevrait une erreur claire. Corps remis à un module : 16 Mio au plus (1 avant).
+
+## Risks / Trade-offs
+
+- **Nouvelle version de Minecraft** qui changerait Brigadier ou `CommandSourceStack` → avertissement, commandes de base non gérées, le reste
+  fonctionne.
+- **Format LuckPerms** : établi d'après le code source de LuckPerms 5 ; à confirmer avec un vrai export.

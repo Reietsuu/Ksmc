@@ -10,14 +10,15 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
@@ -38,7 +39,7 @@ final class PermissionStore {
     private final LongSupplier clock;
     /** Reçoit la clé modifiée et son JSON ({@code null} : supprimée). */
     private final BiConsumer<String, String> onChange;
-    private final Map<String, String> entries = new TreeMap<>();
+    private final Map<String, String> entries = new ConcurrentSkipListMap<>();
 
     PermissionStore(Path dir, LongSupplier clock, BiConsumer<String, String> onChange) throws IOException {
         this.dir = Files.createDirectories(dir);
@@ -56,9 +57,9 @@ final class PermissionStore {
         }
     }
 
-    /** Copie de toutes les entrées, telles que publiées dans le bucket. */
-    synchronized Map<String, String> entries() {
-        return new TreeMap<>(entries);
+    /** Vue en lecture de toutes les entrées, telles que publiées dans le bucket ; sans copie, car relue à chaque changement. */
+    Map<String, String> entries() {
+        return Collections.unmodifiableMap(entries);
     }
 
     // ---- Lecture ---------------------------------------------------------------------------------
@@ -81,6 +82,10 @@ final class PermissionStore {
             throw new NoSuchElementException("groupe inconnu : " + name);
         }
         return Wire.fromJson(json, PermissionGroup.class);
+    }
+
+    boolean hasGroup(String name) {
+        return entries.containsKey(PermissionResolver.GROUP_KEY + name);
     }
 
     /** Joueur enregistré, ou un joueur vide. */

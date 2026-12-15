@@ -23,3 +23,16 @@ ouverte à tous. Les droits vérifiés SHALL être ceux du joueur qui a tapé la
 #### Scenario: Rechargement
 - **WHEN** un administrateur tape `/reload`
 - **THEN** les permissions des commandes restent appliquées
+
+### Requirement: Import LuckPerms
+Le module SHALL importer les groupes et joueurs d'un fichier d'export LuckPerms en les fusionnant avec l'existant, après un compte rendu
+consultable sans rien écrire. Ce qui n'a pas d'équivalent SHALL être ignoré et signalé, jamais élargi. Un fichier illisible SHALL NOT
+modifier les données.
+
+#### Scenario: Droit limité à un monde
+- **WHEN** l'export contient une permission limitée au monde `nether`
+- **THEN** elle n'est pas importée et le compte rendu la cite
+
+#### Scenario: Aperçu
+- **WHEN** un administrateur demande un aperçu
+- **THEN** il voit le nombre de groupes, joueurs et permissions, et ce qui serait ignoré, sans aucune modification
