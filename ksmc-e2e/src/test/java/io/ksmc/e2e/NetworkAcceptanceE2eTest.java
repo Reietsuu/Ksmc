@@ -81,6 +81,7 @@ class NetworkAcceptanceE2eTest {
 
     @AfterAll
     static void tearDown() throws Exception {
+        CLIENT.resources(io.ksmc.api.model.KsmcModule.class).inNamespace(NAMESPACE).withName("permissions").delete();
         CLIENT.resources(ServiceTask.class).inNamespace(NAMESPACE).withLabel("e2e", "acceptance").delete();
         await("services de recette supprimés", Duration.ofMinutes(3), () -> CLIENT.pods().inNamespace(NAMESPACE)
                 .list().getItems().stream().noneMatch(p -> p.getMetadata().getName().startsWith("e2ea-")));
@@ -103,6 +104,41 @@ class NetworkAcceptanceE2eTest {
         return r.statusCode() == 200 ? ApiClient.json(r) : null;
     }
 
+    static JsonNode permissionsApi(String method, String path) {
+        HttpResponse<String> r = api.call(method, "/api/v1/modules/permissions/" + path, api.admin(), null);
+        assertThat(r.statusCode()).as(method + " " + path + " : " + r.body()).isLessThan(300);
+        return r.statusCode() == 204 ? null : ApiClient.json(r);
+    }
+
+    /** Vrai quand la réponse à {@code command} contient {@code expected} (ou ne le contient plus). */
+    static boolean answers(BotClient client, String command, String expected, boolean present) {
+        try {
+            String reply = client.say(command);
+            return !reply.isEmpty() && reply.contains(expected) == present;
+        } catch (Exception e) {
+            throw new AssertionError(client + " : " + command, e);
+        }
+    }
+
+    /** Droit accordé puis retiré en jeu, sans reconnexion : commande du proxy et commande du serveur (Spigot 1.8.8). */
+    static void permissions(BotClient client, String bot, String proxyCommand) {
+        String serverCommand = "/tps";
+        String denied = "permission"; // refus de Velocity (bridge) comme de BungeeCord
+        String tps = "TPS from last";
+        assertThat(answers(client, proxyCommand, denied, true)).as(client + " " + proxyCommand).isTrue();
+        assertThat(answers(client, serverCommand, tps, false)).as(client + " " + serverCommand).isTrue();
+
+        permissionsApi("POST", "players/" + bot + "/groups/e2e-staff?duration=1h");
+        await(bot + " : droit accordé sur le proxy", Duration.ofSeconds(30), () -> answers(client, proxyCommand, denied, false));
+        await(bot + " : droit accordé sur le serveur", Duration.ofSeconds(30), () -> answers(client, serverCommand, tps, true));
+        assertThat(permissionsApi("GET", "players/" + bot + "/check?permission=bukkit.command.tps").path("source").asText())
+                .isEqualTo("groupe e2e-staff");
+
+        permissionsApi("DELETE", "players/" + bot + "/groups/e2e-staff");
+        await(bot + " : droit retiré sur le proxy", Duration.ofSeconds(30), () -> answers(client, proxyCommand, denied, true));
+        await(bot + " : droit retiré sur le serveur", Duration.ofSeconds(30), () -> answers(client, serverCommand, tps, false));
+    }
+
     static void journey(String proxy, String bot) throws Exception {
         try (LocalPortForward fwd = CLIENT.services().inNamespace(NAMESPACE).withName(proxy).portForward(25565);
                 BotClient client = BotClient.connect("127.0.0.1", fwd.getLocalPort(), bot)) {
@@ -118,6 +154,9 @@ class NetworkAcceptanceE2eTest {
             assertThat(p.get("proxy").asText()).isEqualTo(proxy + "-1");
             String from = p.get("server").asText();
             String to = from.equals("e2ea-legacy-1") ? "e2ea-legacy-2" : "e2ea-legacy-1";
+
+            // commande du bridge sur Velocity, commande native réservée aux administrateurs sur BungeeCord (sans message : sans effet)
+            permissions(client, bot, proxy.endsWith("velocity") ? "/ksmc glist" : "/alert");
 
             HttpResponse<String> send = api.call("POST", "/api/v1/players/" + bot + "/send", api.admin(),
                     Map.of("service", to));
@@ -154,6 +193,20 @@ class NetworkAcceptanceE2eTest {
                 return svc.getStatus().maxPlayers != null && svc.getStatus().maxPlayers > 0;
             });
         }
+
+        assertThat(logs("e2ea-lobby-1")).contains("permissions du réseau prises en charge");
+        task("""
+                apiVersion: ksmc.io/v1alpha1
+                kind: KsmcModule
+                metadata: {name: permissions}
+                spec: {source: {builtin: permissions}}
+                """);
+        await("module permissions actif", Duration.ofMinutes(1), () -> api.call("GET", "/api/v1/modules/permissions/groups",
+                api.admin(), null).statusCode() == 200);
+        permissionsApi("PUT", "groups/e2e-staff?priority=10");
+        permissionsApi("POST", "groups/e2e-staff/permissions?permission=ksmc.command.*");
+        permissionsApi("POST", "groups/e2e-staff/permissions?permission=bungeecord.command.*");
+        permissionsApi("POST", "groups/e2e-staff/permissions?permission=bukkit.command.*");
 
         journey("e2ea-velocity", "BotVelocity");
         journey("e2ea-bungee", "BotBungee");

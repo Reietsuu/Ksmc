@@ -10,6 +10,7 @@ import io.ksmc.wire.bridge.ServiceInfo;
 import io.ksmc.wire.bridge.ServiceReport;
 import io.ksmc.wire.messaging.Identity;
 import io.ksmc.wire.messaging.KeyValueApi;
+import io.ksmc.wire.permissions.PermissionResolver;
 import io.ksmc.wire.messaging.Subscription;
 import io.nats.client.Connection;
 import io.nats.client.Dispatcher;
@@ -23,6 +24,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Cœur du bridge, commun à toutes les plateformes : connexion au cloud, registre des services,
@@ -57,10 +59,17 @@ public final class KsmcBridge implements AutoCloseable {
     private volatile boolean closed;
     private volatile String frozenReason;
     private final io.ksmc.plugin.MetricsRegistry metrics;
+    private final NetworkPermissions permissions;
+    private final AtomicBoolean permissionsNotice = new AtomicBoolean();
 
     public KsmcBridge(BridgeEnv env, Platform platform) {
         this.env = env;
         this.platform = platform;
+        this.permissions = new NetworkPermissions(env.task, env.signingKey, new PermissionResolver.Clock() {
+            public long millis() {
+                return System.currentTimeMillis();
+            }
+        });
         this.metrics = new io.ksmc.plugin.MetricsRegistry(new java.util.function.Consumer<String>() {
             public void accept(String message) {
                 platform.log(message);
@@ -129,6 +138,7 @@ public final class KsmcBridge implements AutoCloseable {
                         registry.apply(entry);
                     }
                 }));
+        subscribePermissions();
         subscribePlayerActions();
         if (env.isProxy()) {
             subscribeBroadcasts();
@@ -150,6 +160,44 @@ public final class KsmcBridge implements AutoCloseable {
             api.connected(messaging);
         }
         platform.log("[ksmc] connecté au cloud (" + env.namespace + "/" + env.service + ")");
+    }
+
+    /** Les permissions ne doivent jamais empêcher le bridge de démarrer : un échec est journalisé. */
+    private void subscribePermissions() {
+        try {
+            subscriptions.add(messaging.keyValue(PermissionResolver.BUCKET).watchWithCurrent(">",
+                    new KeyValueApi.Watcher() {
+                        public void changed(KeyValueApi.Entry entry) {
+                            if (permissions.apply(entry.key, entry.valueAsString())) {
+                                permissionsChanged();
+                            }
+                        }
+                    }));
+        } catch (RuntimeException e) {
+            platform.log("[ksmc] permissions du réseau indisponibles : " + e.getMessage());
+        }
+    }
+
+    /** Regroupe les changements rapprochés (chargement initial, suppression d'un groupe). */
+    private void permissionsChanged() {
+        if (closed || !permissionsNotice.compareAndSet(false, true)) {
+            return;
+        }
+        scheduler.schedule(new Runnable() {
+            public void run() {
+                permissionsNotice.set(false);
+                try {
+                    platform.permissionsChanged();
+                } catch (RuntimeException e) {
+                    platform.log("[ksmc] permissions : " + e);
+                }
+            }
+        }, 1, TimeUnit.SECONDS);
+    }
+
+    /** Permissions du réseau ; sans module ni cloud, ne se prononcent jamais. */
+    public NetworkPermissions permissions() {
+        return permissions;
     }
 
     private static void sleep(long ms) {

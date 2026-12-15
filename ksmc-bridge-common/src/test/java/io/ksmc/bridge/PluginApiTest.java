@@ -32,6 +32,7 @@ import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.GenericContainer;
 
 class PluginApiTest {
+    static final java.security.KeyPair SIGNING = keyPair();
     static GenericContainer<?> nats;
     static String url;
     NatsMessaging controller;
@@ -54,7 +55,7 @@ class PluginApiTest {
     @BeforeEach
     void setUp() throws Exception {
         controller = NatsMessaging.connect(Identity.controller("prod"), url, null, null);
-        controller.ensureInfrastructure("shared");
+        controller.ensureInfrastructure("shared", "permissions");
         controller.ensureBucket(BridgeSubjects.SERVICES_BUCKET, Duration.ofMinutes(1));
         controller.ensureBucket(BridgeSubjects.PLAYERS_BUCKET, Duration.ofSeconds(30));
     }
@@ -73,8 +74,9 @@ class PluginApiTest {
             mainThreadRuns.add(Thread.currentThread().getName());
             r.run();
         };
-        bridge = new KsmcBridge(new BridgeEnv("prod", "bedwars-1", "bedwars", "server", url, null, null,
-                new ServiceManifest()), platform);
+        BridgeEnv env = new BridgeEnv("prod", "bedwars-1", "bedwars", "server", url, null, null, new ServiceManifest());
+        env.signingKey = java.util.Base64.getEncoder().encodeToString(SIGNING.getPublic().getEncoded());
+        bridge = new KsmcBridge(env, platform);
         bridge.start();
         // Disponible dès l'activation du bridge, avant la connexion à NATS.
         return Ksmc.get();
@@ -104,6 +106,45 @@ class PluginApiTest {
 
     void publish(ServiceInfo s) {
         controller.keyValue(BridgeSubjects.SERVICES_BUCKET).put(s.name, Wire.toJson(s).getBytes(StandardCharsets.UTF_8));
+    }
+
+    static java.security.KeyPair keyPair() {
+        try {
+            java.security.KeyPairGenerator g = java.security.KeyPairGenerator.getInstance("EC");
+            g.initialize(new java.security.spec.ECGenParameterSpec("secp256r1"));
+            return g.generateKeyPair();
+        } catch (java.security.GeneralSecurityException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private void putPermission(String key, String json, long issuedAt) {
+        controller.keyValue("permissions").put(key, io.ksmc.wire.messaging.SignedValue.sign(SIGNING.getPrivate(),
+                "permissions", key, json, issuedAt).getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void permissionsComeFromSignedEntriesOnlyAndNeverGoBackInTime() throws Exception {
+        String uuid = "11111111-1111-1111-1111-111111111111";
+        putPermission("group.vip", "{\"priority\":5,\"prefix\":\"&6\",\"permissions\":[{\"permission\":\"fly.*\",\"value\":true}]}", 10);
+        io.ksmc.plugin.Permissions p = startBridge().permissions();
+        assertThat(p.check(uuid, "fly.use")).isEqualTo(io.ksmc.plugin.Permissions.Result.UNDEFINED);
+        putPermission("player." + uuid, "{\"groups\":[{\"group\":\"vip\"}]}", 10);
+        await(() -> p.check(uuid, "fly.use") == io.ksmc.plugin.Permissions.Result.ALLOWED);
+        assertThat(p.groups(uuid)).containsExactly("vip");
+        assertThat(p.prefix(uuid)).isEqualTo("&6");
+        assertThat(p.suffix(uuid)).isEmpty();
+
+        // retrait, puis entrée inventée, puis rejeu de l'ancienne valeur : le joueur ne récupère rien
+        putPermission("player." + uuid, null, 11);
+        await(() -> p.groups(uuid).isEmpty());
+        controller.keyValue("permissions").put("group.evil", "{\"isDefault\":true,\"permissions\":[{\"permission\":\"*\",\"value\":true}]}"
+                .getBytes(StandardCharsets.UTF_8));
+        putPermission("player." + uuid, "{\"groups\":[{\"group\":\"vip\"}]}", 10);
+        putPermission("group.last", "{\"isDefault\":true}", 12);
+        await(() -> p.groups(uuid).contains("last"));
+        assertThat(p.groups(uuid)).containsExactly("last");
+        assertThat(p.check(uuid, "fly.use")).isEqualTo(io.ksmc.plugin.Permissions.Result.UNDEFINED);
     }
 
     @Test

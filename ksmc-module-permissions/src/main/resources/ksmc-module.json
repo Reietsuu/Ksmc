@@ -1,0 +1,8 @@
+{
+  "id": "permissions",
+  "name": "Permissions",
+  "version": "1.0.0",
+  "description": "Groupes et permissions des joueurs, appliqués sur tout le réseau.",
+  "main": "io.ksmc.module.permissions.PermissionsModule",
+  "apiVersion": "^1.0"
+}

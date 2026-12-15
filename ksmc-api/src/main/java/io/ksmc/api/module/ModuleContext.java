@@ -25,6 +25,16 @@ public interface ModuleContext {
     /** Bucket clé-valeur du namespace ; les surveillances sont fermées à la désactivation. */
     KeyValueApi kv(String bucket);
 
+    /**
+     * Bucket que les services croient sur parole (ex. {@code permissions}) : valeurs texte signées par le controller à
+     * l'écriture, valeurs étrangères vues comme absentes. Toujours sur NATS, que lisent les services.
+     *
+     * @throws UnsupportedOperationException si le controller est antérieur à cette méthode
+     */
+    default KeyValueApi signedKv(String bucket) {
+        throw new UnsupportedOperationException("signed buckets are not supported by this controller");
+    }
+
     /** Client Kubernetes du controller (mêmes droits que lui, voir la documentation des modules). */
     KubernetesClient kubernetes();
 

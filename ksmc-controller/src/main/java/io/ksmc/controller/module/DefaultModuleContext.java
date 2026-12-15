@@ -44,6 +44,8 @@ public final class DefaultModuleContext implements ModuleContext {
     private final Logger logger;
     private final io.micrometer.core.instrument.MeterRegistry meterRegistry;
     private io.ksmc.api.module.ModuleMetrics metrics;
+    private Supplier<? extends MessagingTransport> nats = () -> null;
+    private io.ksmc.controller.messaging.SigningKey signingKey;
 
     public DefaultModuleContext(ModuleDescriptor descriptor, Registry registry, Supplier<JsonNode> config,
             ClassLoader classLoader, KubernetesClient kubernetes, String namespace,
@@ -66,6 +68,24 @@ public final class DefaultModuleContext implements ModuleContext {
         this.messaging = messaging;
         this.dataRoot = dataRoot;
         this.logger = LoggerFactory.getLogger("ksmc.module." + descriptor.id);
+    }
+
+    /** Active {@link #signedKv} : messagerie lue par les services et clé de signature. */
+    public DefaultModuleContext withSigning(Supplier<? extends MessagingTransport> nats,
+            io.ksmc.controller.messaging.SigningKey key) {
+        this.nats = nats;
+        this.signingKey = key;
+        return this;
+    }
+
+    @Override
+    public KeyValueApi signedKv(String bucket) {
+        MessagingTransport m = nats.get();
+        if (m == null || signingKey == null) {
+            throw new MessagingException("Unavailable", "messagerie indisponible");
+        }
+        return new io.ksmc.controller.messaging.SignedKeyValue(new Tracked(m).keyValue(bucket), bucket, signingKey,
+                java.time.Clock.systemUTC());
     }
 
     @Override

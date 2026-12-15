@@ -56,6 +56,10 @@ public interface Platform {
     /** TPS actuels, ou {@code null} si indisponible. */
     Double tps();
 
+    /** Les permissions du réseau ont changé (au plus une fois par seconde ; thread quelconque). */
+    default void permissionsChanged() {
+    }
+
     // --- API plugins ------------------------------------------------------------------------------
 
     /** Exécute sur le thread principal du serveur (défaut : sur place, pour les plateformes sans thread principal). */

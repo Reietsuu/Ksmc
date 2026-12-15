@@ -119,6 +119,7 @@ configuration reste active et la mise à jour est retentée).
 | `rest()` | routes sous `/api/v1/modules/<id>/…` avec permission |
 | `cliCommand(...)` | commande `ksmc <id> <nom>` découverte par la CLI |
 | `dashboardPage(...)` | entrée de menu du dashboard |
+| `signedKv(bucket)` | bucket signé par le controller, que les services peuvent croire (ex. `permissions`) |
 | `messaging()`, `events()`, `kv(bucket)` | channels, événements cloud, stockage clé-valeur (voir [MESSAGING.md](MESSAGING.md)) |
 | `kubernetes()`, `namespace()` | client fabric8 du controller |
 | `config()`, `dataDirectory()`, `logger()` | configuration, dossier persistant propre au module, journal |
@@ -191,7 +192,7 @@ POD=$(kubectl -n ksmc get pod -l ksmc.io/leader=true -o name | head -1)
 kubectl -n ksmc cp build/libs/ksmc-module-hello.jar ${POD#pod/}:/data/modules/hello.jar -c controller
 ```
 
-Modules intégrés : `builtinModules` dans les values du chart crée une ressource par entrée
+Modules intégrés (ex. [`permissions`](PERMISSIONS.md)) : `builtinModules` dans les values du chart crée une ressource par entrée
 (`hello: {enabled: true, config: {...}}`).
 
 ### 7. Cycle de vie

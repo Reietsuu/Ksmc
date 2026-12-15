@@ -43,6 +43,7 @@ import io.ksmc.controller.internal.InternalApi;
 import io.ksmc.controller.internal.PodAuthenticator;
 import io.ksmc.controller.messaging.NatsAuthCallout;
 import io.ksmc.controller.messaging.NatsConnector;
+import io.ksmc.controller.messaging.SigningKey;
 import io.ksmc.controller.module.DefaultModuleContext;
 import io.ksmc.controller.module.ModuleHost;
 import io.ksmc.controller.module.ModuleSources;
@@ -93,6 +94,7 @@ public final class KsmcController {
         health.register(new KubernetesHealthCheck(client, clock));
 
         PodAuthenticator podAuth = new PodAuthenticator(client, clock);
+        SigningKey signingKey = SigningKey.load(client, config.namespace());
         NatsConnector nats = new NatsConnector(config, config.natsCallout()
                 ? NatsAuthCallout.create(client, config.namespace(), podAuth, clock) : null);
         health.register(nats);
@@ -147,7 +149,8 @@ public final class KsmcController {
                 .withMetrics(metrics));
         register(operator, config, new SoftwareDefinitionReconciler(catalog));
         register(operator, config, new CloudServiceReconciler(client, software,
-                new PodFactory(config, () -> extensions.all(ServicePodCustomizer.class)), events, nats, bridges, clock)
+                new PodFactory(config, () -> extensions.all(ServicePodCustomizer.class))
+                        .withSigningKey(signingKey.encodedPublicKey), events, nats, bridges, clock)
                 .withStartObserver(metrics::serviceStarted));
         register(operator, config, new ServiceTaskReconciler(client, scaling, events, nats, bridges, clock));
         register(operator, config, new ServiceGroupReconciler());
@@ -160,7 +163,8 @@ public final class KsmcController {
                             // Transport fourni par un module (ex. Redis) prioritaire sur NATS pour les modules.
                             List<MessagingTransport> transports = extensions.all(MessagingTransport.class);
                             return transports.isEmpty() ? nats.messaging() : transports.getFirst();
-                        }, dataDir.resolve("module-data"), metrics.registry()));
+                        }, dataDir.resolve("module-data"), metrics.registry())
+                        .withSigning(nats::messaging, signingKey));
         ModuleSources moduleSources = new ModuleSources(storage, artifacts, httpClient, dataDir.resolve("module-jars"),
                 Path.of(config.builtinModulesDir()));
         KsmcModuleReconciler moduleReconciler = new KsmcModuleReconciler(client, config.namespace(), modules, moduleSources);
