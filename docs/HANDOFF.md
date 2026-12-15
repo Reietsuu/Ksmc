@@ -2,8 +2,8 @@
 
 Dernière mise à jour : 2026-12-15 (p21 sanctions en cours)
 
-- **p21-sanctions** (`feat/p21-sanctions`) : module `sanctions` (bannissements, mutes), bridges, docs et tests unitaires faits ; reste
-  la recette e2e (4.1) et la CI (4.2), puis merge après accord du propriétaire.
+- **p21-sanctions** (`feat/p21-sanctions`) : module `sanctions` (bannissements, mutes), bridges, docs, tests et recette e2e faits ;
+  reste la CI (4.2), puis merge après accord du propriétaire.
 - **v0.5.0 publiée** (2026-12-15) : permissions (p19), panneaux et bridge sur Folia (p20).
 - **À tester par le propriétaire avec un client récent** : clic sur un panneau, permissions et mute sur Paper.
 - **Pièges** : interdire l'écriture d'un bucket NATS ne suffit pas (relais JetStream), d'où `SignedValue` ; un channel ne prouve pas son

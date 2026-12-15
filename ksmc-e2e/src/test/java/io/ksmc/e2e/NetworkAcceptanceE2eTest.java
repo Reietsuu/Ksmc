@@ -210,10 +210,16 @@ class NetworkAcceptanceE2eTest {
     /** Commandes tapées dans la console du proxy : elles passent par une demande prouvée au module. */
     static void mute(BotClient client, String proxy, String bot) throws Exception {
         command(proxy + "-1", "mute " + bot + " 1h recette-mute");
-        await(bot + " mute", Duration.ofSeconds(30), attempt(() -> client.say("bonjour").contains("recette-mute")));
+        String[] seen = {""};
+        await(bot + " mute", Duration.ofSeconds(30), attempt(() -> (seen[0] = client.say("bonjour")).contains("recette-mute")));
+        assertThat(seen[0]).as("message retenu").doesNotContain("bonjour");
         assertThat(client.say("/me danse")).contains("recette-mute");
         command(proxy + "-1", "unmute " + bot);
-        await(bot + " peut écrire", Duration.ofSeconds(30), attempt(() -> client.say("bonjour").contains("<" + bot)));
+        try {
+            await(bot + " peut écrire", Duration.ofSeconds(30), attempt(() -> (seen[0] = client.say("bonjour")).contains("bonjour")));
+        } catch (AssertionError e) {
+            throw new AssertionError(e.getMessage() + ", reçu : " + seen[0], e);
+        }
     }
 
     /** Joueur banni en ligne : expulsé, refusé au retour, admis une fois le bannissement levé. */
