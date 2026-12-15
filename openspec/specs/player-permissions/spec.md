@@ -1,0 +1,56 @@
+# player-permissions Specification
+
+## Purpose
+Gérer les groupes et permissions des joueurs en un seul endroit et les appliquer sur tous les proxies et serveurs du réseau.
+
+## Requirements
+
+### Requirement: Groupes et joueurs
+Le module `permissions` SHALL gérer des groupes (priorité, préfixe, suffixe, héritage, groupe par défaut, permissions) et des
+joueurs (groupes, permissions propres). Une permission SHALL pouvoir être accordée ou refusée, limitée dans le temps et limitée
+à une task ; l'appartenance à un groupe SHALL pouvoir être limitée dans le temps.
+
+#### Scenario: Grade temporaire
+- **WHEN** un joueur reçoit le groupe `vip` pour 30 jours
+- **THEN** il en a les permissions, et les perd à l'échéance sans intervention
+
+#### Scenario: Héritage en boucle
+- **WHEN** on fait hériter `a` de `b` alors que `b` hérite de `a`
+- **THEN** la modification est refusée avec une explication
+
+### Requirement: Résolution prévisible
+Les permissions propres au joueur SHALL l'emporter sur celles de ses groupes, et un groupe de priorité supérieure sur un groupe
+de priorité inférieure. Dans une même source, la permission la plus précise SHALL l'emporter, puis celle limitée à la task, puis
+le refus. Sans réponse, la plateforme SHALL garder son comportement.
+
+#### Scenario: Joker et refus
+- **WHEN** un groupe accorde `essentials.*` et refuse `essentials.ban`
+- **THEN** ses membres ont `essentials.kick` mais pas `essentials.ban`
+
+### Requirement: Effet immédiat sur le réseau
+Une modification SHALL s'appliquer aux joueurs connectés sans reconnexion ni redémarrage, sur Velocity, BungeeCord et Bukkit.
+Les permissions déjà reçues SHALL rester appliquées si le controller ou NATS devient indisponible.
+
+#### Scenario: Retrait d'un droit
+- **WHEN** un administrateur retire un groupe à un joueur connecté
+- **THEN** le proxy et son serveur refusent les permissions de ce groupe en quelques secondes
+
+#### Scenario: Redémarrage du controller
+- **WHEN** le controller redémarre ou bascule
+- **THEN** aucun joueur ne perd de permission
+
+### Requirement: Administration contrôlée
+La lecture SHALL exiger `permissions.read` et l'écriture `permissions.write`, par l'API REST, la CLI et le dashboard. Un service
+SHALL NOT pouvoir modifier les permissions.
+
+#### Scenario: Compte en lecture seule
+- **WHEN** un compte sans `permissions.write` tente d'accorder un groupe
+- **THEN** la requête est refusée avec 403
+
+### Requirement: Module désactivable
+Sans le module, les serveurs SHALL garder leur comportement habituel. Supprimer ou désactiver le module SHALL cesser d'appliquer
+ses permissions, en conservant les données pour une réactivation.
+
+#### Scenario: Désactivation puis réactivation
+- **WHEN** le module est désactivé puis réactivé
+- **THEN** les groupes et joueurs enregistrés sont retrouvés

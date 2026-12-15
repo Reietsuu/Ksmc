@@ -20,7 +20,7 @@ repositories {
 
 dependencies {
     // Fournie par le controller à l'exécution : ne pas l'embarquer.
-    compileOnly("io.ksmc:ksmc-api:${findProperty("ksmcVersion") ?: "0.4.0-SNAPSHOT"}")
+    compileOnly("io.ksmc:ksmc-api:${findProperty("ksmcVersion") ?: "0.5.0-SNAPSHOT"}")
 }
 
 tasks.withType<JavaCompile>().configureEach {
