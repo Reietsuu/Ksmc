@@ -151,6 +151,7 @@ ctx.dashboardPage(new DashboardPage("Hello", "hand", "web/hello.js"));
 - Authentification : comptes de l'API (session ou jeton d'API, voir [API.md](API.md)). Les permissions des routes
   de module s'accordent dans les rôles comme les autres (`PUT /api/v1/roles/<rôle>`), et `GET /api/v1/permissions`
   liste celles des modules actifs.
+- Corps d'une requête : 16 Mio au plus. `Argument.file(...)` fait envoyer un fichier local par la CLI (décompressé s'il est en gzip).
 - CLI : `GET /api/v1/modules/<id>/cli` liste les commandes ; `{arg}` dans le chemin est remplacé par l'argument
   du même nom, les autres arguments passent en paramètres de requête.
 - Dashboard : le bundle est un module ES exportant `mount(element, api)`, servi sous `/modules/<id>/ui.js` ;

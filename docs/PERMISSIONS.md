@@ -1,7 +1,7 @@
 # Permissions des joueurs
 
 Le module intégré `permissions` gère des groupes et des permissions valables sur tout le réseau, sans base de données ni plugin
-à installer. Les bridges les appliquent sur **Velocity, BungeeCord/Waterfall et Spigot/Paper/Folia** (pas sur Fabric ni NeoForge).
+à installer. Les bridges les appliquent sur **Velocity, BungeeCord/Waterfall, Spigot/Paper/Folia, Fabric et NeoForge**.
 
 ## Activer
 
@@ -39,6 +39,32 @@ Un joueur se désigne par son nom s'il est passé sur le réseau récemment ou e
 Dans un même groupe, la plus précise gagne (`essentials.ban` avant `essentials.*` avant `*`), puis celle limitée à la task,
 puis le refus. Une permission peut être limitée à une task (argument `task`) et dans le temps (`30m`, `12h`, `30d`, `4w`).
 
+## Fabric et NeoForge
+
+- **Mods** : une permission porte le nom que le mod lui donne, par exemple `monmod.home`. Sur Fabric, les mods utilisant l'API officielle
+  (`monmod:home/set` devient `monmod.home.set`) et ceux utilisant `fabric-permissions-api` sont pris en charge.
+- **Commandes de Minecraft** : `minecraft.command.<nom>`, par exemple `minecraft.command.kick`. Un alias suit sa commande : `/tp` dépend
+  de `minecraft.command.teleport`. Les sélecteurs (`@a`) et quelques sous-commandes restent réservés aux opérateurs.
+- **Commande d'un mod** : `minecraft.command.<nom>` s'applique aussi si elle est ouverte à tous ou réservée aux opérateurs. Si le mod a sa
+  propre condition, lui seul décide.
+- **NeoForge** : le gestionnaire `ksmc:network` est choisi d'office. Si `permissionHandler` désigne un autre gestionnaire dans la
+  configuration du serveur, il est gardé et les permissions des mods ne viennent pas de Ksmc.
+
+## Venir de LuckPerms
+
+1. Sur un serveur avec LuckPerms : `/lp export sauvegarde`, puis récupérer `sauvegarde.json.gz` dans le dossier de LuckPerms.
+2. Voir ce qui serait importé, sans rien écrire : `ksmc permissions import-luckperms sauvegarde.json.gz true`
+3. Importer : `ksmc permissions import-luckperms sauvegarde.json.gz`
+4. Retirer LuckPerms des serveurs et des proxies.
+
+Le dashboard le propose aussi (**Permissions → Importer depuis LuckPerms**). Fichier de 16 Mio au plus une fois décompressé.
+
+L'import **ajoute ou met à jour**, il ne supprime rien. Le compte rendu liste ce qui est ignoré faute d'équivalent : droits limités à un
+monde, préfixes propres à un joueur, métadonnées, expressions régulières, parcours de promotion (tracks). Deux différences à vérifier :
+
+- un droit limité à un serveur LuckPerms est limité à la **task** du même nom ;
+- entre groupes, seule la priorité compte : un groupe hérité plus prioritaire l'emporte sur celui qui en hérite (signalé).
+
 ## Qui peut les modifier ?
 
 | Permission de l'API | Effet |
@@ -70,4 +96,4 @@ de les lire.
 - Sur Spigot/Paper, les droits sont actifs à l'entrée en jeu : un plugin qui les vérifie plus tôt (place réservée à la
   connexion) ne les voit pas encore.
 - Une permission « parente » déclarée par un plugin n'accorde pas ses enfants : accorder un joker ou chaque permission.
-- Pas de pont Vault ni d'import LuckPerms/CloudPerms pour l'instant.
+- Pas de pont Vault ni d'import CloudPerms pour l'instant.

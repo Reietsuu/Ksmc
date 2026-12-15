@@ -8,7 +8,7 @@ sont prévues ou ouvertes aux contributions ; la plupart s'appuient sur les poin
 
 | Piste | Idée | Point d'extension |
 |---|---|---|
-| Permissions, suite | Fabric et NeoForge, pont Vault, import LuckPerms/CloudPerms (base : [module `permissions`](PERMISSIONS.md)) | bridges, module |
+| Permissions, suite | Pont Vault, import CloudPerms (base : [module `permissions`](PERMISSIONS.md)) | bridges, module |
 | Panneaux, suite | PNJ, blocs colorés (base : [module `signs`](SIGNS.md)) | bridge Bukkit, module |
 | Smart / labymod / tablist | Modules d'intégration client et d'affichage réseau | modules |
 | Sanctions, suite | Signalements entre joueurs, avertissements, hiérarchie des modérateurs (base : [module `sanctions`](SANCTIONS.md)) | module, bridges |

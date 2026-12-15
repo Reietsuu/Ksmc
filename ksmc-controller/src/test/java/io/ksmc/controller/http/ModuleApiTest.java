@@ -97,6 +97,14 @@ class ModuleApiTest {
     }
 
     @Test
+    void largeBodiesReachTheModuleUpToALimit() throws Exception {
+        extensions.scope("big").register(ModuleExtensions.Route.class, new ModuleExtensions.Route("big", RestRoutes.Method.POST, "size",
+                "hello.read", r -> RestRoutes.Response.ok(Map.of("size", r.body().length())), getClass().getClassLoader()));
+        assertThat(call("POST", "/api/v1/modules/big/size", TOKEN, "é".repeat(3 << 20)).body()).contains(String.valueOf(3 << 20));
+        assertThat(call("POST", "/api/v1/modules/big/size", TOKEN, "a".repeat((16 << 20) + 1)).statusCode()).isEqualTo(413);
+    }
+
+    @Test
     void moduleErrorsBecome500AndUnknownRoutes404() throws Exception {
         hello();
         HttpResponse<String> boom = call("GET", "/api/v1/modules/hello/boom", TOKEN, null);

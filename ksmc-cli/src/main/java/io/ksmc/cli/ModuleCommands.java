@@ -97,15 +97,30 @@ final class ModuleCommands {
         }
     }
 
+    /** Contenu d'un fichier, décompressé s'il est en gzip. */
+    private static byte[] content(String file) {
+        try (var in = new java.io.PushbackInputStream(Files.newInputStream(Path.of(file)), 2)) {
+            byte[] magic = in.readNBytes(2);
+            in.unread(magic);
+            boolean gzip = magic.length == 2 && magic[0] == (byte) 0x1f && magic[1] == (byte) 0x8b;
+            return gzip ? new java.util.zip.GZIPInputStream(in).readAllBytes() : in.readAllBytes();
+        } catch (IOException | java.nio.file.InvalidPathException e) {
+            throw CliException.usage("fichier illisible : " + file);
+        }
+    }
+
     static CommandLine command(Main main, String module, JsonNode c) {
         List<JsonNode> args = new ArrayList<>();
         c.path("args").forEach(args::add);
         List<PositionalParamSpec> params = new ArrayList<>();
         Callable<Integer> action = () -> {
             Map<String, String> values = new LinkedHashMap<>();
+            byte[] body = null;
             for (int i = 0; i < args.size(); i++) {
                 Object v = params.get(i).getValue();
-                if (v != null) {
+                if (v != null && args.get(i).path("file").asBoolean()) {
+                    body = content(v.toString());
+                } else if (v != null) {
                     values.put(args.get(i).path("name").asText(), v.toString());
                 }
             }
@@ -123,7 +138,8 @@ final class ModuleCommands {
                 throw CliException.usage("argument manquant pour " + path);
             }
             String url = "/api/v1/modules/" + Api.encode(module) + "/" + path.replaceFirst("^/", "") + Api.query(query);
-            JsonNode r = main.api().call(c.path("httpMethod").asText("GET").toUpperCase(), url, null, Map.of());
+            JsonNode r = main.api().call(c.path("httpMethod").asText("GET").toUpperCase(), url, body,
+                    body == null ? Map.of() : Map.of("Content-Type", "text/plain; charset=utf-8"));
             var out = main.out();
             if (r.isTextual()) {
                 out.println(r.asText());

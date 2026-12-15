@@ -2,6 +2,10 @@
 
 Dernière mise à jour : 2026-12-15 (v0.6.1 : p21 + p22)
 
+- **p23** (branche `feat/p23-modded-permissions`) : permissions sur Fabric et NeoForge, import LuckPerms. Essayé sur de vrais serveurs
+  26.3 et 26.4 avec de faux joueurs ; l'import n'a pas encore été essayé avec un vrai `/lp export` (tâche 3.2).
+- **Piège** : Minecraft 26.4 a refondu les commandes (`Commands.getDispatcher()` supprimé) ; un bridge compilé contre 26.3 doit attraper
+  aussi `LinkageError`. NeoForge 26.4 (bêta) : `CommandEvent.getParseResults()` a changé de type, la v0.6.1 y casse toutes les commandes.
 - **v0.6.1** (2026-12-15) : première version complète avec les sanctions (p21, PR #37), la file d'attente (p22, PR #38) et la relance des
   constructions ratées (PR #39).
 - **v0.6.0 incomplète** : tag et images seulement. GitHub Packages a répondu 409 pendant l'envoi Maven et refuse de remplacer un fichier.

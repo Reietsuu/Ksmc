@@ -10,6 +10,7 @@
   "entrypoints": {
     "server": ["io.ksmc.bridge.fabric.KsmcFabricBridge"]
   },
+  "mixins": ["ksmc-bridge.mixins.json"],
   "depends": {
     "fabricloader": ">=0.16",
     "fabric-api": "*",

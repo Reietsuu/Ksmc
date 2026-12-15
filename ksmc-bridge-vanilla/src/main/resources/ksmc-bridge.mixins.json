@@ -1,0 +1,6 @@
+{
+  "required": false,
+  "package": "io.ksmc.bridge.vanilla.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": ["ServerPlayerMixin"]
+}

@@ -137,6 +137,8 @@ public final class PermissionsModule implements KsmcModule {
                     p -> removed(PermissionStore.unset(p.permissions, permission(r), task(r))));
         });
         route(rest, Method.GET, "players/{player}/check", READ, this::check);
+        route(rest, Method.POST, "import/luckperms", WRITE, r -> LuckPermsImport.run(store, r.body(), System.currentTimeMillis(),
+                r.queryParam("preview") != null && bool(r.queryParam("preview"))));
     }
 
     private interface Action {
@@ -257,6 +259,9 @@ public final class PermissionsModule implements KsmcModule {
         command("revoke", "Retire une permission d'un joueur", "DELETE", "players/{player}/permissions",
                 player, permission, task);
         command("check", "Explique la réponse pour une permission", "GET", "players/{player}/check", player, permission, task);
+        command("import-luckperms", "Importe un fichier « /lp export » (groupes et joueurs) ; fusionne avec l'existant", "POST",
+                "import/luckperms", Argument.file("file", "fichier .json.gz ou .json"),
+                new Argument("preview", "true : compte rendu seulement, sans rien écrire", false));
     }
 
     private void command(String name, String description, String method, String path, Argument... args) {
