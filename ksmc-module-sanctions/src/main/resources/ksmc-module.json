@@ -1,0 +1,8 @@
+{
+  "id": "sanctions",
+  "name": "Sanctions",
+  "version": "1.0.0",
+  "description": "Bannissements et mutes sur tout le réseau, avec historique.",
+  "main": "io.ksmc.module.sanctions.SanctionsModule",
+  "apiVersion": "^1.0"
+}

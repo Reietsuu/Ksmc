@@ -2,6 +2,8 @@ package io.ksmc.bridge.bungee;
 
 import io.ksmc.bridge.BridgeEnv;
 import io.ksmc.bridge.KsmcBridge;
+import io.ksmc.bridge.NetworkCommands;
+import io.ksmc.bridge.NetworkSanctions;
 import io.ksmc.bridge.Platform;
 import io.ksmc.bridge.Router;
 import java.net.InetSocketAddress;
@@ -14,7 +16,9 @@ import net.md_5.bungee.api.ProxyServer;
 import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.api.chat.TextComponent;
 import net.md_5.bungee.api.config.ServerInfo;
+import net.md_5.bungee.api.CommandSender;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
+import net.md_5.bungee.api.event.LoginEvent;
 import net.md_5.bungee.api.event.PermissionCheckEvent;
 import net.md_5.bungee.api.event.PlayerDisconnectEvent;
 import net.md_5.bungee.api.event.PostLoginEvent;
@@ -22,6 +26,7 @@ import net.md_5.bungee.api.event.ProxyPingEvent;
 import net.md_5.bungee.api.event.ServerConnectEvent;
 import net.md_5.bungee.api.event.ServerKickEvent;
 import net.md_5.bungee.api.event.ServerSwitchEvent;
+import net.md_5.bungee.api.plugin.Command;
 import net.md_5.bungee.api.plugin.Listener;
 import net.md_5.bungee.api.plugin.Plugin;
 import net.md_5.bungee.event.EventHandler;
@@ -61,6 +66,53 @@ public final class KsmcBungeeBridge extends Plugin implements Listener, Platform
                     event.getPermission());
             if (b != null) {
                 event.setHasPermission(b);
+            }
+        }
+    }
+
+    @EventHandler
+    @SuppressWarnings("deprecation")
+    public void onLogin(LoginEvent event) {
+        UUID uuid = event.getConnection().getUniqueId();
+        String banned = uuid == null ? null : bridge.sanctions().banMessage(uuid.toString());
+        if (banned != null) {
+            event.setCancelled(true);
+            event.setCancelReason(text(banned));
+        }
+    }
+
+    private final List<Command> sanctionCommands = new ArrayList<Command>();
+
+    @Override
+    public synchronized void sanctionCommands(boolean enabled) {
+        if (!enabled) {
+            for (Command c : sanctionCommands) {
+                getProxy().getPluginManager().unregisterCommand(c);
+            }
+            sanctionCommands.clear();
+        } else if (sanctionCommands.isEmpty()) {
+            for (final String name : NetworkSanctions.COMMANDS) {
+                Command c = new Command(name, NetworkCommands.PERMISSION_PREFIX + name) {
+                    @Override
+                    public void execute(final CommandSender sender, final String[] args) {
+                        // hors du thread réseau : la demande attend la réponse du controller
+                        getProxy().getScheduler().runAsync(KsmcBungeeBridge.this, new Runnable() {
+                            public void run() {
+                                Router.Permissions perms = new Router.Permissions() {
+                                    public boolean has(String permission) {
+                                        return sender.hasPermission(permission);
+                                    }
+                                };
+                                String issuer = sender instanceof ProxiedPlayer ? sender.getName() : "console";
+                                for (String line : bridge.sanctions().execute(perms, issuer, name, args)) {
+                                    sender.sendMessage(text(line));
+                                }
+                            }
+                        });
+                    }
+                };
+                getProxy().getPluginManager().registerCommand(this, c);
+                sanctionCommands.add(c);
             }
         }
     }

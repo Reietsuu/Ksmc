@@ -5,7 +5,10 @@ import io.ksmc.bridge.KsmcBridge;
 import io.ksmc.bridge.vanilla.MinecraftPlatform;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.bus.api.ICancellableEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.CommandEvent;
+import net.neoforged.neoforge.event.ServerChatEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 
@@ -21,5 +24,23 @@ public final class KsmcNeoForgeBridge {
             bridge.start();
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> bridge.close());
+        NeoForge.EVENT_BUS.addListener((ServerChatEvent e) -> {
+            String uuid = e.getPlayer().getUUID().toString();
+            refuse(e, uuid, bridge.sanctions().muteMessage(uuid));
+        });
+        NeoForge.EVENT_BUS.addListener((CommandEvent e) -> {
+            var player = e.getParseResults().getContext().getSource().getPlayer();
+            if (player != null) {
+                String uuid = player.getUUID().toString();
+                refuse(e, uuid, bridge.sanctions().mutedCommand(uuid, e.getParseResults().getReader().getString()));
+            }
+        });
+    }
+
+    private void refuse(ICancellableEvent event, String uuid, String refusal) {
+        if (refusal != null) {
+            event.setCanceled(true);
+            platform.messagePlayer(uuid, refusal);
+        }
     }
 }

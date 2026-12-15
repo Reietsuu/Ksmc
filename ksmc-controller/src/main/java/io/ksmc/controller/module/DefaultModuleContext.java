@@ -2,12 +2,19 @@ package io.ksmc.controller.module;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import io.fabric8.kubernetes.client.KubernetesClient;
+import io.ksmc.api.model.CloudService;
+import io.ksmc.api.model.Environment;
 import io.ksmc.api.module.CliCommand;
 import io.ksmc.api.module.DashboardPage;
 import io.ksmc.api.module.ModuleContext;
 import io.ksmc.api.module.ModuleDescriptor;
 import io.ksmc.api.module.Registry;
 import io.ksmc.api.module.RestRoutes;
+import io.ksmc.api.module.ServiceRequest;
+import io.ksmc.messaging.nats.NatsMessaging;
+import io.ksmc.messaging.nats.Origin;
+import io.ksmc.messaging.nats.ServicePermissions;
+import io.ksmc.wire.bridge.BridgeSubjects;
 import io.ksmc.wire.messaging.ChannelApi;
 import io.ksmc.wire.messaging.ChannelMessage;
 import io.ksmc.wire.messaging.CloudEvent;
@@ -20,6 +27,7 @@ import io.ksmc.wire.messaging.MessagingTransport;
 import io.ksmc.wire.messaging.Subscription;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
@@ -86,6 +94,36 @@ public final class DefaultModuleContext implements ModuleContext {
         }
         return new io.ksmc.controller.messaging.SignedKeyValue(new Tracked(m).keyValue(bucket), bucket, signingKey,
                 java.time.Clock.systemUTC());
+    }
+
+    @Override
+    public void serviceRequests(java.util.function.Function<ServiceRequest, String> handler) {
+        if (!(nats.get() instanceof NatsMessaging m)) {
+            throw new MessagingException("Unavailable", "messagerie indisponible");
+        }
+        var connection = m.connection();
+        var dispatcher = connection.createDispatcher(msg -> {
+            String service = msg.getSubject().substring(msg.getSubject().lastIndexOf('.') + 1);
+            // Réponse seulement vers la boîte du demandeur : ailleurs, le controller publierait à sa place.
+            if (!Origin.isRequest(msg) || msg.getReplyTo() == null
+                    || !msg.getReplyTo().startsWith(ServicePermissions.inboxPrefix(service))) {
+                return;
+            }
+            try {
+                CloudService svc = kubernetes.resources(CloudService.class).inNamespace(namespace).withName(service).get();
+                if (svc == null) {
+                    return;
+                }
+                String reply = handler.apply(new ServiceRequest(service, svc.getSpec().task,
+                        svc.getSpec().environment == Environment.PROXY ? "proxy" : "server",
+                        new String(msg.getData(), StandardCharsets.UTF_8)));
+                connection.publish(msg.getReplyTo(), reply.getBytes(StandardCharsets.UTF_8));
+            } catch (RuntimeException e) {
+                logger.warn("demande de {} non traitée", service, e);
+            }
+        });
+        dispatcher.subscribe(BridgeSubjects.moduleRequest(namespace, descriptor.id, "*"));
+        registry.onDisable(() -> connection.closeDispatcher(dispatcher));
     }
 
     @Override

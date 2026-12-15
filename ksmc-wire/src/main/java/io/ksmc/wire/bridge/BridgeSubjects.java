@@ -35,6 +35,11 @@ public final class BridgeSubjects {
         return "ksmc." + ns + ".proxy.broadcast";
     }
 
+    /** Demande de {@code service} à un module : NATS n'autorise que ce service à y publier. */
+    public static String moduleRequest(String ns, String module, String service) {
+        return "ksmc." + ns + ".mreq." + module + "." + service;
+    }
+
     /** Actions joueurs à destination d'un proxy ou d'un serveur. */
     public static String playerRpc(String ns, String component) {
         return "ksmc." + ns + ".rpc.player." + component;

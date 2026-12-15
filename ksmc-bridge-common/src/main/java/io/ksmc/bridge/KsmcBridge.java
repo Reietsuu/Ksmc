@@ -11,6 +11,7 @@ import io.ksmc.wire.bridge.ServiceReport;
 import io.ksmc.wire.messaging.Identity;
 import io.ksmc.wire.messaging.KeyValueApi;
 import io.ksmc.wire.permissions.PermissionResolver;
+import io.ksmc.wire.sanctions.SanctionList;
 import io.ksmc.wire.messaging.Subscription;
 import io.nats.client.Connection;
 import io.nats.client.Dispatcher;
@@ -25,6 +26,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 /**
  * Cœur du bridge, commun à toutes les plateformes : connexion au cloud, registre des services,
@@ -61,6 +63,7 @@ public final class KsmcBridge implements AutoCloseable {
     private final io.ksmc.plugin.MetricsRegistry metrics;
     private final NetworkPermissions permissions;
     private final NetworkSigns signs;
+    private final NetworkSanctions sanctions;
     private final AtomicBoolean permissionsNotice = new AtomicBoolean();
 
     public KsmcBridge(BridgeEnv env, Platform platform) {
@@ -72,7 +75,8 @@ public final class KsmcBridge implements AutoCloseable {
             }
         });
         this.signs = new NetworkSigns(this, env);
-        this.metrics = new io.ksmc.plugin.MetricsRegistry(new java.util.function.Consumer<String>() {
+        this.sanctions = new NetworkSanctions(this, env);
+        this.metrics = new io.ksmc.plugin.MetricsRegistry(new Consumer<String>() {
             public void accept(String message) {
                 platform.log(message);
             }
@@ -140,14 +144,19 @@ public final class KsmcBridge implements AutoCloseable {
                         registry.apply(entry);
                     }
                 }));
-        follow(permissions.entries, new Runnable() {
-            public void run() {
+        follow(permissions.entries, new Consumer<String>() {
+            public void accept(String key) {
                 permissionsChanged();
             }
         });
-        follow(signs.entries, new Runnable() {
-            public void run() {
+        follow(signs.entries, new Consumer<String>() {
+            public void accept(String key) {
                 // lus à chaque passage de l'affichage
+            }
+        });
+        follow(sanctions.entries, new Consumer<String>() {
+            public void accept(String key) {
+                sanctionChanged(key);
             }
         });
         subscribePlayerActions();
@@ -174,12 +183,12 @@ public final class KsmcBridge implements AutoCloseable {
     }
 
     /** Suit un bucket signé. Ces fonctions annexes n'empêchent jamais le bridge de démarrer : un échec est journalisé. */
-    private void follow(final SignedEntries entries, final Runnable changed) {
+    private void follow(final SignedEntries entries, final Consumer<String> changed) {
         try {
             subscriptions.add(messaging.keyValue(entries.bucket()).watchWithCurrent(">", new KeyValueApi.Watcher() {
                 public void changed(KeyValueApi.Entry entry) {
                     if (entries.apply(entry.key, entry.valueAsString())) {
-                        changed.run();
+                        changed.accept(entry.key);
                     }
                 }
             }));
@@ -213,6 +222,32 @@ public final class KsmcBridge implements AutoCloseable {
     /** Panneaux de connexion de cette task ; vides sans le module {@code signs}. */
     public NetworkSigns signs() {
         return signs;
+    }
+
+    /** Bannissements et mutes du réseau ; vides sans le module {@code sanctions}. */
+    public NetworkSanctions sanctions() {
+        return sanctions;
+    }
+
+    private void sanctionChanged(String key) {
+        if (!env.isProxy()) {
+            return;
+        }
+        if (SanctionList.SETTINGS_KEY.equals(key)) {
+            platform.sanctionCommands(sanctions.commandsEnabled());
+            for (String uuid : players.keySet()) { // bannissements reçus avant les réglages
+                kickIfBanned(uuid);
+            }
+        } else {
+            kickIfBanned(key.substring(key.indexOf('.') + 1));
+        }
+    }
+
+    private void kickIfBanned(String uuid) {
+        String banned = players.containsKey(uuid) ? sanctions.banMessage(uuid) : null;
+        if (banned != null) {
+            platform.kickPlayer(uuid, banned);
+        }
     }
 
     private static void sleep(long ms) {
@@ -371,6 +406,7 @@ public final class KsmcBridge implements AutoCloseable {
         p.protocolVersion = protocolVersion;
         players.put(uuid, p);
         publishPlayer("login", p);
+        kickIfBanned(uuid); // banni entre son admission et maintenant
     }
 
     public void playerSwitch(String uuid, String name, String server) {
@@ -691,7 +727,7 @@ public final class KsmcBridge implements AutoCloseable {
         }
     }
 
-    private NatsMessaging connected() {
+    NatsMessaging connected() {
         NatsMessaging m = messaging;
         if (m == null) {
             throw new IllegalStateException("cloud injoignable");

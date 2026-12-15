@@ -195,6 +195,71 @@ class NatsAuthCalloutTest {
         assertThat(seen).isEmpty();
     }
 
+    /** Le module connaît l'émetteur avec certitude : ni usurpation, ni réponse détournée, ni relais. */
+    @Test
+    void moduleRequestsProveTheirSender() throws Exception {
+        for (String[] s : new String[][] {{"lobby-1", "lobby", "SERVER"}, {"proxy-1", "proxy", "PROXY"}}) {
+            var svc = new io.ksmc.api.model.CloudService();
+            svc.getMetadata().setName(s[0]);
+            svc.getMetadata().setNamespace("prod");
+            svc.setSpec(new io.ksmc.api.model.CloudServiceSpec());
+            svc.getSpec().task = s[1];
+            svc.getSpec().environment = io.ksmc.api.model.Environment.valueOf(s[2]);
+            client.resource(svc).create();
+        }
+        var descriptor = new io.ksmc.api.module.ModuleDescriptor();
+        descriptor.id = "sanctions";
+        List<AutoCloseable> onDisable = new CopyOnWriteArrayList<>();
+        var registry = (io.ksmc.api.module.Registry) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[] {io.ksmc.api.module.Registry.class}, (p, m, args) -> {
+                    if (m.getName().equals("onDisable")) {
+                        onDisable.add((AutoCloseable) args[0]);
+                    }
+                    return null;
+                });
+        var ctx = new io.ksmc.controller.module.DefaultModuleContext(descriptor, registry, () -> null, null, client, "prod",
+                () -> controller, java.nio.file.Path.of("unused")).withSigning(() -> controller, null);
+        List<io.ksmc.api.module.ServiceRequest> handled = new CopyOnWriteArrayList<>();
+        ctx.serviceRequests(r -> {
+            handled.add(r);
+            return "vu " + r.service();
+        });
+        controller.connection().flush(Duration.ofSeconds(3));
+
+        NatsMessaging proxy = service("t-proxy");
+        NatsMessaging lobby = service("t-lobby");
+        String own = BridgeSubjects.moduleRequest("prod", "sanctions", "proxy-1");
+        Message reply = proxy.connection().request(Origin.request(own, "ban"), Duration.ofSeconds(5));
+        assertThat(new String(reply.getData(), StandardCharsets.UTF_8)).isEqualTo("vu proxy-1");
+        assertThat(handled).singleElement().satisfies(r -> {
+            assertThat(r.fromProxy()).isTrue();
+            assertThat(r.task()).isEqualTo("proxy");
+        });
+        lobby.connection().request(Origin.request(BridgeSubjects.moduleRequest("prod", "sanctions", "lobby-1"), "ban"),
+                Duration.ofSeconds(5));
+        assertThat(handled).hasSize(2).last().satisfies(r -> assertThat(r.fromProxy()).isFalse());
+
+        // au nom du proxy : refusé par NATS ; par la réponse du proxy ou par un relais du serveur : écarté
+        lobby.connection().request(Origin.request(own, "ban"), Duration.ofMillis(500));
+        proxy.channels().subscribe("echo", m -> m.reply(m.message));
+        proxy.connection().flush(Duration.ofSeconds(3));
+        lobby.connection().publish(Subjects.channel("prod", "echo", Target.service("proxy-1")), own,
+                bytes(Wire.toJson(ChannelMessage.of("echo", "ban"))));
+        String kv = Subjects.bucket("prod", "shared");
+        lobby.connection().jetStream().publish(Origin.request("$KV." + kv + ".req", "ban"));
+        lobby.connection().publish("$JS.API.DIRECT.GET.KV_" + kv + ".$KV." + kv + ".req", own, new byte[0]);
+        // réponse demandée ailleurs que dans sa boîte : ignorée, sinon le controller écrirait à la place du service
+        proxy.connection().publish(own, BridgeSubjects.report("prod", "lobby-1"), Origin.request(own, "ban").getHeaders(), bytes("ban"));
+        Thread.sleep(500);
+        assertThat(handled).hasSize(2);
+
+        for (AutoCloseable c : onDisable) {
+            c.close();
+        }
+        assertThat(proxy.connection().request(Origin.request(own, "ban"), Duration.ofMillis(500)))
+                .satisfiesAnyOf(m -> assertThat(m).isNull(), m -> assertThat(m.isStatusMessage()).isTrue());
+    }
+
     /**
      * Les droits ne suffisent pas : un service peut faire publier le serveur ou un autre composant à sa place. Les
      * destinataires reconnaissent ces messages et ne les prennent pas pour des commandes.

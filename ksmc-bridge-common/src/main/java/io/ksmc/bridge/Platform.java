@@ -60,6 +60,10 @@ public interface Platform {
     default void permissionsChanged() {
     }
 
+    /** Proxies : propose ou retire {@link NetworkSanctions#COMMANDS} (peut être rappelée avec la même valeur). */
+    default void sanctionCommands(boolean enabled) {
+    }
+
     // --- API plugins ------------------------------------------------------------------------------
 
     /** Exécute sur le thread principal du serveur (défaut : sur place, pour les plateformes sans thread principal). */

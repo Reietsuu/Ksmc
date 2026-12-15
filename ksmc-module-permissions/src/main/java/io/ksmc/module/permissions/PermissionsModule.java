@@ -3,6 +3,7 @@ package io.ksmc.module.permissions;
 import io.ksmc.api.module.CliCommand;
 import io.ksmc.api.module.CliCommand.Argument;
 import io.ksmc.api.module.DashboardPage;
+import io.ksmc.api.module.KnownPlayers;
 import io.ksmc.api.module.KsmcModule;
 import io.ksmc.api.module.ModuleContext;
 import io.ksmc.api.module.RestRoutes;
@@ -10,15 +11,12 @@ import io.ksmc.api.module.RestRoutes.Method;
 import io.ksmc.api.module.RestRoutes.Request;
 import io.ksmc.api.module.RestRoutes.Response;
 import io.ksmc.api.module.SignedMirror;
-import io.ksmc.wire.Wire;
-import io.ksmc.wire.bridge.BridgeSubjects;
 import io.ksmc.wire.bridge.PlayerInfo;
 import io.ksmc.wire.permissions.PermissionEntry;
 import io.ksmc.wire.permissions.PermissionPlayer;
 import io.ksmc.wire.permissions.PermissionResolver;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -33,24 +31,16 @@ import java.util.UUID;
 public final class PermissionsModule implements KsmcModule {
     static final String READ = "permissions.read";
     static final String WRITE = "permissions.write";
-    private static final int KNOWN_PLAYERS = 50_000;
 
     private ModuleContext ctx;
     private PermissionStore store;
     private SignedMirror mirror;
-    /** Nom (minuscules) → joueur vu sur le réseau, pour désigner un joueur par son nom. */
-    private final Map<String, PlayerInfo> known = Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<String, PlayerInfo> eldest) {
-            return size() > KNOWN_PLAYERS;
-        }
-    });
+    private final KnownPlayers known = new KnownPlayers();
 
     @Override
     public void onEnable(ModuleContext context) {
         ctx = context;
-        mirror = new SignedMirror(ctx, PermissionResolver.BUCKET, () -> store.entries(), () ->
-                ctx.kv(BridgeSubjects.PLAYERS_BUCKET).watchWithCurrent(">", e -> seen(e.valueAsString())));
+        mirror = new SignedMirror(ctx, PermissionResolver.BUCKET, () -> store.entries(), () -> known.watch(ctx));
         try {
             store = new PermissionStore(ctx.dataDirectory(), System::currentTimeMillis, (key, json) -> mirror.changed(key));
         } catch (IOException e) {
@@ -65,13 +55,6 @@ public final class PermissionsModule implements KsmcModule {
     @Override
     public void onDisable() {
         mirror.stop();
-    }
-
-    private void seen(String json) {
-        PlayerInfo p = json == null ? null : Wire.fromJson(json, PlayerInfo.class);
-        if (p != null && p.uuid != null && p.name != null) {
-            known.put(p.name.toLowerCase(Locale.ROOT), p);
-        }
     }
 
     // ---- API -------------------------------------------------------------------------------------
@@ -195,12 +178,9 @@ public final class PermissionsModule implements KsmcModule {
         String player = r.pathParam("player");
         try {
             UUID uuid = UUID.fromString(player);
-            synchronized (known) {
-                return new Target(uuid, known.values().stream().filter(p -> uuid.toString().equals(p.uuid))
-                        .map(p -> p.name).findFirst().orElse(null));
-            }
+            return new Target(uuid, known.nameOf(uuid.toString()));
         } catch (IllegalArgumentException notUuid) {
-            PlayerInfo online = known.get(player.toLowerCase(Locale.ROOT));
+            PlayerInfo online = known.byName(player);
             UUID uuid = online != null ? UUID.fromString(online.uuid) : store.uuidOf(player);
             if (uuid == null) {
                 throw new NoSuchElementException("joueur jamais vu sur le réseau : " + player + " (utiliser son UUID)");

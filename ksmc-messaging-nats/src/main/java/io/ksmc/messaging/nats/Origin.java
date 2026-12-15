@@ -14,6 +14,9 @@ public final class Origin {
     /** En-tête posé par le controller sur ses commandes ; une réponse à une requête ne le porte jamais. */
     private static final String COMMAND_HEADER = "Ksmc-Command";
 
+    /** En-tête d'une demande à un module : absent d'une réponse qu'un service aurait détournée vers ce sujet. */
+    private static final String REQUEST_HEADER = "Ksmc-Request";
+
     private Origin() {
     }
 
@@ -28,6 +31,16 @@ public final class Origin {
     public static Message command(String subject, String command) {
         return NatsMessage.builder().subject(subject).headers(new Headers().add(COMMAND_HEADER, "1"))
                 .data(command.getBytes(Charset.forName("UTF-8"))).build();
+    }
+
+    /** Demande d'un service à un module. */
+    public static Message request(String subject, String body) {
+        return NatsMessage.builder().subject(subject).headers(new Headers().add(REQUEST_HEADER, "1"))
+                .data(body.getBytes(Charset.forName("UTF-8"))).build();
+    }
+
+    public static boolean isRequest(Message msg) {
+        return isDirect(msg) && msg.getHeaders() != null && msg.getHeaders().getLast(REQUEST_HEADER) != null;
     }
 
     public static boolean isCommand(Message msg) {

@@ -35,6 +35,16 @@ public interface ModuleContext {
         throw new UnsupportedOperationException("signed buckets are not supported by this controller");
     }
 
+    /**
+     * Reçoit les demandes que les services adressent à ce module ; le gestionnaire renvoie la réponse. À préférer à un channel
+     * quand l'émetteur compte : un service ne peut pas se faire passer pour un autre. L'abonnement cesse à la désactivation.
+     *
+     * @throws UnsupportedOperationException si le controller est antérieur à cette méthode
+     */
+    default void serviceRequests(java.util.function.Function<ServiceRequest, String> handler) {
+        throw new UnsupportedOperationException("service requests are not supported by this controller");
+    }
+
     /** Client Kubernetes du controller (mêmes droits que lui, voir la documentation des modules). */
     KubernetesClient kubernetes();
 

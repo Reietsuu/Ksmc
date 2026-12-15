@@ -104,7 +104,7 @@ public final class MinecraftPlatform implements Platform {
             if (p == null) {
                 return false;
             }
-            p.connection.disconnect(Component.literal(reason));
+            p.connection.disconnect(text(reason));
             return true;
         }, false);
     }
@@ -116,7 +116,7 @@ public final class MinecraftPlatform implements Platform {
             if (p == null) {
                 return false;
             }
-            p.sendSystemMessage(Component.literal(message));
+            p.sendSystemMessage(text(message));
             return true;
         }, false);
     }
@@ -128,8 +128,8 @@ public final class MinecraftPlatform implements Platform {
             if (p == null) {
                 return false;
             }
-            p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(subtitle)));
-            p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(title)));
+            p.connection.send(new ClientboundSetSubtitleTextPacket(text(subtitle)));
+            p.connection.send(new ClientboundSetTitleTextPacket(text(title)));
             return true;
         }, false);
     }
@@ -167,5 +167,10 @@ public final class MinecraftPlatform implements Platform {
                 s.execute(task);
             }
         };
+    }
+
+    /** Texte dont les codes {@code &} deviennent des couleurs. */
+    private static Component text(String s) {
+        return Component.literal(s.replaceAll("&([0-9a-fk-orA-FK-OR])", "\u00a7$1"));
     }
 }

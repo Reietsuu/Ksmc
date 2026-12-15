@@ -47,6 +47,7 @@ val builtinModules by configurations.creating {
 dependencies {
     builtinModules(project(":ksmc-module-permissions"))
     builtinModules(project(":ksmc-module-signs"))
+    builtinModules(project(":ksmc-module-sanctions"))
 }
 distributions {
     main {
