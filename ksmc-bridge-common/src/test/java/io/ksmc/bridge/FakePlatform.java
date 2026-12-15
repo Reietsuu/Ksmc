@@ -68,6 +68,11 @@ final class FakePlatform implements Platform {
     }
 
     @Override
+    public void sanctionCommands(boolean enabled) {
+        calls.add("sanctionCommands " + enabled);
+    }
+
+    @Override
     public java.util.concurrent.Executor mainThread() {
         return main;
     }

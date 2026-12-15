@@ -3,6 +3,7 @@ package io.ksmc.messaging.nats;
 import io.ksmc.wire.bridge.BridgeSubjects;
 import io.ksmc.wire.messaging.Identity;
 import io.ksmc.wire.permissions.PermissionResolver;
+import io.ksmc.wire.sanctions.SanctionList;
 import io.ksmc.wire.signs.SignBoard;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -38,6 +39,7 @@ public final class ServicePermissions {
         List<String> pub = new ArrayList<String>();
         pub.add(BridgeSubjects.report(ns, service));
         pub.add("ksmc." + ns + ".ch.>");
+        pub.add(BridgeSubjects.moduleRequest(ns, "*", service));
         pub.add(BridgeSubjects.playerRpc(ns, "*"));
         pub.add("$KV." + Subjects.bucket(ns, SHARED_BUCKET) + ".>");
         if (proxy) {
@@ -48,7 +50,7 @@ public final class ServicePermissions {
         pub.add("$JS.API.INFO");
         readStream(pub, Subjects.eventStream(ns));
         for (String bucket : new String[] {SHARED_BUCKET, BridgeSubjects.SERVICES_BUCKET, BridgeSubjects.PLAYERS_BUCKET,
-                PermissionResolver.BUCKET, SignBoard.BUCKET}) {
+                PermissionResolver.BUCKET, SignBoard.BUCKET, SanctionList.BUCKET}) {
             readStream(pub, "KV_" + Subjects.bucket(ns, bucket));
         }
 

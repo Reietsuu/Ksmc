@@ -31,6 +31,7 @@ import io.ksmc.bridge.BridgeEnv;
 import io.ksmc.bridge.FreezeResponse;
 import io.ksmc.bridge.KsmcBridge;
 import io.ksmc.bridge.NetworkCommands;
+import io.ksmc.bridge.NetworkSanctions;
 import io.ksmc.bridge.Platform;
 import io.ksmc.bridge.Router;
 import io.ksmc.bridge.TransferPlan;
@@ -131,6 +132,8 @@ public final class KsmcVelocityBridge implements Platform {
     }
 
     /** Commandes réseau : {@code /ksmc <commande>} et, sauf {@code ksmc.commands.replace-builtin: false}, en direct. */
+    private boolean sanctionCommands;
+
     private void registerCommands() {
         CommandManager commands = proxy.getCommandManager();
         commands.register(commands.metaBuilder("ksmc").build(), (SimpleCommand) inv -> {
@@ -153,9 +156,38 @@ public final class KsmcVelocityBridge implements Platform {
         }
     }
 
+    @Override
+    public synchronized void sanctionCommands(boolean enabled) {
+        CommandManager commands = proxy.getCommandManager();
+        for (String name : NetworkSanctions.COMMANDS) {
+            if (!enabled) {
+                if (sanctionCommands) {
+                    commands.unregister(name);
+                }
+            } else if (!sanctionCommands) {
+                commands.register(commands.metaBuilder(name).plugin(this).build(), new SimpleCommand() {
+                    @Override
+                    public void execute(Invocation inv) {
+                        run(inv.source(), name, inv.arguments());
+                    }
+
+                    /** Sans la permission, Velocity laisse la commande au serveur (ex. /ban de Minecraft pour un opérateur). */
+                    @Override
+                    public boolean hasPermission(Invocation inv) {
+                        return inv.source() instanceof ConsoleCommandSource
+                                || inv.source().hasPermission(NetworkCommands.PERMISSION_PREFIX + name);
+                    }
+                });
+            }
+        }
+        sanctionCommands = enabled;
+    }
+
     private void run(CommandSource source, String name, String[] args) {
         Router.Permissions perms = p -> source instanceof ConsoleCommandSource || source.hasPermission(p);
-        for (String line : bridge.commands().execute(perms, name, args)) {
+        String issuer = source instanceof Player p ? p.getUsername() : "console";
+        for (String line : NetworkSanctions.COMMANDS.contains(name) ? bridge.sanctions().execute(perms, issuer, name, args)
+                : bridge.commands().execute(perms, name, args)) {
             source.sendMessage(text(line));
         }
     }
@@ -228,6 +260,11 @@ public final class KsmcVelocityBridge implements Platform {
     @Subscribe
     public void onLogin(LoginEvent event) {
         Player p = event.getPlayer();
+        String banned = bridge.sanctions().banMessage(p.getUniqueId().toString());
+        if (banned != null) {
+            event.setResult(ResultedEvent.ComponentResult.denied(text(banned)));
+            return;
+        }
         if (!bridge.allowedToJoin(p.getUsername(), p::hasPermission)) {
             event.setResult(ResultedEvent.ComponentResult.denied(text(bridge.maintenanceMessage())));
             return;

@@ -45,6 +45,7 @@ public final class KsmcBukkitBridge extends JavaPlugin implements Platform {
                 permissions.install(p);
             }
             startSigns();
+            getServer().getPluginManager().registerEvents(new BukkitMutes(bridge.sanctions()), this);
         }
     }
 

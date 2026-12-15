@@ -1,12 +1,13 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-15 (v0.5.0 : p19 + p20)
+Dernière mise à jour : 2026-12-15 (p21 sanctions en cours)
 
-- **v0.5.0** (2026-12-15) : permissions des joueurs (p19, PR #34), panneaux de connexion et bridge sur Folia (p20, PR #35),
-  archivés. PR `chore/release-v0.5.0` (versions chart/docs/exemples) puis tag `v0.5.0` sur `main`.
-- **v0.4.0 publiée** (2026-12-14) : sauvegardes (p17) et haute disponibilité (p18).
-- **À tester par le propriétaire avec un client récent** : clic sur un panneau et permissions sur Paper.
-- **Piège** : interdire l'écriture d'un bucket NATS ne suffit pas (relais JetStream), d'où `SignedValue` et `SignedMirror`.
+- **p21-sanctions** (`feat/p21-sanctions`) : module `sanctions` (bannissements, mutes), bridges, docs, tests et recette e2e faits ;
+  reste la CI (4.2), puis merge après accord du propriétaire.
+- **v0.5.0 publiée** (2026-12-15) : permissions (p19), panneaux et bridge sur Folia (p20).
+- **À tester par le propriétaire avec un client récent** : clic sur un panneau, permissions et mute sur Paper.
+- **Pièges** : interdire l'écriture d'un bucket NATS ne suffit pas (relais JetStream), d'où `SignedValue` ; un channel ne prouve pas son
+  émetteur, d'où `ModuleContext.serviceRequests`.
 
 - **Mergés dans `main` depuis la v0.2.0** : #27 (BungeeCord depuis GitHub Releases), #26 (`service.deleted`, 404),
   #28 (p16 permissions NATS, archivé).

@@ -5,6 +5,7 @@ import io.ksmc.bridge.KsmcBridge;
 import io.ksmc.bridge.vanilla.MinecraftPlatform;
 import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 
 /** Bridge Ksmc pour les serveurs Fabric. */
 public final class KsmcFabricBridge implements DedicatedServerModInitializer {
@@ -16,6 +17,22 @@ public final class KsmcFabricBridge implements DedicatedServerModInitializer {
             platform.setServer(server);
             bridge.start();
         });
+        ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, type) -> {
+            String uuid = sender.getUUID().toString();
+            return allowed(platform, uuid, bridge.sanctions().muteMessage(uuid));
+        });
+        // /me et /say ; Fabric n'a pas d'événement pour /msg
+        ServerMessageEvents.ALLOW_COMMAND_MESSAGE.register((message, source, type) -> {
+            String uuid = source.getPlayer() == null ? null : source.getPlayer().getUUID().toString();
+            return uuid == null || allowed(platform, uuid, bridge.sanctions().muteMessage(uuid));
+        });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> bridge.close());
+    }
+
+    private static boolean allowed(MinecraftPlatform platform, String uuid, String refusal) {
+        if (refusal != null) {
+            platform.messagePlayer(uuid, refusal);
+        }
+        return refusal == null;
     }
 }

@@ -120,6 +120,7 @@ configuration reste active et la mise à jour est retentée).
 | `cliCommand(...)` | commande `ksmc <id> <nom>` découverte par la CLI |
 | `dashboardPage(...)` | entrée de menu du dashboard |
 | `signedKv(bucket)` | bucket signé par le controller, que les services peuvent croire ; `SignedMirror` y tient à jour une copie des entrées du module |
+| `serviceRequests(handler)` | demandes des services à ce module, avec un émetteur garanti (un channel ne le prouve pas) ; le service les envoie sur `ksmc.<ns>.mreq.<module>.<service>` |
 | `messaging()`, `events()`, `kv(bucket)` | channels, événements cloud, stockage clé-valeur (voir [MESSAGING.md](MESSAGING.md)) |
 | `kubernetes()`, `namespace()` | client fabric8 du controller |
 | `config()`, `dataDirectory()`, `logger()` | configuration, dossier persistant propre au module, journal |
@@ -192,7 +193,7 @@ POD=$(kubectl -n ksmc get pod -l ksmc.io/leader=true -o name | head -1)
 kubectl -n ksmc cp build/libs/ksmc-module-hello.jar ${POD#pod/}:/data/modules/hello.jar -c controller
 ```
 
-Modules intégrés ([`permissions`](PERMISSIONS.md), [`signs`](SIGNS.md)) : `builtinModules` dans les values du chart crée une ressource par entrée
+Modules intégrés ([`permissions`](PERMISSIONS.md), [`signs`](SIGNS.md), [`sanctions`](SANCTIONS.md)) : `builtinModules` dans les values du chart crée une ressource par entrée
 (`hello: {enabled: true, config: {...}}`).
 
 ### 7. Cycle de vie

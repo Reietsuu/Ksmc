@@ -54,6 +54,7 @@ include(
     "ksmc-controller",
     "ksmc-module-permissions",
     "ksmc-module-signs",
+    "ksmc-module-sanctions",
     "ksmc-cli",
     "ksmc-e2e",
     "dashboard",

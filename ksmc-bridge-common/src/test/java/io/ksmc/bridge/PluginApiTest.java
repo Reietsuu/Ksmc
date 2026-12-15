@@ -55,7 +55,7 @@ class PluginApiTest {
     @BeforeEach
     void setUp() throws Exception {
         controller = NatsMessaging.connect(Identity.controller("prod"), url, null, null);
-        controller.ensureInfrastructure("shared", "permissions", "signs");
+        controller.ensureInfrastructure("shared", "permissions", "signs", "sanctions");
         controller.ensureBucket(BridgeSubjects.SERVICES_BUCKET, Duration.ofMinutes(1));
         controller.ensureBucket(BridgeSubjects.PLAYERS_BUCKET, Duration.ofSeconds(30));
     }
@@ -69,12 +69,15 @@ class PluginApiTest {
     }
 
     KsmcPluginApi startBridge() {
-        FakePlatform platform = new FakePlatform();
+        return startBridge("bedwars-1", "server", new FakePlatform());
+    }
+
+    KsmcPluginApi startBridge(String service, String environment, FakePlatform platform) {
         platform.main = r -> {
             mainThreadRuns.add(Thread.currentThread().getName());
             r.run();
         };
-        BridgeEnv env = new BridgeEnv("prod", "bedwars-1", "bedwars", "server", url, null, null, new ServiceManifest());
+        BridgeEnv env = new BridgeEnv("prod", service, service.replaceAll("-\\d+$", ""), environment, url, null, null, new ServiceManifest());
         env.signingKey = java.util.Base64.getEncoder().encodeToString(SIGNING.getPublic().getEncoded());
         bridge = new KsmcBridge(env, platform);
         bridge.start();
@@ -165,6 +168,56 @@ class PluginApiTest {
         controller.connection().flush(Duration.ofSeconds(3));
         assertThat(signs.create("world", 1, 2, 3, "x")).isEqualTo("task inconnue : x");
         assertThat(signs.remove("world", 1, 2, 3)).isNull();
+    }
+
+    private static String ban(String uuid, long expiresAt) {
+        io.ksmc.wire.sanctions.Sanction s = new io.ksmc.wire.sanctions.Sanction();
+        s.id = "abc";
+        s.type = io.ksmc.wire.sanctions.Sanction.Type.BAN;
+        s.uuid = uuid;
+        s.reason = "triche";
+        s.expiresAt = expiresAt;
+        return Wire.toJson(s);
+    }
+
+    @Test
+    void proxiesRefuseAndKickBannedPlayersAndAskTheModule() throws Exception {
+        FakePlatform platform = new FakePlatform();
+        startBridge("gate-1", "proxy", platform);
+        NetworkSanctions sanctions = bridge.sanctions();
+        bridge.playerLogin("u-online", "Bob", 47);
+        putSigned("sanctions", "ban.u-online", ban("u-online", 0), 10);
+        putSigned("sanctions", "ban.u-short", ban("u-short", System.currentTimeMillis() + 1500), 10);
+        controller.keyValue("sanctions").put("ban.u-forged", ban("u-forged", 0).getBytes(StandardCharsets.UTF_8));
+        Thread.sleep(300);
+        assertThat(sanctions.banMessage("u-online")).as("module inactif").isNull();
+        assertThat(sanctions.execute(p -> true, "console", "ban", new String[] {"Bob"}).toString()).contains("désactivées");
+
+        putSigned("sanctions", "settings", "{}", 10);
+        await(() -> platform.calls.stream().anyMatch(c -> c.startsWith("kick u-online") && c.contains("triche")));
+        assertThat(platform.calls).contains("sanctionCommands true");
+        assertThat(sanctions.banMessage("u-online")).contains("jamais").contains("abc");
+        assertThat(sanctions.banMessage("u-short")).isNotNull();
+        assertThat(sanctions.banMessage("u-forged")).isNull();
+        assertThat(sanctions.muteMessage("u-online")).isNull();
+        await(() -> sanctions.banMessage("u-short") == null); // terme évalué sans le controller
+
+        assertThat(sanctions.execute(p -> false, "Eve", "ban", new String[] {"Bob"}).toString()).contains("permission");
+        List<String> asked = new CopyOnWriteArrayList<>();
+        controller.connection().createDispatcher(m -> {
+            asked.add(new String(m.getData(), StandardCharsets.UTF_8));
+            controller.connection().publish(m.getReplyTo(), (io.ksmc.messaging.nats.Origin.isRequest(m)
+                    ? "{\"error\":\"joueur jamais vu\"}" : "?").getBytes(StandardCharsets.UTF_8));
+        }).subscribe(BridgeSubjects.moduleRequest("prod", "sanctions", "gate-1"));
+        controller.connection().flush(Duration.ofSeconds(3));
+        assertThat(sanctions.execute(p -> p.equals("ksmc.command.ban"), "Alice", "ban", new String[] {"Bob", "7d", "triche", "x"}))
+                .containsExactly("&cjoueur jamais vu");
+        assertThat(asked).singleElement().asString().contains("\"duration\":\"7d\"").contains("\"reason\":\"triche x\"")
+                .contains("\"issuer\":\"Alice\"");
+
+        putSigned("sanctions", "settings", null, 11);
+        await(() -> platform.calls.contains("sanctionCommands false"));
+        assertThat(sanctions.banMessage("u-online")).as("module désactivé").isNull();
     }
 
     @Test

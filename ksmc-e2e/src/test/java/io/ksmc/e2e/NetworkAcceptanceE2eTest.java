@@ -83,6 +83,7 @@ class NetworkAcceptanceE2eTest {
     static void tearDown() throws Exception {
         CLIENT.resources(io.ksmc.api.model.KsmcModule.class).inNamespace(NAMESPACE).withName("permissions").delete();
         CLIENT.resources(io.ksmc.api.model.KsmcModule.class).inNamespace(NAMESPACE).withName("signs").delete();
+        CLIENT.resources(io.ksmc.api.model.KsmcModule.class).inNamespace(NAMESPACE).withName("sanctions").delete();
         CLIENT.resources(ServiceTask.class).inNamespace(NAMESPACE).withLabel("e2e", "acceptance").delete();
         await("services de recette supprimés", Duration.ofMinutes(3), () -> CLIENT.pods().inNamespace(NAMESPACE)
                 .list().getItems().stream().noneMatch(p -> p.getMetadata().getName().startsWith("e2ea-")));
@@ -183,6 +184,7 @@ class NetworkAcceptanceE2eTest {
             permissions(client, bot, proxy.endsWith("velocity") ? "/ksmc glist" : "/alert");
 
             signClick(client, bot, from, to);
+            mute(client, proxy, bot);
             assertThat(client.playing()).as(client.toString()).isTrue();
 
             HttpResponse<String> kick = api.call("POST", "/api/v1/players/" + bot + "/kick", api.admin(),
@@ -191,6 +193,60 @@ class NetworkAcceptanceE2eTest {
             await(bot + " expulsé", Duration.ofSeconds(30), () -> client.disconnectReason() != null);
             assertThat(client.disconnectReason()).contains("recette-ok");
             await(bot + " sorti du registre", Duration.ofSeconds(30), () -> player(bot) == null);
+        }
+        ban(proxy, bot);
+    }
+
+    static java.util.function.BooleanSupplier attempt(java.util.concurrent.Callable<Boolean> action) {
+        return () -> {
+            try {
+                return action.call();
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        };
+    }
+
+    /** Commandes tapées dans la console du proxy : elles passent par une demande prouvée au module. */
+    static void mute(BotClient client, String proxy, String bot) throws Exception {
+        command(proxy + "-1", "mute " + bot + " 1h recette-mute");
+        String[] seen = {""};
+        await(bot + " mute", Duration.ofSeconds(30), attempt(() -> (seen[0] = client.say("bonjour")).contains("recette-mute")));
+        assertThat(seen[0]).as("message retenu").doesNotContain("bonjour");
+        assertThat(client.say("/me danse")).contains("recette-mute");
+        command(proxy + "-1", "unmute " + bot);
+        try {
+            await(bot + " peut écrire", Duration.ofSeconds(30), attempt(() -> (seen[0] = client.say("bonjour")).contains("bonjour")));
+        } catch (AssertionError e) {
+            throw new AssertionError(e.getMessage() + ", reçu : " + seen[0], e);
+        }
+    }
+
+    /** Joueur banni en ligne : expulsé, refusé au retour, admis une fois le bannissement levé. */
+    static void ban(String proxy, String bot) throws Exception {
+        try (LocalPortForward fwd = CLIENT.services().inNamespace(NAMESPACE).withName(proxy).portForward(25565)) {
+            try (BotClient client = BotClient.connect("127.0.0.1", fwd.getLocalPort(), bot)) {
+                await(bot + " revenu", Duration.ofSeconds(60), () -> client.playing() && player(bot) != null);
+                command(proxy + "-1", "ban " + bot + " 1h recette-ban");
+                await(bot + " banni", Duration.ofSeconds(30), () -> client.disconnectReason() != null);
+                assertThat(client.disconnectReason()).contains("recette-ban");
+            }
+            try (BotClient client = BotClient.connect("127.0.0.1", fwd.getLocalPort(), bot)) {
+                await(bot + " refusé", Duration.ofSeconds(30), () -> client.disconnectReason() != null);
+                assertThat(client.disconnectReason()).contains("recette-ban");
+                assertThat(client.playing()).isFalse();
+            }
+            command(proxy + "-1", "unban " + bot);
+            await("bannissement levé", Duration.ofSeconds(30), () -> ApiClient.json(api.call("GET",
+                    "/api/v1/modules/sanctions/sanctions?active=true", api.admin(), null)).isEmpty());
+            await(bot + " de nouveau admis", Duration.ofSeconds(60), attempt(() -> {
+                try (BotClient client = BotClient.connect("127.0.0.1", fwd.getLocalPort(), bot)) {
+                    for (int i = 0; i < 50 && client.disconnectReason() == null && !client.playing(); i++) {
+                        Thread.sleep(100);
+                    }
+                    return client.playing();
+                }
+            }));
         }
     }
 
@@ -215,7 +271,7 @@ class NetworkAcceptanceE2eTest {
         }
 
         assertThat(logs("e2ea-lobby-1")).contains("permissions du réseau prises en charge");
-        for (String module : List.of("permissions", "signs")) {
+        for (String module : List.of("permissions", "signs", "sanctions")) {
             task("""
                     apiVersion: ksmc.io/v1alpha1
                     kind: KsmcModule
@@ -225,7 +281,8 @@ class NetworkAcceptanceE2eTest {
         }
         await("modules actifs", Duration.ofMinutes(1), () -> api.call("GET", "/api/v1/modules/permissions/groups",
                 api.admin(), null).statusCode() == 200
-                && api.call("GET", "/api/v1/modules/signs/signs", api.admin(), null).statusCode() == 200);
+                && api.call("GET", "/api/v1/modules/signs/signs", api.admin(), null).statusCode() == 200
+                && api.call("GET", "/api/v1/modules/sanctions/sanctions", api.admin(), null).statusCode() == 200);
         permissionsApi("PUT", "groups/e2e-staff?priority=10");
         permissionsApi("POST", "groups/e2e-staff/permissions?permission=ksmc.command.*");
         permissionsApi("POST", "groups/e2e-staff/permissions?permission=bungeecord.command.*");

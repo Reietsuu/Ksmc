@@ -11,7 +11,7 @@ sont prévues ou ouvertes aux contributions ; la plupart s'appuient sur les poin
 | Permissions, suite | Fabric et NeoForge, pont Vault, import LuckPerms/CloudPerms (base : [module `permissions`](PERMISSIONS.md)) | bridges, module |
 | Panneaux, suite | PNJ, blocs colorés, file d'attente des services pleins (base : [module `signs`](SIGNS.md)) | bridge Bukkit, module |
 | Smart / labymod / tablist | Modules d'intégration client et d'affichage réseau | modules |
-| Report / sanctions | Bannissements et mutes globaux, historique | module + routes REST + page dashboard |
+| Sanctions, suite | Signalements entre joueurs, avertissements, hiérarchie des modérateurs (base : [module `sanctions`](SANCTIONS.md)) | module, bridges |
 | Mise en file d'attente | File d'attente avant un serveur plein | bridge proxy |
 
 ## Plateforme
