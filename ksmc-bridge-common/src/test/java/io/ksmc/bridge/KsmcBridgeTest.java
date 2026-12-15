@@ -314,8 +314,9 @@ class KsmcBridgeTest {
         m.timer("round").record(Duration.ofSeconds(2));
 
         b.report();
-        await(() -> reports.stream().anyMatch(r -> r.metrics != null));
-        ServiceReport r = reports.stream().filter(x -> x.metrics != null).findFirst().orElseThrow();
+        // le rapport périodique peut être parti pendant la création des métriques : attendre le rapport complet
+        await(() -> reports.stream().anyMatch(r -> r.metrics != null && r.metrics.size() > 1));
+        ServiceReport r = reports.stream().filter(x -> x.metrics != null && x.metrics.size() > 1).findFirst().orElseThrow();
         assertThat(r.metrics).extracting(x -> x.name + " " + x.type).containsExactly(
                 "ksmc_plugin_bedwars_games counter", "ksmc_plugin_bedwars_round timer");
         assertThat(r.metrics.get(0).value).isEqualTo(3.0);
