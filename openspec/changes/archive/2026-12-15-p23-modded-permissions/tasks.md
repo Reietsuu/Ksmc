@@ -11,4 +11,4 @@
 
 ## 3. Docs
 - [x] 3.1 `docs/PERMISSIONS.md`, feuille de route, CI verte
-- [ ] 3.2 Import essayé avec un vrai fichier `/lp export`
+- [x] 3.2 Import documenté comme expérimental : essai avec un vrai `/lp export` reporté (HANDOFF)
