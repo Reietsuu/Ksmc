@@ -13,14 +13,14 @@ serveurs moddés, et Minecraft seul ne connaît que des niveaux d'opérateur.
    interface d'événement (proxy dynamique), plus fragile pour le même résultat.
 3. **NeoForge : gestionnaire choisi d'office**, en mémoire, seulement si la configuration garde celui par défaut. Un autre gestionnaire
    configuré (LuckPerms) est respecté. Sans réponse du réseau, ou pour une permission non booléenne : réponse par défaut du mod.
-4. **Commandes de base.** La condition des commandes racines est remplacée au démarrage et après chaque `/reload`. Un refus s'applique à
-   toute commande ; un accord ne remplace qu'une condition « niveau d'opérateur » (`PermissionProviderCheck`), jamais la condition propre
-   à un mod. Un alias suit sa commande (`/tp` → `minecraft.command.teleport`), comme sur Bukkit. Le champ de Brigadier est final et n'a
-   pas d'accès officiel : réflexion ; en cas d'échec, avertissement et serveur intact.
-5. **Qui est vérifié : le joueur qui a tapé la commande.** `/execute as Admin run …` change l'entité de la commande, pas son auteur. Minecraft
-   vérifie ses propres commandes avant ce changement, mais un mod peut vérifier un droit pendant l'exécution : se fier à l'entité lui
-   montrerait les droits d'un autre joueur. L'auteur est le joueur dont la `CommandSource` est celle de la commande ;
-   sinon (console, panneau, bloc de commande) le réseau ne se prononce pas.
+4. **Commandes de base.** La condition des commandes racines est remplacée à leur enregistrement (événement officiel de chaque plateforme,
+   donc aussi à chaque `/reload`). Seules changent les commandes ouvertes à tous et celles à niveau d'opérateur ; la condition propre à un
+   mod est laissée telle quelle. Un alias suit sa commande (`/tp` → `minecraft.command.teleport`), comme sur Bukkit. Le champ de Brigadier
+   est final et sans accès officiel : réflexion. Incompatibilité, erreurs de liaison comprises → avertissement, serveur intact.
+5. **Qui est vérifié : le joueur qui a tapé la commande.** Un mixin attache l'identité du joueur à ses droits (`ServerPlayer.permissions()`).
+   Minecraft transmet cet objet à la commande, même sous `/execute as Admin run …` : un mod qui vérifie un droit pendant l'exécution ne voit
+   donc pas ceux d'Admin. Écarté : lire la source de la commande, car depuis Minecraft 26.4 les conditions ne la reçoivent plus. Le mixin est
+   facultatif (`require = 0`).
 6. **Import : fusion et compte rendu.** Le fichier est converti en entier avant la première écriture. Rien n'est supprimé, et l'import peut
    être répété. Un droit au contexte sans équivalent est ignoré, jamais élargi. Le groupe `default` devient le groupe par défaut : ses
    membres ne sont pas enregistrés un par un. Le contexte `server` devient une task, signalé dans le compte rendu.
@@ -29,6 +29,7 @@ serveurs moddés, et Minecraft seul ne connaît que des niveaux d'opérateur.
 
 ## Risks / Trade-offs
 
-- **Nouvelle version de Minecraft** qui changerait Brigadier ou `CommandSourceStack` → avertissement, commandes de base non gérées, le reste
+- **Nouvelle version de Minecraft** incompatible : les bridges sont compilés contre une version (26.3) et tournent sur les suivantes ; la
+  recette de CI prend la dernière version de Fabric et le voit → avertissement, commandes de base non gérées, le reste
   fonctionne.
 - **Format LuckPerms** : établi d'après le code source de LuckPerms 5 ; à confirmer avec un vrai export.

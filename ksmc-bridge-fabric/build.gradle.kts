@@ -12,6 +12,7 @@ tasks.withType<JavaCompile>().configureEach {
 
 sourceSets.main {
     java.srcDir("../ksmc-bridge-vanilla/src/main/java")
+    resources.srcDir("../ksmc-bridge-vanilla/src/main/resources")
 }
 
 dependencies {

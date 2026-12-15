@@ -45,8 +45,8 @@ puis le refus. Une permission peut être limitée à une task (argument `task`) 
   (`monmod:home/set` devient `monmod.home.set`) et ceux utilisant `fabric-permissions-api` sont pris en charge.
 - **Commandes de Minecraft** : `minecraft.command.<nom>`, par exemple `minecraft.command.kick`. Un alias suit sa commande : `/tp` dépend
   de `minecraft.command.teleport`. Les sélecteurs (`@a`) et quelques sous-commandes restent réservés aux opérateurs.
-- **Commande d'un mod** sans permission à elle : `minecraft.command.<nom>` l'accorde si elle est réservée aux opérateurs, et la refuse dans
-  tous les cas.
+- **Commande d'un mod** : `minecraft.command.<nom>` s'applique aussi si elle est ouverte à tous ou réservée aux opérateurs. Si le mod a sa
+  propre condition, lui seul décide.
 - **NeoForge** : le gestionnaire `ksmc:network` est choisi d'office. Si `permissionHandler` désigne un autre gestionnaire dans la
   configuration du serveur, il est gardé et les permissions des mods ne viennent pas de Ksmc.
 

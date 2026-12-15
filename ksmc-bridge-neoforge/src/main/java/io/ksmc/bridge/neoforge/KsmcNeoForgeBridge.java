@@ -10,7 +10,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.ICancellableEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.CommandEvent;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.ServerChatEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -28,12 +28,8 @@ public final class KsmcNeoForgeBridge {
             platform.setServer(e.getServer(), commands);
             bridge.start();
         });
-        // /reload recrée les commandes ; NeoForge les renvoie ensuite lui-même aux joueurs
-        NeoForge.EVENT_BUS.addListener((OnDatapackSyncEvent e) -> {
-            if (e.getPlayer() == null) {
-                commands.install(e.getPlayerList().getServer());
-            }
-        });
+        // au démarrage et à chaque /reload, après les commandes des autres mods
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (RegisterCommandsEvent e) -> commands.install(e.getDispatcher()));
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,
                 (PermissionGatherEvent.Handler e) -> NetworkPermissionHandler.register(e, bridge.permissions()));
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> bridge.close());
@@ -42,10 +38,10 @@ public final class KsmcNeoForgeBridge {
             refuse(e, uuid, bridge.sanctions().muteMessage(uuid));
         });
         NeoForge.EVENT_BUS.addListener((CommandEvent e) -> {
-            var player = e.getParseResults().getContext().getSource().getPlayer();
-            if (player != null) {
-                String uuid = player.getUUID().toString();
-                refuse(e, uuid, bridge.sanctions().mutedCommand(uuid, e.getParseResults().getReader().getString()));
+            TypedCommand command = TypedCommand.of(e);
+            if (command != null && command.source().getPlayer() != null) {
+                String uuid = command.source().getPlayer().getUUID().toString();
+                refuse(e, uuid, bridge.sanctions().mutedCommand(uuid, command.text()));
             }
         });
     }

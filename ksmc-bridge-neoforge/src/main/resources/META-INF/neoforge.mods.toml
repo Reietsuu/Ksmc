@@ -9,6 +9,9 @@ displayName = "Ksmc Bridge"
 description = "Intégration des serveurs NeoForge au cloud Ksmc"
 authors = "Ksmc"
 
+[[mixins]]
+config = "ksmc-bridge.mixins.json"
+
 [[dependencies.ksmcbridge]]
 modId = "minecraft"
 type = "required"

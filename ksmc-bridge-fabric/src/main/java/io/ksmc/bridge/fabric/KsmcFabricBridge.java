@@ -5,9 +5,12 @@ import io.ksmc.bridge.KsmcBridge;
 import io.ksmc.bridge.vanilla.CommandPermissions;
 import io.ksmc.bridge.vanilla.MinecraftPlatform;
 import net.fabricmc.api.DedicatedServerModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.resources.Identifier;
 
 /** Bridge Ksmc pour les serveurs Fabric. */
 public final class KsmcFabricBridge implements DedicatedServerModInitializer {
@@ -23,10 +26,11 @@ public final class KsmcFabricBridge implements DedicatedServerModInitializer {
         if (FabricLoader.getInstance().isModLoaded("fabric-permissions-api-v0")) {
             LuckoPermissions.register(commands, bridge.permissions());
         }
-        ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
-            commands.install(server);
-            commands.refresh(server);
-        });
+        // après les commandes des autres mods, au démarrage et à chaque /reload
+        Identifier last = Identifier.fromNamespaceAndPath("ksmc", "last");
+        CommandRegistrationCallback.EVENT.addPhaseOrdering(Event.DEFAULT_PHASE, last);
+        CommandRegistrationCallback.EVENT.register(last, (dispatcher, context, selection) -> commands.install(dispatcher));
+        ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> commands.refresh(server));
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             platform.setServer(server, commands);
             bridge.start();

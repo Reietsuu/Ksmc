@@ -28,11 +28,10 @@ public final class MinecraftPlatform implements Platform {
         this.loader = loader;
     }
 
-    /** Serveur démarré ; {@code commands} y applique les permissions du réseau. */
+    /** Serveur démarré ; {@code commands} y tient à jour les commandes proposées aux joueurs. */
     public void setServer(MinecraftServer server, CommandPermissions commands) {
         this.server = server;
         this.commands = commands;
-        commands.install(server);
     }
 
     @Override
