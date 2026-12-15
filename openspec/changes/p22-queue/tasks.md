@@ -9,5 +9,5 @@
 - [x] 2.2 Panneaux : clic sur un service plein
 
 ## 3. Vérification et docs
-- [ ] 3.1 Test e2e : deux proxies, serveur à une place
+- [x] 3.1 Test e2e : deux joueurs sur deux proxies, serveur à une place (Spigot 1.8.8)
 - [ ] 3.2 `docs/QUEUE.md`, feuille de route, CI verte
