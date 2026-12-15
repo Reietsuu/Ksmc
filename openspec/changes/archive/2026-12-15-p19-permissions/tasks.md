@@ -15,4 +15,4 @@
 
 ## 4. Vérification et docs
 - [x] 4.1 Test e2e : droit accordé puis retiré sans redémarrage, sur proxy et serveur
-- [ ] 4.2 `docs/PERMISSIONS.md`, feuille de route, CI verte
+- [x] 4.2 `docs/PERMISSIONS.md`, feuille de route, CI verte

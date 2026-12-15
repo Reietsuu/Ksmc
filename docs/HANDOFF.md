@@ -1,12 +1,12 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-15 (p20 panneaux en cours)
+Dernière mise à jour : 2026-12-15 (v0.5.0 : p19 + p20)
 
-- **p20-signs** (`feat/p20-signs`) : module `signs`, bridge Bukkit, docs, tests et recette réelle faits (Folia et Paper compris) ; reste
-  la CI (4.2), puis merge après accord du propriétaire. Corrige aussi le bridge, jamais chargé sur Folia.
-- **p19-permissions mergé** (PR #34) : à archiver quand la CI de `main` est verte (cocher 4.2, écrire le Purpose de
-  `player-permissions`). Piège : interdire l'écriture d'un bucket NATS ne suffit pas (relais JetStream), d'où `SignedValue`.
-- **v0.4.0 publiée** (2026-12-14) : p17 et p18. p19 et p20 iront dans la v0.5.0.
+- **v0.5.0** (2026-12-15) : permissions des joueurs (p19, PR #34), panneaux de connexion et bridge sur Folia (p20, PR #35),
+  archivés. PR `chore/release-v0.5.0` (versions chart/docs/exemples) puis tag `v0.5.0` sur `main`.
+- **v0.4.0 publiée** (2026-12-14) : sauvegardes (p17) et haute disponibilité (p18).
+- **À tester par le propriétaire avec un client récent** : clic sur un panneau et permissions sur Paper.
+- **Piège** : interdire l'écriture d'un bucket NATS ne suffit pas (relais JetStream), d'où `SignedValue` et `SignedMirror`.
 
 - **Mergés dans `main` depuis la v0.2.0** : #27 (BungeeCord depuis GitHub Releases), #26 (`service.deleted`, 404),
   #28 (p16 permissions NATS, archivé).

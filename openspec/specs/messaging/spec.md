@@ -92,3 +92,23 @@ les nouveaux Pods ne SHALL plus recevoir son mot de passe.
 #### Scenario: Mise à jour du chart
 - **WHEN** le chart passe de la v0.2 à la version courante avec un service en marche
 - **THEN** ce service reste `Running` et ses données sont conservées
+
+### Requirement: Bucket des permissions en lecture seule
+Le controller SHALL créer le bucket `permissions`. Les services SHALL pouvoir le lire et NATS SHALL refuser leurs écritures. Chaque entrée SHALL être signée par le controller ; une
+entrée non signée, recopiée d'une autre clé ou plus ancienne que celle déjà reçue SHALL être ignorée.
+
+#### Scenario: Serveur de jeu compromis
+- **WHEN** un service tente d'écrire dans le bucket `permissions`
+- **THEN** NATS refuse la publication
+
+#### Scenario: Écriture détournée
+- **WHEN** un service fait relayer par JetStream une entrée qu'il a inventée
+- **THEN** aucun proxy ni serveur ne l'applique, et le module rétablit l'entrée d'origine
+
+### Requirement: Bucket des panneaux en lecture seule
+Le controller SHALL créer le bucket `signs`, lisible par les services et dont les entrées sont signées. NATS SHALL refuser les
+écritures des services et les bridges SHALL ignorer toute entrée non signée.
+
+#### Scenario: Écriture par un service
+- **WHEN** un service tente d'écrire dans le bucket `signs`
+- **THEN** NATS refuse la publication

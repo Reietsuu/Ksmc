@@ -1,0 +1,54 @@
+# connection-signs Specification
+
+## Purpose
+Afficher les services ouverts sur des panneaux du lobby et y envoyer les joueurs qui cliquent.
+
+## Requirements
+
+### Requirement: Panneaux d'une task
+Le module `signs` SHALL conserver des panneaux définis par la task où ils se trouvent, leur monde, leur position et la task visée.
+Un panneau SHALL être actif sur tous les services de sa task, présents et futurs, sans redémarrage.
+
+#### Scenario: Nouvelle copie du lobby
+- **WHEN** un panneau est créé sur `lobby-1` et que `lobby-2` démarre ensuite
+- **THEN** le panneau est actif sur `lobby-2`
+
+### Requirement: Affichage en direct
+Chaque panneau SHALL montrer un service différent de la task visée, avec ses joueurs et son état, et SHALL le garder tant qu'il est
+proposé. Le service courant, les services préparés et ceux dont l'état est masqué SHALL NOT être proposés. Sans service à montrer, le
+panneau SHALL l'indiquer.
+
+#### Scenario: Partie commencée
+- **WHEN** un service passe à l'état `INGAME`
+- **THEN** son panneau montre un autre service, ou qu'il en cherche un
+
+#### Scenario: Plus de panneaux que de services
+- **WHEN** trois panneaux visent une task qui a deux services
+- **THEN** deux panneaux montrent chacun un service et le troisième qu'il en cherche un
+
+### Requirement: Connexion au clic
+Un clic sur un panneau SHALL envoyer le joueur vers le service affiché. Un service plein, en démarrage ou en maintenance SHALL être
+refusé avec un message, sauf contournement de la maintenance.
+
+#### Scenario: Clic sur un service ouvert
+- **WHEN** un joueur clique sur le panneau de `bedwars-2`
+- **THEN** il est transféré sur `bedwars-2`
+
+### Requirement: Gestion contrôlée
+La création et la suppression SHALL être possibles en jeu avec `ksmc.command.sign`, et par l'API REST, la CLI et le dashboard avec
+`signs.write` ; la lecture SHALL exiger `signs.read`. La création en jeu SHALL pouvoir être désactivée.
+
+#### Scenario: Joueur sans permission
+- **WHEN** un joueur sans `ksmc.command.sign` lance `/cloudsign create bedwars`
+- **THEN** la commande est refusée
+
+#### Scenario: Panneau protégé
+- **WHEN** un joueur tente de casser un panneau de connexion
+- **THEN** le bloc reste en place
+
+### Requirement: Textes configurables
+Les quatre lignes de chaque situation SHALL être configurables dans la configuration du module et appliquées sans redémarrage.
+
+#### Scenario: Texte modifié
+- **WHEN** un administrateur change le texte `online`
+- **THEN** les panneaux affichent le nouveau texte en quelques secondes
