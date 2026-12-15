@@ -22,13 +22,26 @@ public final class MinecraftPlatform implements Platform {
 
     private final String loader;
     private volatile MinecraftServer server;
+    private volatile CommandPermissions commands;
 
     public MinecraftPlatform(String loader) {
         this.loader = loader;
     }
 
-    public void setServer(MinecraftServer server) {
+    /** Serveur démarré ; {@code commands} y applique les permissions du réseau. */
+    public void setServer(MinecraftServer server, CommandPermissions commands) {
         this.server = server;
+        this.commands = commands;
+        commands.install(server);
+    }
+
+    @Override
+    public void permissionsChanged() {
+        mainThread().execute(() -> {
+            if (server != null) {
+                commands.refresh(server);
+            }
+        });
     }
 
     /** Exécute sur le thread du serveur et attend le résultat. */

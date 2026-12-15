@@ -2,10 +2,12 @@ package io.ksmc.bridge.fabric;
 
 import io.ksmc.bridge.BridgeEnv;
 import io.ksmc.bridge.KsmcBridge;
+import io.ksmc.bridge.vanilla.CommandPermissions;
 import io.ksmc.bridge.vanilla.MinecraftPlatform;
 import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
+import net.fabricmc.loader.api.FabricLoader;
 
 /** Bridge Ksmc pour les serveurs Fabric. */
 public final class KsmcFabricBridge implements DedicatedServerModInitializer {
@@ -13,8 +15,20 @@ public final class KsmcFabricBridge implements DedicatedServerModInitializer {
     public void onInitializeServer() {
         MinecraftPlatform platform = new MinecraftPlatform("fabric");
         KsmcBridge bridge = new KsmcBridge(BridgeEnv.fromSystem(), platform);
+        CommandPermissions commands = new CommandPermissions(bridge.permissions());
+        // classes séparées : chargées seulement si l'API correspondante est installée
+        if (FabricLoader.getInstance().isModLoaded("fabric-permission-api-v1")) {
+            OfficialPermissions.register(bridge.permissions());
+        }
+        if (FabricLoader.getInstance().isModLoaded("fabric-permissions-api-v0")) {
+            LuckoPermissions.register(commands, bridge.permissions());
+        }
+        ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
+            commands.install(server);
+            commands.refresh(server);
+        });
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
-            platform.setServer(server);
+            platform.setServer(server, commands);
             bridge.start();
         });
         ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, type) -> {

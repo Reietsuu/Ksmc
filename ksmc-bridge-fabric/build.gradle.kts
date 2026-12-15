@@ -18,6 +18,7 @@ dependencies {
     minecraft("com.mojang:minecraft:$minecraftVersion")
     implementation("net.fabricmc:fabric-loader:0.19.5")
     implementation("net.fabricmc.fabric-api:fabric-api:0.163.0+$minecraftVersion")
+    compileOnly("me.lucko:fabric-permissions-api:0.7.2") { isTransitive = false }
     implementation(project(":ksmc-bridge-common"))
     shadow(project(":ksmc-bridge-common"))
 }
