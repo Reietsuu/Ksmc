@@ -38,13 +38,26 @@ publishing {
         }
     }
     repositories {
+        // Étape locale : l'envoi vers GitHub Packages se fait fichier par fichier, pour pouvoir être repris.
         maven {
-            name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/Reietsuu/Ksmc")
-            credentials {
-                username = System.getenv("GITHUB_ACTOR")
-                password = System.getenv("GITHUB_TOKEN")
-            }
+            name = "Staging"
+            url = uri(layout.buildDirectory.dir("staging-maven"))
         }
     }
 }
+
+val cleanStaging = tasks.register<Delete>("cleanStaging") {
+    delete(layout.buildDirectory.dir("staging-maven"))
+}
+tasks.withType<PublishToMavenRepository>().configureEach { dependsOn(cleanStaging) }
+
+val publishToGitHubPackages = tasks.register<PublishMissingFiles>("publishToGitHubPackages") {
+    group = "publishing"
+    description = "Envoie vers GitHub Packages les fichiers qui n'y sont pas encore."
+    dependsOn("publishMavenPublicationToStagingRepository")
+    staging = layout.buildDirectory.dir("staging-maven")
+    url = providers.environmentVariable("KSMC_MAVEN_URL").orElse("https://maven.pkg.github.com/Reietsuu/Ksmc")
+    user = providers.environmentVariable("GITHUB_ACTOR")
+    token = providers.environmentVariable("GITHUB_TOKEN")
+}
+tasks.named("publish") { dependsOn(publishToGitHubPackages) }

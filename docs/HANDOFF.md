@@ -1,9 +1,11 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-15 (v0.6.0 : p21 + p22)
+Dernière mise à jour : 2026-12-15 (v0.6.1 : p21 + p22)
 
-- **v0.6.0** (2026-12-15) : sanctions (p21, PR #37), file d'attente (p22, PR #38), archivées ; constructions ratées relancées après 5 min
-  (PR #39). PR `chore/release-v0.6.0` (versions chart/docs/exemples) puis tag `v0.6.0` sur `main`.
+- **v0.6.1** (2026-12-15) : première version complète avec les sanctions (p21, PR #37), la file d'attente (p22, PR #38) et la relance des
+  constructions ratées (PR #39).
+- **v0.6.0 incomplète** : tag et images seulement. GitHub Packages a répondu 409 pendant l'envoi Maven et refuse de remplacer un fichier.
+  Depuis, `publishToGitHubPackages` (build-logic) reprend un envoi coupé : `gh run rerun <id> --failed` suffit.
 - **CI** : les échecs « 429 Too Many Requests » viennent de Maven Central ; relancer avec `gh run rerun <id> --failed`.
 - **v0.5.0 publiée** (2026-12-15) : permissions (p19), panneaux et bridge sur Folia (p20).
 - **À tester par le propriétaire avec un client récent** : clic sur un panneau, permissions et mute sur Paper.
