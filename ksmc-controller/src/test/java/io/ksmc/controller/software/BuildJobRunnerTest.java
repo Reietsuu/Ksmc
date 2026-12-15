@@ -79,4 +79,42 @@ class BuildJobRunnerTest {
         assertThat(status.state()).isEqualTo(BuildJobRunner.State.FAILED);
         assertThat(status.message()).contains("kubectl logs");
     }
+
+    private void failJob(String at) {
+        client.batch().v1().jobs().inNamespace("test").withName(BuildJobRunner.jobName(plan)).editStatus(j -> {
+            j.setStatus(new JobStatusBuilder().withFailed(2).withActive(0).addNewCondition().withType("Failed").withStatus("True")
+                    .withLastTransitionTime(at).endCondition().build());
+            return j;
+        });
+    }
+
+    @Test
+    void retriesFailedJobsLessAndLessOften() throws Exception {
+        java.util.concurrent.atomic.AtomicReference<java.time.Instant> now =
+                new java.util.concurrent.atomic.AtomicReference<>(java.time.Instant.parse("2026-01-01T10:00:00Z"));
+        java.time.Clock clock = new java.time.Clock() {
+            public java.time.ZoneId getZone() {
+                return java.time.ZoneOffset.UTC;
+            }
+
+            public java.time.Clock withZone(java.time.ZoneId zone) {
+                return this;
+            }
+
+            public java.time.Instant instant() {
+                return now.get();
+            }
+        };
+        BuildJobRunner runner = new BuildJobRunner(client, new FileArtifactStorage(tmp),
+                ControllerConfig.fromEnv(Map.of("KSMC_RUNTIME_TAG", "0.1.0")), clock);
+        for (int minutes : new int[] {5, 10, 20}) {
+            assertThat(runner.ensure("test", plan).message()).contains("started");
+            failJob(now.get().toString());
+            now.set(now.get().plusSeconds(minutes * 60L - 1));
+            assertThat(runner.ensure("test", plan).state()).as(minutes + " min").isEqualTo(BuildJobRunner.State.FAILED);
+            now.set(now.get().plusSeconds(1));
+            assertThat(runner.ensure("test", plan).state()).as(minutes + " min").isEqualTo(BuildJobRunner.State.BUILDING);
+            assertThat(client.batch().v1().jobs().inNamespace("test").list().getItems()).isEmpty();
+        }
+    }
 }

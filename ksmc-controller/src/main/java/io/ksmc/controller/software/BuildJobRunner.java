@@ -2,6 +2,7 @@ package io.ksmc.controller.software;
 
 import io.fabric8.kubernetes.api.model.batch.v1.Job;
 import io.fabric8.kubernetes.api.model.batch.v1.JobBuilder;
+import io.fabric8.kubernetes.api.model.batch.v1.JobCondition;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.KubernetesClientException;
 import io.ksmc.api.model.Ksmc;
@@ -12,7 +13,13 @@ import io.ksmc.controller.internal.InternalApi;
 import io.ksmc.controller.internal.PodAuthenticator;
 import io.ksmc.controller.template.Digests;
 import java.io.IOException;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Lance (une seule fois par artefact) les Jobs de construction des logiciels non téléchargeables directement.
@@ -20,6 +27,7 @@ import java.util.Map;
  */
 public final class BuildJobRunner {
     public static final String LABEL_BUILD = Ksmc.GROUP + "/build";
+    private static final Logger LOG = LoggerFactory.getLogger(BuildJobRunner.class);
     static final String WRAPPER_JAR = "/opt/ksmc/ksmc-wrapper.jar";
 
     public enum State { READY, BUILDING, FAILED }
@@ -30,8 +38,19 @@ public final class BuildJobRunner {
     private final KubernetesClient client;
     private final ArtifactStorage storage;
     private final ControllerConfig config;
+    private final Clock clock;
+    /** Échecs consécutifs par Job, pour espacer les essais ; oubliés au redémarrage du controller. */
+    private final Map<String, Failures> failures = new ConcurrentHashMap<>();
+
+    private record Failures(String jobUid, int count) {
+    }
 
     public BuildJobRunner(KubernetesClient client, ArtifactStorage storage, ControllerConfig config) {
+        this(client, storage, config, Clock.systemUTC());
+    }
+
+    BuildJobRunner(KubernetesClient client, ArtifactStorage storage, ControllerConfig config, Clock clock) {
+        this.clock = clock;
         this.client = client;
         this.storage = storage;
         this.config = config;
@@ -44,6 +63,7 @@ public final class BuildJobRunner {
     /** État de l'artefact ; démarre le Job s'il n'existe ni artefact ni Job. */
     public Status ensure(String namespace, ArtifactPlan.BuildJob plan) throws IOException {
         if (storage.exists("artifacts/" + plan.cacheKey())) {
+            failures.remove(jobName(plan));
             return new Status(State.READY, null);
         }
         String name = jobName(plan);
@@ -61,7 +81,15 @@ public final class BuildJobRunner {
         var status = job.getStatus();
         if (status != null && status.getFailed() != null && status.getFailed() > 0 && (status.getActive() == null
                 || status.getActive() == 0)) {
-            return new Status(State.FAILED, "build job " + name + " failed (kubectl logs job/" + name + ")");
+            Instant retryAt = retryAt(job);
+            if (retryAt != null && !clock.instant().isBefore(retryAt)) {
+                // Panne passagère possible (site de téléchargement) : nouveau Job à la prochaine réconciliation.
+                LOG.info("Construction {} : nouvel essai après échec", name);
+                client.batch().v1().jobs().inNamespace(namespace).withName(name).delete();
+                return new Status(State.BUILDING, "retrying failed build job " + name);
+            }
+            return new Status(State.FAILED, "build job " + name + " failed (kubectl logs job/" + name + ")"
+                    + (retryAt == null ? "" : ", next attempt at " + retryAt));
         }
         if (status != null && status.getSucceeded() != null && status.getSucceeded() > 0) {
             // Job terminé mais artefact absent (stockage perdu) : on relance.
@@ -69,6 +97,23 @@ public final class BuildJobRunner {
             return new Status(State.BUILDING, "artifact missing after build, restarting " + name);
         }
         return new Status(State.BUILDING, "build job " + name + " running");
+    }
+
+    /** Date du prochain essai : 5 min après l'échec, puis 10, 20, 40 et 60 min ; {@code null} si le Job n'a pas abandonné. */
+    private Instant retryAt(Job job) {
+        if (job.getStatus().getConditions() == null) {
+            return null;
+        }
+        String failedAt = job.getStatus().getConditions().stream()
+                .filter(c -> "Failed".equals(c.getType()) && "True".equals(c.getStatus()) && c.getLastTransitionTime() != null)
+                .map(JobCondition::getLastTransitionTime).findFirst().orElse(null);
+        if (failedAt == null) {
+            return null;
+        }
+        String uid = String.valueOf(job.getMetadata().getUid());
+        int count = failures.compute(job.getMetadata().getName(), (n, f) -> f == null ? new Failures(uid, 1)
+                : f.jobUid.equals(uid) ? f : new Failures(uid, f.count + 1)).count;
+        return Instant.parse(failedAt).plus(Duration.ofMinutes(Math.min(60, 5L << Math.min(count - 1, 4))));
     }
 
     Job build(String name, ArtifactPlan.BuildJob plan) {
