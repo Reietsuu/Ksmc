@@ -416,7 +416,7 @@ Phases : `Pending` → `Preparing` (téléchargement, construction, templates) �
 |---|---|
 | `SoftwareNotFound` | `SoftwareDefinition` absente |
 | `SoftwareResolutionFailed` | version inexistante |
-| `SoftwareDownloadFailed` | téléchargement / construction en échec |
+| `SoftwareDownloadFailed` | téléchargement / construction en échec ; une construction est relancée après 5 min, puis 10, 20, 40 et 60 min |
 | `TemplateUnavailable` | template requis introuvable ou illisible |
 | `ServerCrashed` / `OOMKilled` | le serveur s'est arrêté en erreur / manque de mémoire |
 | `Unschedulable` (en `Pending`) | aucun nœud n'a les ressources demandées |

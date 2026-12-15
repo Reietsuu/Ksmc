@@ -45,10 +45,15 @@ en cache partagé pour qu'une même version ne soit téléchargée ou construite
 ### Requirement: Logiciels à construire
 Pour Spigot/Bukkit, le système SHALL construire l'artefact via BuildTools une seule fois par version et le
 stocker dans le cache ; les services en attente SHALL rester en phase `Preparing` pendant la construction.
+Une construction en échec SHALL être relancée automatiquement, d'abord après 5 minutes, puis de moins en moins souvent.
 
 #### Scenario: Premier service Spigot
 - **WHEN** le premier service `spigot` `1.20.4` est créé
 - **THEN** une construction est lancée, le service est `Preparing`, puis `Running` après la fin de la construction
+
+#### Scenario: Site de téléchargement indisponible
+- **WHEN** une construction échoue puis que le site redevient disponible
+- **THEN** une nouvelle construction est lancée sans intervention et le service démarre
 
 ### Requirement: Choix automatique de Java
 Le système SHALL choisir l'image runtime Java compatible : version minimale annoncée par la source si elle en

@@ -54,6 +54,7 @@ public final class CloudServiceReconciler implements Reconciler<CloudService> {
     private static final Logger LOG = LoggerFactory.getLogger(CloudServiceReconciler.class);
     static final Duration WAIT = Duration.ofSeconds(10);
     static final Duration MAX_BACKOFF = Duration.ofMinutes(5);
+    static final Duration DOWNLOAD_RETRY = Duration.ofMinutes(1);
     static final Duration REFRESH = Duration.ofSeconds(15);
 
     private final KubernetesClient client;
@@ -112,6 +113,9 @@ public final class CloudServiceReconciler implements Reconciler<CloudService> {
             reschedule = sync(svc, pod, status);
         } catch (ServiceFailureException e) {
             fail(status, e.reason(), e.getMessage());
+            if ("SoftwareDownloadFailed".equals(e.reason())) {
+                reschedule = DOWNLOAD_RETRY; // le site peut revenir ; sans task, personne d'autre ne réexamine ce service
+            }
         } catch (IOException | KubernetesClientException e) {
             LOG.warn("Service {} : {}", svc.getMetadata().getName(), e.getMessage());
             status.reason = "TemporaryError";
