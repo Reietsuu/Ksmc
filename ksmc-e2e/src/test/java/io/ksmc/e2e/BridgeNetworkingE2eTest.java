@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
+import io.fabric8.kubernetes.api.model.Pod;
 import io.fabric8.kubernetes.client.LocalPortForward;
 import io.fabric8.kubernetes.client.utils.Serialization;
 import io.ksmc.api.model.CloudService;
@@ -68,9 +69,32 @@ class BridgeNetworkingE2eTest {
                 .fieldManager("e2e").forceConflicts().serverSideApply();
     }
 
+    private static final java.util.Set<String> REPORTED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Fin du journal des Pods de construction (BuildTools, installeurs). */
+    static String buildLogs() {
+        StringBuilder out = new StringBuilder();
+        for (Pod pod : CLIENT.pods().inNamespace(NAMESPACE).withLabel("ksmc.io/build", "true").list().getItems()) {
+            out.append("--- ").append(pod.getMetadata().getName()).append('\n');
+            try {
+                out.append(CLIENT.pods().inNamespace(NAMESPACE).withName(pod.getMetadata().getName()).tailingLines(60).getLog());
+            } catch (RuntimeException e) {
+                out.append(e);
+            }
+        }
+        return out.toString();
+    }
+
     static boolean running(String name) {
         CloudService s = CLIENT.resources(CloudService.class).inNamespace(NAMESPACE).withName(name).get();
         if (s != null && s.getStatus() != null && s.getStatus().phase == Phase.Failed) {
+            if (s.getStatus().message != null && s.getStatus().message.contains("next attempt at")) {
+                // Construction (Spigot) en échec : le controller réessaie, l'attente aussi. Le journal du Job dit pourquoi.
+                if (REPORTED.add(s.getStatus().message)) {
+                    System.out.println(name + " : " + s.getStatus().message + "\n" + buildLogs());
+                }
+                return false;
+            }
             throw new AssertionError(name + " failed: " + s.getStatus().reason + " " + s.getStatus().message);
         }
         return s != null && s.getStatus() != null && s.getStatus().phase == Phase.Running;
