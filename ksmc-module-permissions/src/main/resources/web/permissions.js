@@ -12,12 +12,13 @@ function h(tag, props = {}, ...children) {
   return el;
 }
 
-const until = (ms) => (ms ? ` (jusqu'au ${new Date(ms).toLocaleString()})` : '');
-
 export function mount(root, api) {
+  /** Texte dans la langue du dashboard (français si elle n'est pas transmise). */
+  const tr = (fr, en) => (api.lang === 'en' ? en : fr);
   const error = h('p', { className: 'error', role: 'alert', hidden: true });
   const groupsBox = h('div', { className: 'card' });
   const playerBox = h('div', { className: 'card' });
+  const until = (ms) => (ms ? ` (${tr('jusqu\'au', 'until')} ${new Date(ms).toLocaleString()})` : '');
   let alive = true;
   let player = '';
 
@@ -57,31 +58,34 @@ export function mount(root, api) {
     }, ...inputs, h('button', { type: 'submit' }, label));
   }
 
-  const PERMISSION = [['permission', 'Permission (ex. essentials.*)', true], ['duration', 'Durée (ex. 30d)'], ['task', 'Task']];
+  const PERMISSION = [['permission', tr('Permission (ex. essentials.*)', 'Permission (e.g. essentials.*)'), true],
+    ['duration', tr('Durée (ex. 30d)', 'Duration (e.g. 30d)')], ['task', 'Task']];
 
   function entries(list, path) {
     const rows = list.map((p) => h('li', { className: 'row' },
-      h('code', {}, `${p.value ? '' : 'refusé : '}${p.permission}`),
+      h('code', {}, `${p.value ? '' : tr('refusé : ', 'denied: ')}${p.permission}`),
       h('span', { className: 'muted' }, `${p.task ? `task ${p.task}` : ''}${until(p.expiresAt)}`),
-      button('×', () => call('DELETE', path, { permission: p.permission, task: p.task || '' }), `Retirer ${p.permission}`)));
+      button('×', () => call('DELETE', path, { permission: p.permission, task: p.task || '' }), `${tr('Retirer', 'Remove')} ${p.permission}`)));
     return h('div', {}, h('ul', {}, ...rows),
-      form('Accorder', PERMISSION, (v) => call('POST', path, v)),
-      form('Refuser', PERMISSION, (v) => call('POST', path, { ...v, value: 'false' })));
+      form(tr('Accorder', 'Grant'), PERMISSION, (v) => call('POST', path, v)),
+      form(tr('Refuser', 'Deny'), PERMISSION, (v) => call('POST', path, { ...v, value: 'false' })));
   }
 
   function groupView(g) {
     const path = `groups/${enc(g.name)}`;
     return h('details', { 'data-group': g.name, open: opened.has(g.name), ontoggle: (e) => opened[e.target.open ? 'add' : 'delete'](g.name) },
-      h('summary', {}, h('strong', {}, g.name), ` priorité ${g.priority}${g.isDefault ? ' · par défaut' : ''}`,
-        h('span', { className: 'muted' }, g.prefix ? ` préfixe « ${g.prefix} »` : '')),
+      h('summary', {}, h('strong', {}, g.name), ` ${tr('priorité', 'priority')} ${g.priority}${g.isDefault ? tr(' · par défaut', ' · default') : ''}`,
+        h('span', { className: 'muted' }, g.prefix ? tr(` préfixe « ${g.prefix} »`, ` prefix “${g.prefix}”`) : '')),
       entries(g.permissions, `${path}/permissions`),
-      h('div', { className: 'row' }, h('span', {}, 'Hérite de :'),
-        ...g.inherits.map((p) => button(`${p} ×`, () => call('DELETE', `${path}/parents/${enc(p)}`), `Ne plus hériter de ${p}`)),
-        form('Ajouter', [['parent', 'Groupe', true]], (v) => call('POST', `${path}/parents/${enc(v.parent)}`))),
-      form('Modifier', [['priority', 'Priorité'], ['prefix', 'Préfixe'], ['suffix', 'Suffixe'], ['default', 'Par défaut (true/false)']],
+      h('div', { className: 'row' }, h('span', {}, tr('Hérite de :', 'Inherits from:')),
+        ...g.inherits.map((p) => button(`${p} ×`, () => call('DELETE', `${path}/parents/${enc(p)}`), `${tr('Ne plus hériter de', 'Stop inheriting from')} ${p}`)),
+        form(tr('Ajouter', 'Add'), [['parent', tr('Groupe', 'Group'), true]], (v) => call('POST', `${path}/parents/${enc(v.parent)}`))),
+      form(tr('Modifier', 'Update'), [['priority', tr('Priorité', 'Priority')], ['prefix', tr('Préfixe', 'Prefix')], ['suffix', tr('Suffixe', 'Suffix')],
+        ['default', tr('Par défaut (true/false)', 'Default (true/false)')]],
         (v) => call('PUT', path, v)),
-      button('Supprimer le groupe', async () => {
-        if (confirm(`Supprimer le groupe ${g.name} ? Ses membres perdront ses permissions.`)) await call('DELETE', path);
+      button(tr('Supprimer le groupe', 'Delete group'), async () => {
+        if (confirm(tr(`Supprimer le groupe ${g.name} ? Ses membres perdront ses permissions.`,
+          `Delete group ${g.name}? Its members will lose its permissions.`))) await call('DELETE', path);
       }));
   }
 
@@ -98,18 +102,19 @@ export function mount(root, api) {
   function importView() {
     const report = h('div', { role: 'status' });
     const show = (r, ...actions) => report.replaceChildren(
-      h('p', {}, `${r.preview ? 'À importer' : 'Importé'} : ${r.groups} groupe(s), ${r.players} joueur(s), ${r.permissions} permission(s).`),
-      h('ul', {}, ...r.ignored.map((i) => h('li', {}, `Ignoré, ${i.reason} : ${i.count} (${i.examples.join(', ')}${i.count > i.examples.length ? '…' : ''})`)),
-        ...r.warnings.map((w) => h('li', {}, `À vérifier : ${w}`))), ...actions);
-    const input = h('input', { type: 'file', accept: '.json,.gz', 'aria-label': 'Fichier LuckPerms', onchange: () => run(async () => {
+      h('p', {}, `${r.preview ? tr('À importer :', 'To import:') : tr('Importé :', 'Imported:')} ${r.groups} ${tr('groupe(s)', 'group(s)')}, ${r.players} ${tr('joueur(s)', 'player(s)')}, ${r.permissions} permission(s).`),
+      h('ul', {}, ...r.ignored.map((i) => h('li', {}, `${tr('Ignoré', 'Ignored')}, ${i.reason} : ${i.count} (${i.examples.join(', ')}${i.count > i.examples.length ? '…' : ''})`)),
+        ...r.warnings.map((w) => h('li', {}, `${tr('À vérifier :', 'To check:')} ${w}`))), ...actions);
+    const input = h('input', { type: 'file', accept: '.json,.gz', 'aria-label': tr('Fichier LuckPerms', 'LuckPerms file'), onchange: () => run(async () => {
       report.replaceChildren();
       if (!input.files[0]) return;
       const content = await textOf(input.files[0]);
       const preview = await call('POST', 'import/luckperms', { preview: 'true' }, content);
-      show(preview, button('Importer', async () => { show(await call('POST', 'import/luckperms', {}, content)); input.value = ''; }));
+      show(preview, button(tr('Importer', 'Import'), async () => { show(await call('POST', 'import/luckperms', {}, content)); input.value = ''; }));
     }) });
-    return h('details', { className: 'card' }, h('summary', {}, 'Importer depuis LuckPerms'),
-      h('p', { className: 'muted' }, 'Fichier créé par la commande /lp export. Rien n\'est supprimé ; un compte rendu s\'affiche avant l\'import.'),
+    return h('details', { className: 'card' }, h('summary', {}, tr('Importer depuis LuckPerms', 'Import from LuckPerms')),
+      h('p', { className: 'muted' }, tr('Fichier créé par la commande /lp export. Rien n\'est supprimé ; un compte rendu s\'affiche avant l\'import.',
+        'File created by the /lp export command. Nothing is deleted; a summary is shown before the import.')),
       input, report);
   }
 
@@ -117,18 +122,18 @@ export function mount(root, api) {
     const groups = await call('GET', 'groups');
     const p = player ? await call('GET', `players/${enc(player)}`) : null;
     if (!alive) return;
-    groupsBox.replaceChildren(h('h2', {}, 'Groupes'), ...groups.map(groupView),
-      form('Créer un groupe', [['group', 'Nom', true], ['priority', 'Priorité'], ['prefix', 'Préfixe']],
+    groupsBox.replaceChildren(h('h2', {}, tr('Groupes', 'Groups')), ...groups.map(groupView),
+      form(tr('Créer un groupe', 'Create a group'), [['group', tr('Nom', 'Name'), true], ['priority', tr('Priorité', 'Priority')], ['prefix', tr('Préfixe', 'Prefix')]],
         ({ group, ...v }) => call('PUT', `groups/${enc(group)}`, v)));
-    const search = form('Afficher', [['player', 'Nom ou UUID', true]], (v) => { player = v.player; });
-    playerBox.replaceChildren(h('h2', {}, 'Joueur'), search);
+    const search = form(tr('Afficher', 'Show'), [['player', tr('Nom ou UUID', 'Name or UUID'), true]], (v) => { player = v.player; });
+    playerBox.replaceChildren(h('h2', {}, tr('Joueur', 'Player')), search);
     if (!p) return;
     const path = `players/${enc(p.uuid)}`;
     playerBox.append(h('h3', {}, p.name || p.uuid),
-      h('div', { className: 'row' }, h('span', {}, 'Groupes :'),
+      h('div', { className: 'row' }, h('span', {}, tr('Groupes :', 'Groups:')),
         ...p.groups.map((m) => button(`${m.group}${until(m.expiresAt)} ×`, () => call('DELETE', `${path}/groups/${enc(m.group)}`),
-          `Retirer du groupe ${m.group}`))),
-      form('Ajouter au groupe', [['group', 'Groupe', true], ['duration', 'Durée (ex. 30d)']],
+          `${tr('Retirer du groupe', 'Remove from group')} ${m.group}`))),
+      form(tr('Ajouter au groupe', 'Add to group'), [['group', tr('Groupe', 'Group'), true], ['duration', tr('Durée (ex. 30d)', 'Duration (e.g. 30d)')]],
         ({ group, duration }) => call('POST', `${path}/groups/${enc(group)}`, { duration })),
       entries(p.permissions, `${path}/permissions`));
   }

@@ -3,6 +3,7 @@ package io.ksmc.cli.commands;
 import io.ksmc.cli.Api;
 import io.ksmc.cli.BaseCommand;
 import io.ksmc.cli.CliException;
+import io.ksmc.cli.Lang;
 import io.ksmc.cli.Output;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -42,7 +43,7 @@ public final class PlayerCommand extends BaseCommand {
 
     @Command(name = "get", description = "Afficher un joueur (nom ou UUID)")
     public static final class Get extends BaseCommand {
-        @Parameters(paramLabel = "JOUEUR")
+        @Parameters(paramLabel = "${bundle:JOUEUR}")
         String player;
         @Mixin
         Output output;
@@ -55,7 +56,7 @@ public final class PlayerCommand extends BaseCommand {
 
     @Command(name = "send", description = "Envoyer un joueur vers un service ou une task")
     public static final class Send extends BaseCommand {
-        @Parameters(paramLabel = "JOUEUR")
+        @Parameters(paramLabel = "${bundle:JOUEUR}")
         String player;
         @Option(names = {"-s", "--service"})
         String service;
@@ -65,7 +66,7 @@ public final class PlayerCommand extends BaseCommand {
         @Override
         protected void run() {
             if ((service == null) == (task == null)) {
-                throw CliException.usage("--service ou --task (un seul)");
+                throw CliException.usage(Lang.tr("--service ou --task (un seul)", "--service or --task (exactly one)"));
             }
             Map<String, String> body = new LinkedHashMap<>();
             if (service != null) {
@@ -74,43 +75,43 @@ public final class PlayerCommand extends BaseCommand {
                 body.put("task", task);
             }
             api().post(url(player, "send"), body);
-            out().println(player + " envoyé vers " + (service != null ? service : task));
+            out().println(Lang.tr(player + " envoyé vers " + (service != null ? service : task), player + " sent to " + (service != null ? service : task)));
         }
     }
 
     @Command(name = "kick", description = "Expulser")
     public static final class Kick extends BaseCommand {
-        @Parameters(index = "0", paramLabel = "JOUEUR")
+        @Parameters(index = "0", paramLabel = "${bundle:JOUEUR}")
         String player;
-        @Parameters(index = "1..*", paramLabel = "RAISON", arity = "0..*")
+        @Parameters(index = "1..*", paramLabel = "${bundle:RAISON}", arity = "0..*")
         List<String> reason;
 
         @Override
         protected void run() {
             api().post(url(player, "kick"), reason == null ? Map.of() : Map.of("reason", String.join(" ", reason)));
-            out().println(player + " expulsé");
+            out().println(Lang.tr(player + " expulsé", player + " kicked"));
         }
     }
 
     @Command(name = "msg", description = "Envoyer un message")
     public static final class Msg extends BaseCommand {
-        @Parameters(index = "0", paramLabel = "JOUEUR")
+        @Parameters(index = "0", paramLabel = "${bundle:JOUEUR}")
         String player;
-        @Parameters(index = "1..*", paramLabel = "TEXTE", arity = "1..*")
+        @Parameters(index = "1..*", paramLabel = "${bundle:TEXTE}", arity = "1..*")
         List<String> text;
 
         @Override
         protected void run() {
             api().post(url(player, "message"), Map.of("text", String.join(" ", text)));
-            out().println("message envoyé à " + player);
+            out().println(Lang.tr("message envoyé à " + player, "message sent to " + player));
         }
     }
 
     @Command(name = "title", description = "Afficher un titre")
     public static final class Title extends BaseCommand {
-        @Parameters(index = "0", paramLabel = "JOUEUR")
+        @Parameters(index = "0", paramLabel = "${bundle:JOUEUR}")
         String player;
-        @Parameters(index = "1", paramLabel = "TITRE")
+        @Parameters(index = "1", paramLabel = "${bundle:TITRE}")
         String title;
         @Option(names = "--subtitle")
         String subtitle;
@@ -123,7 +124,7 @@ public final class PlayerCommand extends BaseCommand {
                 body.put("subtitle", subtitle);
             }
             api().post(url(player, "title"), body);
-            out().println("titre affiché à " + player);
+            out().println(Lang.tr("titre affiché à " + player, "title shown to " + player));
         }
     }
 }

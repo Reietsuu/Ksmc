@@ -10,6 +10,9 @@ La CLI pilote le cloud depuis un terminal, de manière interactive ou dans des s
 - **Image** : `docker run --rm -it -v ~/.ksmc:/home/ksmc/.ksmc ghcr.io/reietsuu/ksmc-cli task list`.
 - **Depuis les sources** : `./gradlew :ksmc-cli:installDist` puis `ksmc-cli/build/install/ksmc/bin/ksmc`.
 
+La CLI parle français ou anglais selon la langue du système (anglais si elle n'est pas connue, par exemple sur un serveur en `C.UTF-8`) ;
+`KSMC_LANG=fr` ou `KSMC_LANG=en` la choisit. Les sorties `-o json`, `yaml` et `name` n'en dépendent pas : préférez-les dans les scripts.
+
 ## Connexion et contextes
 
 ```bash

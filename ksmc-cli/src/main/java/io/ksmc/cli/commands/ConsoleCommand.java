@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import io.ksmc.cli.Api;
 import io.ksmc.cli.BaseCommand;
 import io.ksmc.cli.CliException;
+import io.ksmc.cli.Lang;
 import java.io.PrintWriter;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -27,7 +28,7 @@ import picocli.CommandLine.Parameters;
         "envoyée comme commande. Ctrl+D pour quitter."})
 public final class ConsoleCommand extends BaseCommand {
 
-    @Parameters(paramLabel = "SERVICE")
+    @Parameters(paramLabel = "${bundle:SERVICE}")
     String name;
     @Option(names = {"-n", "--lines"}, description = "Lignes d'historique (défaut 200)", defaultValue = "200")
     int lines;
@@ -69,7 +70,7 @@ public final class ConsoleCommand extends BaseCommand {
                         case "log" -> m.path("line").asText();
                         case "command" -> "» " + m.path("command").asText()
                                 + ("ok".equals(m.path("result").asText()) ? "" : " : " + m.path("result").asText());
-                        case "error" -> "erreur : " + m.path("message").asText();
+                        case "error" -> Lang.tr("erreur : " + m.path("message").asText(), "error: " + m.path("message").asText());
                         case "end" -> "— " + m.path("message").asText();
                         default -> message;
                     };
@@ -101,13 +102,13 @@ public final class ConsoleCommand extends BaseCommand {
             if (e.getCause() instanceof WebSocketHandshakeException h) {
                 int code = h.getResponse().statusCode();
                 throw CliException.api(switch (code) {
-                    case 401 -> "Unauthorized : reconnectez-vous (ksmc login)";
-                    case 403 -> "Forbidden : permission manquante (ksmc.service.console)";
-                    case 404 -> "NotFound : service introuvable : " + service;
-                    default -> "connexion à la console refusée (HTTP " + code + ")";
+                    case 401 -> Lang.tr("Unauthorized : reconnectez-vous (ksmc login)", "Unauthorized: sign in again (ksmc login)");
+                    case 403 -> Lang.tr("Forbidden : permission manquante (ksmc.service.console)", "Forbidden: missing permission (ksmc.service.console)");
+                    case 404 -> Lang.tr("NotFound : service introuvable : " + service, "NotFound: no such service: " + service);
+                    default -> Lang.tr("connexion à la console refusée (HTTP " + code + ")", "console connection refused (HTTP " + code + ")");
                 });
             }
-            throw CliException.api("console indisponible : " + e.getCause());
+            throw CliException.api(Lang.tr("console indisponible : " + e.getCause(), "console unavailable: " + e.getCause()));
         }
         try {
             if (reader == null) {

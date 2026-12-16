@@ -94,7 +94,7 @@ public final class Api {
             }
             return r;
         } catch (IOException e) {
-            throw CliException.api("connexion à " + server + " impossible : " + e.getMessage());
+            throw CliException.api(Lang.tr("connexion à " + server + " impossible : " + e.getMessage(), "cannot connect to " + server + ": " + e.getMessage()));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw CliException.api("interrompu");
@@ -112,7 +112,7 @@ public final class Api {
             }
             return JSON.readTree(response.body());
         } catch (IOException e) {
-            throw CliException.api("envoi vers " + server + " impossible : " + e.getMessage());
+            throw CliException.api(Lang.tr("envoi vers " + server + " impossible : " + e.getMessage(), "cannot upload to " + server + ": " + e.getMessage()));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw CliException.api("interrompu");
@@ -142,7 +142,7 @@ public final class Api {
         try (InputStream in = r.body()) {
             bytes = in.readAllBytes();
         } catch (IOException e) {
-            throw CliException.api("réponse illisible : " + e.getMessage());
+            throw CliException.api(Lang.tr("réponse illisible : " + e.getMessage(), "unreadable answer: " + e.getMessage()));
         }
         if (r.statusCode() >= 400) {
             throw error(r.statusCode(), bytes);

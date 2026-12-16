@@ -1,5 +1,7 @@
 // Page « File d'attente » du dashboard : qui attend, pour quelle task et depuis quand.
 export function mount(root, api) {
+  /** Texte dans la langue du dashboard (français si elle n'est pas transmise). */
+  const tr = (fr, en) => (api.lang === 'en' ? en : fr);
   const el = (tag, props = {}, ...children) => {
     const e = Object.assign(document.createElement(tag), props);
     e.append(...children);
@@ -17,14 +19,14 @@ export function mount(root, api) {
       const list = await r.json();
       error.hidden = true;
       if (!list.length) {
-        content.textContent = 'Personne n’attend.';
+        content.textContent = tr('Personne n’attend.', 'Nobody is waiting.');
         return;
       }
       const table = el('table');
-      table.createTHead().insertRow().append(...['Task', 'Position', 'Joueur', 'Places', 'Attente'].map((t) => el('th', { textContent: t })));
+      table.createTHead().insertRow().append(...['Task', 'Position', tr('Joueur', 'Player'), tr('Places', 'Seats'), tr('Attente', 'Waiting')].map((t) => el('th', { textContent: t })));
       const rows = table.createTBody();
       for (const p of list) {
-        rows.insertRow().append(...[p.task, p.position, p.player + (p.priority ? ' (prioritaire)' : ''), p.size, wait(p.waitingSeconds)]
+        rows.insertRow().append(...[p.task, p.position, p.player + (p.priority ? tr(' (prioritaire)', ' (priority)') : ''), p.size, wait(p.waitingSeconds)]
           .map((t) => el('td', { textContent: t })));
       }
       content.replaceChildren(table);
@@ -34,7 +36,7 @@ export function mount(root, api) {
     }
   }
 
-  root.replaceChildren(el('h1', { textContent: 'File d’attente' }), error, content);
+  root.replaceChildren(el('h1', { textContent: tr('File d’attente', 'Queue') }), error, content);
   refresh();
   const timer = setInterval(refresh, 5000);
   return () => clearInterval(timer);

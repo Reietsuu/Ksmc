@@ -114,7 +114,7 @@ public final class Output {
     }
 
     static void table(PrintWriter out, List<JsonNode> items, Columns columns) {
-        List<String> headers = new ArrayList<>(columns.columns.keySet());
+        List<String> headers = columns.columns.keySet().stream().map(Lang::text).toList();
         List<List<String>> rows = new ArrayList<>();
         for (JsonNode i : items) {
             List<String> row = new ArrayList<>();

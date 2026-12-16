@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import io.ksmc.cli.Api;
 import io.ksmc.cli.ApiErrors;
 import io.ksmc.cli.BaseCommand;
+import io.ksmc.cli.Lang;
 import io.ksmc.cli.Output;
 import java.io.IOException;
 import java.io.InputStream;
@@ -28,7 +29,7 @@ public final class BackupCommand extends BaseCommand {
     static Output.Columns columns() {
         return new Output.Columns()
                 .name(n -> n.path("id").asText()).col("SAUVEGARDE", "/id").col("TYPE", "/type")
-                .col("TAILLE", "/size").col("COPIE", n -> n.has("offsite") ? n.path("offsite").asBoolean() ? "oui" : "en attente" : "-").col("ÂGE", n -> Output.age(n.path("created")));
+                .col("TAILLE", "/size").col("COPIE", n -> n.has("offsite") ? n.path("offsite").asBoolean() ? Lang.tr("oui", "yes") : Lang.tr("en attente", "pending") : "-").col("ÂGE", n -> Output.age(n.path("created")));
     }
 
     static void download(Api api, String path, Path target) throws IOException {
@@ -49,7 +50,7 @@ public final class BackupCommand extends BaseCommand {
     }
 
     abstract static class Action extends BaseCommand {
-        @Parameters(index = "0", paramLabel = "SERVICE")
+        @Parameters(index = "0", paramLabel = "${bundle:SERVICE}")
         String name;
 
         String path() {
@@ -58,7 +59,7 @@ public final class BackupCommand extends BaseCommand {
     }
 
     abstract static class OneBackup extends Action {
-        @Parameters(index = "1", paramLabel = "SAUVEGARDE", description = "Identifiant donné par « list », ex. 20261214-030000")
+        @Parameters(index = "1", paramLabel = "${bundle:SAUVEGARDE}", description = "Identifiant donné par « list », ex. 20261214-030000")
         String id;
 
         @Override
@@ -83,13 +84,13 @@ public final class BackupCommand extends BaseCommand {
         @Override
         protected void run() {
             JsonNode r = api().post(path(), null);
-            out().println(name + " : sauvegarde " + r.path("id").asText() + " lancée");
+            out().println(Lang.tr(name + " : sauvegarde " + r.path("id").asText() + " lancée", name + ": backup " + r.path("id").asText() + " started"));
         }
     }
 
     @Command(name = "download", description = "Télécharger l'archive ZIP d'une sauvegarde")
     public static final class Download extends OneBackup {
-        @Parameters(index = "2", paramLabel = "FICHIER", arity = "0..1", description = "Défaut : <service>-<sauvegarde>.zip")
+        @Parameters(index = "2", paramLabel = "${bundle:FICHIER}", arity = "0..1", description = "Défaut : <service>-<sauvegarde>.zip")
         Path dest;
 
         @Override
@@ -105,7 +106,7 @@ public final class BackupCommand extends BaseCommand {
         @Override
         protected void run() {
             api().post(path() + "/restore", null);
-            out().println(name + " : restauration de " + id + " demandée, le service redémarre");
+            out().println(Lang.tr(name + " : restauration de " + id + " demandée, le service redémarre", name + ": restore of " + id + " requested, the service restarts"));
         }
     }
 
@@ -114,7 +115,7 @@ public final class BackupCommand extends BaseCommand {
         @Override
         protected void run() {
             api().delete(path());
-            out().println("sauvegarde " + id + " supprimée");
+            out().println(Lang.tr("sauvegarde " + id + " supprimée", "backup " + id + " deleted"));
         }
     }
 }

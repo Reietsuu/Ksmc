@@ -1,0 +1,249 @@
+{
+  "common": {
+    "loading": "Loading…",
+    "notFound": "Page not found",
+    "save": "Save",
+    "cancel": "Cancel",
+    "create": "Create",
+    "delete": "Delete",
+    "edit": "Edit",
+    "refresh": "Refresh",
+    "name": "Name",
+    "actions": "Actions",
+    "none": "Nothing here",
+    "confirmDelete": "Delete {{name}}?",
+    "error": "Error: {{message}}",
+    "saved": "Saved"
+  },
+  "nav": {
+    "menu": "Menu",
+    "overview": "Overview",
+    "tasks": "Tasks",
+    "groups": "Groups",
+    "services": "Services",
+    "templates": "Templates",
+    "players": "Players",
+    "software": "Software",
+    "modules": "Modules",
+    "accounts": "Users and tokens",
+    "audit": "Audit",
+    "backups": "Backups",
+    "modulePages": "Modules",
+    "page": {
+      "permissions": "Permissions",
+      "signs": "Signs",
+      "sanctions": "Sanctions",
+      "queue": "Queue"
+    }
+  },
+  "auth": {
+    "title": "Sign in to Ksmc",
+    "username": "Username",
+    "password": "Password",
+    "submit": "Sign in",
+    "invalid": "Wrong username or password",
+    "ssoWith": "Sign in with {{name}}",
+    "ssoDenied": "This account has no access to Ksmc. Ask an administrator.",
+    "ssoRefused": "The provider cancelled or refused the sign-in.",
+    "ssoExpired": "The sign-in expired, try again.",
+    "ssoFailed": "Single sign-on failed. The controller log says why.",
+    "logout": "Sign out",
+    "changePassword": "Change password",
+    "mustChange": "Choose a new password before you continue.",
+    "currentPassword": "Current password",
+    "newPassword": "New password"
+  },
+  "language": {
+    "other": "Français"
+  },
+  "theme": {
+    "dark": "Dark theme",
+    "light": "Light theme"
+  },
+  "events": {
+    "connected": "Live updates connected",
+    "disconnected": "Live updates disconnected"
+  },
+  "editor": {
+    "form": "Form"
+  },
+  "phase": {
+    "Running": "Running",
+    "Starting": "Starting",
+    "Preparing": "Preparing",
+    "Pending": "Pending",
+    "Stopping": "Stopping",
+    "Stopped": "Stopped",
+    "Failed": "Failed"
+  },
+  "overview": {
+    "players": "Players online",
+    "services": "Services",
+    "tasks": "Tasks",
+    "byPhase": "Services by phase",
+    "events": "Latest events",
+    "noEvents": "No event since this page was opened"
+  },
+  "tasks": {
+    "new": "New task",
+    "form": "Task form",
+    "environment": "Environment",
+    "software": "Software",
+    "version": "Version",
+    "memory": "Memory (MB)",
+    "min": "Minimum services",
+    "max": "Maximum services",
+    "templates": "Templates (comma-separated)",
+    "maintenance": "Maintenance",
+    "services": "Ready services",
+    "players": "Players",
+    "stateLabel": "State",
+    "range": "Services min–max",
+    "count": "Number of services",
+    "start": "Start",
+    "maintenanceOn": "Start maintenance",
+    "maintenanceOff": "End maintenance",
+    "state": {
+      "ok": "Normal",
+      "maintenance": "Maintenance",
+      "disabled": "Disabled",
+      "degraded": "Degraded"
+    }
+  },
+  "groups": {
+    "new": "New group",
+    "targets": "Target environments"
+  },
+  "services": {
+    "phase": "Phase",
+    "search": "Search",
+    "task": "Task",
+    "all": "All",
+    "address": "Address",
+    "pod": "Pod",
+    "started": "Started",
+    "restarts": "Restarts",
+    "message": "Message",
+    "start": "Start",
+    "stop": "Stop",
+    "restart": "Restart",
+    "definition": "Definition",
+    "resources": "Resources",
+    "tps": "TPS",
+    "heap": "Memory (JVM heap)",
+    "gc": "GC",
+    "gcValue": "{{n}} GC runs, {{seconds}} s in total"
+  },
+  "networkBackups": {
+    "title": "Network backups",
+    "help": "Templates, module data, tasks and groups. Worlds of static services are backed up on each service's page.",
+    "upload": "Upload an archive",
+    "running": "Working on {{id}}.",
+    "restarting": "Restore started: the current state is backed up, then the controller restarts. This can take a few minutes.",
+    "failed": "{{id}} failed: {{error}}",
+    "confirmRestore": "Restore {{id}}? The current templates, module data and configuration will be replaced, and the controller will restart."
+  },
+  "backups": {
+    "offsite": "Off-cluster copy",
+    "copied": "Done",
+    "notCopied": "Pending",
+    "title": "Backups",
+    "create": "Back up now",
+    "started": "Backup {{id}} started: it will appear in the list once finished.",
+    "empty": "No backups",
+    "date": "Date",
+    "type": "Type",
+    "size": "Size",
+    "manual": "Manual",
+    "scheduled": "Scheduled",
+    "restoring": "restore pending",
+    "download": "Download",
+    "restore": "Restore",
+    "confirmRestore": "Restore {{id}}? The service restarts and its current files are replaced."
+  },
+  "console": {
+    "title": "Console",
+    "command": "Command",
+    "placeholder": "Type a command (e.g. list)",
+    "readOnly": "Read-only",
+    "send": "Send",
+    "connected": "Connected",
+    "disconnected": "Disconnected"
+  },
+  "templates": {
+    "new": "New template",
+    "source": "Source",
+    "location": "Location",
+    "files": "Files",
+    "file": "File",
+    "size": "Size",
+    "directory": "Target folder",
+    "newFile": "New file",
+    "newFilePrompt": "Path of the new file",
+    "upload": "Upload files",
+    "uploadArchive": "Upload an archive",
+    "downloadArchive": "Download (zip)",
+    "download": "Download",
+    "uploaded": "{{count}} file(s) uploaded",
+    "empty": "Empty template",
+    "close": "Close",
+    "binary": "Binary file: download it to view it.",
+    "external": "External template ({{source}}): its files are managed outside Ksmc."
+  },
+  "software": {
+    "new": "New software",
+    "family": "Family",
+    "resolver": "Resolver"
+  },
+  "modules": {
+    "install": "Install a module",
+    "state": "State",
+    "enable": "Enable",
+    "disable": "Disable",
+    "noPage": "Module {{module}} has no page",
+    "phase": {
+      "Enabled": "Enabled",
+      "Disabled": "Disabled",
+      "Failed": "Failed",
+      "Pending": "Pending"
+    }
+  },
+  "players": {
+    "name": "Player",
+    "server": "Server",
+    "proxy": "Proxy",
+    "since": "Online since",
+    "send": "Send",
+    "message": "Message",
+    "kick": "Kick",
+    "none": "No players online",
+    "sendPrompt": "Service to send {{name}} to",
+    "messagePrompt": "Message for {{name}}",
+    "kickPrompt": "Reason for kicking {{name}} (optional)"
+  },
+  "audit": {
+    "time": "Date",
+    "user": "User",
+    "action": "Action",
+    "target": "Target",
+    "result": "Result"
+  },
+  "accounts": {
+    "sso": "single sign-on",
+    "tokens": "My API tokens",
+    "tokenName": "Token name",
+    "expiresInDays": "Expires in (days)",
+    "createToken": "Create a token",
+    "tokenOnce": "Copy this token now: it will not be shown again.",
+    "expires": "Expires",
+    "never": "Never",
+    "revoke": "Revoke",
+    "confirmRevoke": "Revoke token {{name}}?",
+    "users": "Users",
+    "role": "Role",
+    "createUser": "Create user",
+    "mustChange": "password change required",
+    "resetPassword": "Reset password",
+    "newPasswordPrompt": "New temporary password for {{name}}"
+  }
+}

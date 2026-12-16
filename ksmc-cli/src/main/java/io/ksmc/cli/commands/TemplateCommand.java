@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import io.ksmc.cli.Api;
 import io.ksmc.cli.BaseCommand;
 import io.ksmc.cli.CliException;
+import io.ksmc.cli.Lang;
 import io.ksmc.cli.Output;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -54,7 +55,7 @@ public final class TemplateCommand extends ResourceGroup {
 
     @Command(name = "ls", description = "Lister les fichiers d'un template storage")
     public static final class Ls extends BaseCommand {
-        @Parameters(paramLabel = "CHEMIN")
+        @Parameters(paramLabel = "${bundle:CHEMIN}")
         String template;
         @Mixin
         Output output;
@@ -69,9 +70,9 @@ public final class TemplateCommand extends ResourceGroup {
 
     @Command(name = "cat", description = "Afficher un fichier d'un template")
     public static final class Cat extends BaseCommand {
-        @Parameters(index = "0", paramLabel = "CHEMIN")
+        @Parameters(index = "0", paramLabel = "${bundle:CHEMIN}")
         String template;
-        @Parameters(index = "1", paramLabel = "FICHIER")
+        @Parameters(index = "1", paramLabel = "${bundle:FICHIER}")
         String file;
 
         @Override
@@ -90,11 +91,11 @@ public final class TemplateCommand extends ResourceGroup {
 
     @Command(name = "put", description = "Écrire un fichier d'un template (depuis un fichier local ou l'entrée standard)")
     public static final class Put extends BaseCommand {
-        @Parameters(index = "0", paramLabel = "CHEMIN")
+        @Parameters(index = "0", paramLabel = "${bundle:CHEMIN}")
         String template;
-        @Parameters(index = "1", paramLabel = "FICHIER", description = "Nom dans le template")
+        @Parameters(index = "1", paramLabel = "${bundle:FICHIER}", description = "Nom dans le template")
         String file;
-        @Parameters(index = "2", paramLabel = "LOCAL", description = "Fichier local (défaut : entrée standard)", arity = "0..1")
+        @Parameters(index = "2", paramLabel = "${bundle:LOCAL}", description = "Fichier local (défaut : entrée standard)", arity = "0..1")
         Path local;
 
         @Override
@@ -102,29 +103,29 @@ public final class TemplateCommand extends ResourceGroup {
             byte[] content = local == null ? System.in.readAllBytes() : Files.readAllBytes(local);
             api().call("PUT", files(template) + "/" + Api.encodePath(file), content,
                     Map.of("Content-Type", "application/octet-stream"));
-            out().println(template + "/" + file + " écrit (" + content.length + " octets)");
+            out().println(Lang.tr(template + "/" + file + " écrit (" + content.length + " octets)", template + "/" + file + " written (" + content.length + " bytes)"));
         }
     }
 
     @Command(name = "rm", description = "Supprimer un fichier ou un dossier d'un template")
     public static final class Rm extends BaseCommand {
-        @Parameters(index = "0", paramLabel = "CHEMIN")
+        @Parameters(index = "0", paramLabel = "${bundle:CHEMIN}")
         String template;
-        @Parameters(index = "1", paramLabel = "FICHIER")
+        @Parameters(index = "1", paramLabel = "${bundle:FICHIER}")
         String file;
 
         @Override
         protected void run() {
             api().delete(files(template) + "/" + Api.encodePath(file));
-            out().println(template + "/" + file + " supprimé");
+            out().println(Lang.tr(template + "/" + file + " supprimé", template + "/" + file + " deleted"));
         }
     }
 
     @Command(name = "push", description = "Envoyer un dossier (ou une archive .zip / .tar.gz) dans un template")
     public static final class Push extends BaseCommand {
-        @Parameters(index = "0", paramLabel = "CHEMIN")
+        @Parameters(index = "0", paramLabel = "${bundle:CHEMIN}")
         String template;
-        @Parameters(index = "1", paramLabel = "SOURCE")
+        @Parameters(index = "1", paramLabel = "${bundle:SOURCE}")
         Path source;
         @Option(names = "--merge", description = "Fusionner au lieu de remplacer le contenu")
         boolean merge;
@@ -134,7 +135,7 @@ public final class TemplateCommand extends ResourceGroup {
             byte[] archive = Files.isDirectory(source) ? zip(source) : Files.readAllBytes(source);
             JsonNode r = api().call("PUT", "/api/v1/templates/" + Api.encodePath(template) + "/archive"
                     + (merge ? "?mode=merge" : ""), archive, Map.of("Content-Type", "application/zip"));
-            out().println(template + " : " + r.path("files").asInt() + " fichier(s) envoyé(s)");
+            out().println(Lang.tr(template + " : " + r.path("files").asInt() + " fichier(s) envoyé(s)", template + ": " + r.path("files").asInt() + " file(s) uploaded"));
         }
 
         static byte[] zip(Path dir) throws IOException {
@@ -152,9 +153,9 @@ public final class TemplateCommand extends ResourceGroup {
 
     @Command(name = "pull", description = "Télécharger un template dans un dossier (ou un .zip)")
     public static final class Pull extends BaseCommand {
-        @Parameters(index = "0", paramLabel = "CHEMIN")
+        @Parameters(index = "0", paramLabel = "${bundle:CHEMIN}")
         String template;
-        @Parameters(index = "1", paramLabel = "DESTINATION")
+        @Parameters(index = "1", paramLabel = "${bundle:DESTINATION}")
         Path dest;
 
         @Override
@@ -176,7 +177,7 @@ public final class TemplateCommand extends ResourceGroup {
                     for (ZipEntry e = zip.getNextEntry(); e != null; e = zip.getNextEntry()) {
                         Path target = root.resolve(e.getName()).normalize();
                         if (!target.startsWith(root)) {
-                            throw CliException.api("entrée d'archive hors du dossier : " + e.getName());
+                            throw CliException.api(Lang.tr("entrée d'archive hors du dossier : " + e.getName(), "archive entry outside the folder: " + e.getName()));
                         }
                         if (!e.isDirectory()) {
                             Files.createDirectories(target.getParent());
@@ -185,7 +186,7 @@ public final class TemplateCommand extends ResourceGroup {
                         }
                     }
                 }
-                out().println(template + " → " + dest + " (" + count + " fichier(s))");
+                out().println(Lang.tr(template + " → " + dest + " (" + count + " fichier(s))", template + " → " + dest + " (" + count + " file(s))"));
             }
         }
     }

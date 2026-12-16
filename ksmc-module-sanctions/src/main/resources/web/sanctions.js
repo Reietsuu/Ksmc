@@ -1,5 +1,7 @@
 // Page « Sanctions » du dashboard : signalements à traiter, historique, ajout et levée des sanctions.
 export function mount(root, api) {
+  /** Texte dans la langue du dashboard (français si elle n'est pas transmise). */
+  const tr = (fr, en) => (api.lang === 'en' ? en : fr);
   let alive = true;
   const el = (tag, props = {}, ...children) => {
     const e = Object.assign(document.createElement(tag), props);
@@ -7,7 +9,7 @@ export function mount(root, api) {
     return e;
   };
   const date = (ms) => new Date(ms).toLocaleString();
-  const KINDS = { BAN: ['Bannissement', 'bans'], MUTE: ['Mute', 'mutes'], WARN: ['Avertissement', 'warnings'] };
+  const KINDS = { BAN: [tr('Bannissement', 'Ban'), 'bans'], MUTE: ['Mute', 'mutes'], WARN: [tr('Avertissement', 'Warning'), 'warnings'] };
   const kind = (s) => KINDS[s.type][0];
   const active = (s) => !s.revokedAt && (!s.expiresAt || s.expiresAt > Date.now());
   const error = el('p', { className: 'error', hidden: true });
@@ -34,17 +36,17 @@ export function mount(root, api) {
   }
 
   const field = (label, input) => el('label', {}, `${label} `, input);
-  const type = el('select', {}, el('option', { value: 'bans', textContent: 'Bannir' }), el('option', { value: 'mutes', textContent: 'Rendre muet' }),
-    el('option', { value: 'warnings', textContent: 'Avertir' }));
-  const player = el('input', { required: true, placeholder: 'nom ou UUID' });
-  const duration = el('input', { placeholder: 'perm', size: 8, title: '30m, 12h, 7d, 2w ; vide : définitif' });
+  const type = el('select', {}, el('option', { value: 'bans', textContent: tr('Bannir', 'Ban') }), el('option', { value: 'mutes', textContent: tr('Rendre muet', 'Mute') }),
+    el('option', { value: 'warnings', textContent: tr('Avertir', 'Warn') }));
+  const player = el('input', { required: true, placeholder: tr('nom ou UUID', 'name or UUID') });
+  const duration = el('input', { placeholder: 'perm', size: 8, title: tr('30m, 12h, 7d, 2w ; vide : définitif', '30m, 12h, 7d, 2w; empty: permanent') });
   const reason = el('input', { maxLength: 300 });
   type.addEventListener('change', () => {
     duration.disabled = type.value === 'warnings';
     reason.required = type.value === 'warnings';
   });
-  const form = el('form', { className: 'card' }, field('Action', type), ' ', field('Joueur', player), ' ', field('Durée', duration), ' ',
-    field('Motif', reason), ' ', el('button', { type: 'submit', textContent: 'Appliquer' }));
+  const form = el('form', { className: 'card' }, field('Action', type), ' ', field(tr('Joueur', 'Player'), player), ' ', field(tr('Durée', 'Duration'), duration), ' ',
+    field(tr('Motif', 'Reason'), reason), ' ', el('button', { type: 'submit', textContent: tr('Appliquer', 'Apply') }));
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     run(async () => {
@@ -58,24 +60,24 @@ export function mount(root, api) {
   onlyActive.addEventListener('change', () => run(async () => {}));
 
   function state(s) {
-    if (s.revokedAt) return `levée par ${s.revokedBy} le ${date(s.revokedAt)}`;
-    if (!s.expiresAt) return 'définitive';
-    return active(s) ? `jusqu'au ${date(s.expiresAt)}` : 'terminée';
+    if (s.revokedAt) return tr(`levée par ${s.revokedBy} le ${date(s.revokedAt)}`, `lifted by ${s.revokedBy} on ${date(s.revokedAt)}`);
+    if (!s.expiresAt) return tr('définitive', 'permanent');
+    return active(s) ? tr(`jusqu'au ${date(s.expiresAt)}`, `until ${date(s.expiresAt)}`) : tr('terminée', 'expired');
   }
 
   async function refreshReports() {
     const list = await call('GET', 'reports');
     if (!alive) return;
     if (!list.length) {
-      reports.textContent = 'Aucun signalement à traiter.';
+      reports.textContent = tr('Aucun signalement à traiter.', 'No open reports.');
       return;
     }
     const table = el('table');
-    table.createTHead().insertRow().append(...['Joueur', 'Motif', 'Serveur', 'Signalé par', 'Le', ''].map((t) => el('th', { textContent: t })));
+    table.createTHead().insertRow().append(...[tr('Joueur', 'Player'), tr('Motif', 'Reason'), tr('Serveur', 'Server'), tr('Signalé par', 'Reported by'), tr('Le', 'Date'), ''].map((t) => el('th', { textContent: t })));
     const rows = table.createTBody();
     for (const r of list) {
-      const done = el('button', { type: 'button', textContent: 'Traité' });
-      done.setAttribute('aria-label', `Marquer comme traité le signalement de ${r.player}`);
+      const done = el('button', { type: 'button', textContent: tr('Traité', 'Done') });
+      done.setAttribute('aria-label', tr(`Marquer comme traité le signalement de ${r.player}`, `Mark the report about ${r.player} as done`));
       done.addEventListener('click', () => run(() => call('DELETE', `reports/${encodeURIComponent(r.id)}`)));
       rows.insertRow().append(...[r.player, r.reason, r.server || '', r.reporter, date(r.createdAt)].map((t) => el('td', { textContent: t })),
         el('td', {}, done));
@@ -88,17 +90,17 @@ export function mount(root, api) {
     const list = await call('GET', `sanctions?active=${onlyActive.checked}`);
     if (!alive) return;
     if (!list.length) {
-      content.textContent = 'Aucune sanction.';
+      content.textContent = tr('Aucune sanction.', 'No sanctions.');
       return;
     }
     const table = el('table');
-    table.createTHead().insertRow().append(...['Joueur', 'Type', 'Motif', 'Par', 'Le', 'État', ''].map((t) => el('th', { textContent: t })));
+    table.createTHead().insertRow().append(...[tr('Joueur', 'Player'), 'Type', tr('Motif', 'Reason'), tr('Par', 'By'), tr('Le', 'Date'), tr('État', 'State'), ''].map((t) => el('th', { textContent: t })));
     const rows = table.createTBody();
     for (const s of list) {
       const actions = el('td');
       if (active(s)) {
-        const lift = el('button', { type: 'button', textContent: 'Lever' });
-        lift.setAttribute('aria-label', `Lever le ${kind(s).toLowerCase()} de ${s.player || s.uuid}`);
+        const lift = el('button', { type: 'button', textContent: tr('Lever', 'Lift') });
+        lift.setAttribute('aria-label', tr(`Lever le ${kind(s).toLowerCase()} de ${s.player || s.uuid}`, `Lift the ${kind(s).toLowerCase()} of ${s.player || s.uuid}`));
         lift.addEventListener('click', () => run(() => call('DELETE', `${KINDS[s.type][1]}/${encodeURIComponent(s.uuid)}`)));
         actions.append(lift);
       }
@@ -108,8 +110,8 @@ export function mount(root, api) {
     content.replaceChildren(table);
   }
 
-  root.replaceChildren(el('h1', { textContent: 'Sanctions' }), error, el('h2', { textContent: 'Signalements' }), reports,
-    el('h2', { textContent: 'Sanctions des joueurs' }), form, field('Seulement les sanctions en cours', onlyActive), content);
+  root.replaceChildren(el('h1', { textContent: 'Sanctions' }), error, el('h2', { textContent: tr('Signalements', 'Reports') }), reports,
+    el('h2', { textContent: tr('Sanctions des joueurs', 'Player sanctions') }), form, field(tr('Seulement les sanctions en cours', 'Active sanctions only'), onlyActive), content);
   run(async () => {});
   return () => { alive = false; };
 }

@@ -3,6 +3,7 @@ package io.ksmc.cli.commands;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.ksmc.cli.Api;
 import io.ksmc.cli.BaseCommand;
+import io.ksmc.cli.Lang;
 import io.ksmc.cli.Output;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -37,7 +38,7 @@ public final class TokenCommand extends BaseCommand {
 
     @Command(name = "create", description = "Créer un jeton (affiché une seule fois)")
     public static final class Create extends BaseCommand {
-        @Parameters(paramLabel = "NOM")
+        @Parameters(paramLabel = "${bundle:NOM}")
         String name;
         @Option(names = "--days", description = "Expiration en jours (défaut : jamais)")
         Integer days;
@@ -51,19 +52,19 @@ public final class TokenCommand extends BaseCommand {
             }
             JsonNode r = api().post("/api/v1/auth/tokens", body);
             out().println(r.path("token").asText());
-            err().println("jeton " + r.path("id").asText() + " créé : copiez-le, il ne sera plus affiché");
+            err().println(Lang.tr("jeton " + r.path("id").asText() + " créé : copiez-le, il ne sera plus affiché", "token " + r.path("id").asText() + " created: copy it, it will not be shown again"));
         }
     }
 
     @Command(name = "revoke", aliases = {"rm", "delete"}, description = "Révoquer un jeton")
     public static final class Revoke extends BaseCommand {
-        @Parameters(paramLabel = "ID")
+        @Parameters(paramLabel = "${bundle:ID}")
         String id;
 
         @Override
         protected void run() {
             api().delete("/api/v1/auth/tokens/" + Api.encode(id));
-            out().println("jeton " + id + " révoqué");
+            out().println(Lang.tr("jeton " + id + " révoqué", "token " + id + " revoked"));
         }
     }
 }

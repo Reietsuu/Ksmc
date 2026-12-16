@@ -61,7 +61,7 @@ final class ModuleCommands {
             }
             CommandLine[] holder = new CommandLine[1];
             CommandSpec group = CommandSpec.wrapWithoutInspection((Runnable) () -> holder[0].usage(holder[0].getOut()));
-            group.name(module.getKey()).usageMessage().description("Commandes du module " + module.getKey());
+            group.name(module.getKey()).usageMessage().description(Lang.tr("Commandes du module " + module.getKey(), "Commands of module " + module.getKey()));
             CommandLine groupLine = new CommandLine(group);
             holder[0] = groupLine;
             for (JsonNode c : module.getValue()) {
@@ -105,7 +105,7 @@ final class ModuleCommands {
             boolean gzip = magic.length == 2 && magic[0] == (byte) 0x1f && magic[1] == (byte) 0x8b;
             return gzip ? new java.util.zip.GZIPInputStream(in).readAllBytes() : in.readAllBytes();
         } catch (IOException | java.nio.file.InvalidPathException e) {
-            throw CliException.usage("fichier illisible : " + file);
+            throw CliException.usage(Lang.tr("fichier illisible : " + file, "unreadable file: " + file));
         }
     }
 
@@ -135,7 +135,7 @@ final class ModuleCommands {
                 }
             }
             if (path.matches(".*\\{[^}]+}.*")) {
-                throw CliException.usage("argument manquant pour " + path);
+                throw CliException.usage(Lang.tr("argument manquant pour " + path, "missing argument for " + path));
             }
             String url = "/api/v1/modules/" + Api.encode(module) + "/" + path.replaceFirst("^/", "") + Api.query(query);
             JsonNode r = main.api().call(c.path("httpMethod").asText("GET").toUpperCase(), url, body,

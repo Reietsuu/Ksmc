@@ -5,6 +5,7 @@ import io.ksmc.cli.Api;
 import io.ksmc.cli.BaseCommand;
 import io.ksmc.cli.CliException;
 import io.ksmc.cli.Config;
+import io.ksmc.cli.Lang;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.URI;
@@ -18,7 +19,7 @@ import picocli.CommandLine.Parameters;
         "Identifiants (demandés s'ils manquent) ou jeton d'API (--token)."})
 public final class LoginCommand extends BaseCommand {
 
-    @Parameters(paramLabel = "URL", description = "URL du controller, ex. http://localhost:8080")
+    @Parameters(paramLabel = "${bundle:URL}", description = "URL du controller, ex. http://localhost:8080")
     String url;
     @Option(names = {"-u", "--user"}, description = "Utilisateur (défaut : admin)", defaultValue = "admin")
     String user;
@@ -42,9 +43,9 @@ public final class LoginCommand extends BaseCommand {
     static String prompt(String label, boolean secret) {
         var console = System.console();
         if (console != null) {
-            return secret ? new String(console.readPassword("%s : ", label)) : console.readLine("%s : ", label);
+            return secret ? new String(console.readPassword(Lang.tr("%s : ", "%s: "), label)) : console.readLine(Lang.tr("%s : ", "%s: "), label);
         }
-        throw CliException.usage(label + " requis (option ou terminal interactif)");
+        throw CliException.usage(Lang.tr(label + " requis (option ou terminal interactif)", label + " required (option or interactive terminal)"));
     }
 
     @Override
@@ -64,7 +65,7 @@ public final class LoginCommand extends BaseCommand {
                 pw = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8)).readLine();
             }
             if (pw == null) {
-                pw = prompt("Mot de passe de " + user, true);
+                pw = prompt(Lang.tr("Mot de passe de " + user, "Password of " + user), true);
             }
             JsonNode session = new Api(server, null, null).post("/api/v1/auth/login",
                     Map.of("username", user, "password", pw));
@@ -73,23 +74,23 @@ public final class LoginCommand extends BaseCommand {
             ctx.refreshToken = session.path("refreshToken").asText();
             if (session.path("mustChangePassword").asBoolean()) {
                 String next = newPassword != null ? newPassword : System.console() != null
-                        ? prompt("Changement obligatoire — nouveau mot de passe", true) : null;
+                        ? prompt(Lang.tr("Changement obligatoire — nouveau mot de passe", "Change required — new password"), true) : null;
                 if (next == null) {
                     config.contexts.put(ctxName, ctx);
                     config.current = ctxName;
                     config.save();
-                    throw CliException.usage("changement de mot de passe exigé : « ksmc password » ou login --new-password");
+                    throw CliException.usage(Lang.tr("changement de mot de passe exigé : « ksmc password » ou login --new-password", "password change required: \"ksmc password\" or login --new-password"));
                 }
                 JsonNode renewed = new Api(server, ctx, null).post("/api/v1/auth/password",
                         Map.of("currentPassword", pw, "newPassword", next));
                 ctx.token = renewed.path("accessToken").asText();
                 ctx.refreshToken = renewed.path("refreshToken").asText();
-                out().println("mot de passe changé");
+                out().println(Lang.tr("mot de passe changé", "password changed"));
             }
         }
         config.contexts.put(ctxName, ctx);
         config.current = ctxName;
         config.save();
-        out().println("connecté à " + server + " en tant que " + ctx.user + " (contexte « " + ctxName + " »)");
+        out().println(Lang.tr("connecté à " + server + " en tant que " + ctx.user + " (contexte « " + ctxName + " »)", "signed in to " + server + " as " + ctx.user + " (context \"" + ctxName + "\")"));
     }
 }
