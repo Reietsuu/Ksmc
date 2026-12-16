@@ -1,0 +1,37 @@
+# Stockage S3 des tests e2e (copie des sauvegardes). Données perdues avec le Pod : ne pas réutiliser ailleurs.
+apiVersion: v1
+kind: Secret
+metadata: {name: e2e-s3}
+stringData: {access-key: e2e, secret-key: e2e-secret-key}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: e2e-s3}
+spec:
+  selector: {matchLabels: {app: e2e-s3}}
+  template:
+    metadata: {labels: {app: e2e-s3}}
+    spec:
+      initContainers:
+        - name: bucket
+          image: versity/versitygw:v1.12.0
+          command: [mkdir, -p, /data/sauvegardes]
+          volumeMounts: [{name: data, mountPath: /data}]
+      containers:
+        - name: s3
+          image: versity/versitygw:v1.12.0
+          args: [posix, /data]
+          env:
+            - {name: ROOT_ACCESS_KEY, valueFrom: {secretKeyRef: {name: e2e-s3, key: access-key}}}
+            - {name: ROOT_SECRET_KEY, valueFrom: {secretKeyRef: {name: e2e-s3, key: secret-key}}}
+          ports: [{containerPort: 7070}]
+          readinessProbe: {tcpSocket: {port: 7070}}
+          volumeMounts: [{name: data, mountPath: /data}]
+      volumes: [{name: data, emptyDir: {}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: e2e-s3}
+spec:
+  selector: {app: e2e-s3}
+  ports: [{port: 7070}]

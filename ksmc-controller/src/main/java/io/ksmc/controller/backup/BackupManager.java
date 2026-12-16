@@ -11,6 +11,7 @@ import io.ksmc.api.model.ServiceTask;
 import io.ksmc.api.model.ServiceTaskSpec;
 import io.ksmc.api.spi.ArtifactStorage;
 import io.ksmc.controller.reconciler.EventRecorder;
+import io.ksmc.controller.storage.MirroredStorage;
 import io.ksmc.wire.Wire;
 import io.ksmc.wire.manifest.BackupRequest;
 import io.ksmc.wire.manifest.ServiceManifest;
@@ -28,6 +29,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
@@ -47,8 +49,8 @@ public final class BackupManager {
         String send(String service, String command);
     }
 
-    /** Sauvegarde enregistrée. */
-    public record Info(String id, Instant created, long size, boolean manual) {
+    /** Sauvegarde enregistrée. {@code offsite} : copiée hors du cluster ; {@code null} si aucune copie n'est configurée. */
+    public record Info(String id, Instant created, long size, boolean manual, Boolean offsite) {
     }
 
     static final String PREFIX = "backups/";
@@ -72,6 +74,8 @@ public final class BackupManager {
     private final Consumer<Boolean> results;
     private final Clock clock;
     private final Map<String, Pending> pending = new ConcurrentHashMap<>();
+    /** Copies en échec déjà signalées : un seul événement par panne. */
+    private final Set<String> failedCopies = ConcurrentHashMap.newKeySet();
 
     /** @param results appelé à la fin de chaque sauvegarde ({@code true} = réussie), pour les métriques */
     public BackupManager(KubernetesClient client, ArtifactStorage storage, Commands commands, EventRecorder events,
@@ -243,7 +247,8 @@ public final class BackupManager {
             String id = key.substring(folder.length(), key.length() - ".zip".length());
             if (id.matches(BackupRequest.ID_PATTERN)) {
                 Instant created = LocalDateTime.parse(id.substring(0, 15), ID_FORMAT).toInstant(ZoneOffset.UTC);
-                out.add(new Info(id, created, storage.size(key), id.endsWith(MANUAL_SUFFIX)));
+                out.add(new Info(id, created, storage.size(key), id.endsWith(MANUAL_SUFFIX),
+                        storage instanceof MirroredStorage m ? m.isCopied(key) : null));
             }
         }
         out.sort(Comparator.comparing(Info::created).reversed());
@@ -263,7 +268,33 @@ public final class BackupManager {
         if (id.equals(restoringId(ns, name))) {
             throw new BackupException(409, "RestorePending", "restauration de " + id + " en attente");
         }
-        storage.delete(file(ns, name, id));
+        try {
+            storage.delete(file(ns, name, id));
+        } catch (IOException e) {
+            throw new BackupException(503, "StorageUnavailable", "suppression incomplète, à refaire : " + e.getMessage());
+        }
+    }
+
+    /** Fin d'une copie hors du cluster. */
+    public void copied(String key, String error) {
+        String[] parts = key.split("/"); // backups/<ns>/<service>/<id>.zip
+        if (parts.length != 4) {
+            return;
+        }
+        boolean report = error == null ? failedCopies.remove(key) : failedCopies.add(key);
+        if (!report) {
+            return;
+        }
+        CloudService svc = client.resources(CloudService.class).inNamespace(parts[1]).withName(parts[2]).get();
+        if (svc == null) {
+            return;
+        }
+        String id = parts[3].replace(".zip", "");
+        if (error == null) {
+            events.normal(svc, "BackupCopied", id);
+        } else {
+            events.warning(svc, "BackupCopyFailed", id + ": " + error);
+        }
     }
 
     private void requireExisting(String ns, String name, String id) throws BackupException, IOException {

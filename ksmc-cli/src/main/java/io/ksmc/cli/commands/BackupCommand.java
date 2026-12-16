@@ -53,7 +53,7 @@ public final class BackupCommand extends BaseCommand {
         protected void run() {
             output.list(out(), items(api().get(path()).path("backups")), new Output.Columns()
                     .name(n -> n.path("id").asText()).col("SAUVEGARDE", "/id").col("TYPE", "/type")
-                    .col("TAILLE", "/size").col("ÂGE", n -> Output.age(n.path("created"))));
+                    .col("TAILLE", "/size").col("COPIE", n -> n.has("offsite") ? n.path("offsite").asBoolean() ? "oui" : "en attente" : "-").col("ÂGE", n -> Output.age(n.path("created"))));
         }
     }
 

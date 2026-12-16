@@ -12,6 +12,8 @@ interface Backup {
   created: string;
   size: number;
   type: 'manual' | 'scheduled';
+  /** Copiée hors du cluster ; absent si aucune copie n'est configurée. */
+  offsite?: boolean;
 }
 
 /** Sauvegardes d'un service statique : liste et, avec la permission, sauvegarde, téléchargement, restauration. */
@@ -47,6 +49,7 @@ export function Backups({ service }: { service: string }) {
   });
   const allowed = can(P.SERVICE_BACKUP);
   const backups = list.data?.backups ?? [];
+  const offsite = backups.some((b) => b.offsite !== undefined);
   const finished = started !== undefined && backups.some((b) => b.id === started);
 
   return (
@@ -69,6 +72,7 @@ export function Backups({ service }: { service: string }) {
                 <th>{t('backups.date')}</th>
                 <th>{t('backups.type')}</th>
                 <th>{t('backups.size')}</th>
+                {offsite && <th>{t('backups.offsite')}</th>}
                 {allowed && <th />}
               </tr>
             </thead>
@@ -81,6 +85,9 @@ export function Backups({ service }: { service: string }) {
                   </td>
                   <td data-label={t('backups.type')}>{t(`backups.${b.type}`)}</td>
                   <td data-label={t('backups.size')}>{formatBytes(b.size)}</td>
+                  {offsite && (
+                    <td data-label={t('backups.offsite')}>{t(b.offsite ? 'backups.copied' : 'backups.notCopied')}</td>
+                  )}
                   {allowed && (
                     <td>
                       <div className="row">

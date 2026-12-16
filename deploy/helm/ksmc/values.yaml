@@ -32,6 +32,19 @@ storage:
   # Vide = StorageClass par défaut du cluster
   storageClassName: ""
 
+# Copie des sauvegardes hors du cluster, vers un stockage compatible S3. Voir docs/USAGE.md#sauvegardes.
+backups:
+  offsite:
+    # Vide = pas de copie.
+    bucket: ""
+    # ex. https://s3.eu-west-3.amazonaws.com
+    endpoint: ""
+    region: us-east-1
+    # Dossier dans le bucket ; un par cluster si plusieurs partagent le même bucket.
+    prefix: ""
+    # Secret existant avec les clés access-key et secret-key.
+    existingSecret: ""
+
 # Images des services Minecraft (une variante par version de Java : <tag>-java8, -java17, -java21, -java25).
 runtime:
   image:

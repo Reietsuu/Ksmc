@@ -76,6 +76,23 @@ spec:
               value: {{ .Values.controller.logLevel | quote }}
             - name: KSMC_LOG_FORMAT
               value: {{ .Values.controller.logFormat | default "TEXT" | upper | quote }}
+            {{- with .Values.backups.offsite }}
+            {{- if .bucket }}
+            {{- $secret := required "backups.offsite.existingSecret est requis (clés access-key et secret-key)" .existingSecret }}
+            - name: KSMC_BACKUP_S3_BUCKET
+              value: {{ .bucket | quote }}
+            - name: KSMC_BACKUP_S3_ENDPOINT
+              value: {{ required "backups.offsite.endpoint est requis" .endpoint | quote }}
+            - name: KSMC_BACKUP_S3_REGION
+              value: {{ .region | quote }}
+            - name: KSMC_BACKUP_S3_PREFIX
+              value: {{ .prefix | quote }}
+            - name: KSMC_BACKUP_S3_ACCESS_KEY
+              valueFrom: {secretKeyRef: {name: {{ $secret }}, key: access-key}}
+            - name: KSMC_BACKUP_S3_SECRET_KEY
+              valueFrom: {secretKeyRef: {name: {{ $secret }}, key: secret-key}}
+            {{- end }}
+            {{- end }}
             {{- with .Values.controller.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}

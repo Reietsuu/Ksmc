@@ -63,6 +63,9 @@ import io.ksmc.controller.software.BuildJobRunner;
 import io.ksmc.controller.software.JdkResolverContext;
 import io.ksmc.controller.software.SoftwareCatalog;
 import io.ksmc.controller.storage.FileArtifactStorage;
+import io.ksmc.controller.storage.MirroredStorage;
+import io.ksmc.controller.storage.S3ArtifactStorage;
+import io.ksmc.controller.storage.S3Config;
 import io.ksmc.controller.task.ScalingStrategies;
 import io.ksmc.controller.template.ConfigMapTemplateSource;
 import io.ksmc.controller.template.GitTemplateSource;
@@ -140,8 +143,19 @@ public final class KsmcController {
             }
         }, clock);
         bridges.onFrozen(metrics::serviceFrozen);
-        BackupManager backups = new BackupManager(client, storage, nats::sendCommand, events, metrics::backupFinished, clock);
+        // Sauvegardes recopiées hors du cluster si un stockage S3 est configuré.
+        MirroredStorage mirror = S3Config.backups(System.getenv())
+                .map(s3 -> new MirroredStorage(storage, new S3ArtifactStorage(s3, clock), "backups/", clock)).orElse(null);
+        BackupManager backups = new BackupManager(client, mirror == null ? storage : mirror, nats::sendCommand, events,
+                metrics::backupFinished, clock);
         manifests.withBackups(backups);
+        if (mirror != null) {
+            metrics.backupCopiesPending(mirror::missing);
+            mirror.onCopy((key, error) -> {
+                metrics.backupCopied(error == null);
+                backups.copied(key, error);
+            }).start();
+        }
 
         // Client laissé ouvert à l'arrêt de l'opérateur : il sert encore au journal d'audit et à rendre le verrou.
         Operator operator = new Operator(o -> o.withKubernetesClient(client).withCloseClientOnStop(false)
@@ -218,6 +232,9 @@ public final class KsmcController {
             LOG.info("Arrêt du controller");
             http.close();
             backupScheduler.close();
+            if (mirror != null) {
+                mirror.close();
+            }
             operator.stop();
             deletions.close();
             modules.disableAll();
