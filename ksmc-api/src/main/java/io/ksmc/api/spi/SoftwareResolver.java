@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * Sait obtenir un logiciel serveur/proxy à partir d'une {@link SoftwareDefinition}
- * ({@code spec.resolver.type}). Intégrés : {@code url}, {@code papermc}, {@code jenkins}, {@code github-releases}, {@code buildtools},
+ * ({@code spec.resolver.type}). Intégrés : {@code url}, {@code papermc}, {@code purpur}, {@code jenkins}, {@code github-releases}, {@code buildtools},
  * {@code fabric-meta}, {@code forge-installer}, {@code neoforge-installer}. Un module peut en ajouter.
  */
 public interface SoftwareResolver {

@@ -58,6 +58,7 @@ import io.ksmc.controller.reconciler.ServiceGroupReconciler;
 import io.ksmc.controller.reconciler.ServiceTaskReconciler;
 import io.ksmc.controller.reconciler.SoftwareDefinitionReconciler;
 import io.ksmc.controller.service.ArtifactCache;
+import io.ksmc.controller.service.GeyserPlugins;
 import io.ksmc.controller.service.ModrinthMods;
 import io.ksmc.controller.service.PodFactory;
 import io.ksmc.controller.service.ServiceManifestBuilder;
@@ -121,7 +122,8 @@ public final class KsmcController {
         ServiceSoftware software = new ServiceSoftware(client, catalog, artifacts,
                 new BuildJobRunner(client, storage, config), config);
         ServiceManifestBuilder manifests = new ServiceManifestBuilder(client, software, templates, storage, config)
-                .withMods(new ModrinthMods(new JdkResolverContext(), clock));
+                .withMods(new ModrinthMods(new JdkResolverContext(), clock))
+                .withGeyser(new GeyserPlugins(new JdkResolverContext(), clock));
         EventRecorder events = new EventRecorder(client);
         BridgeHub bridges = new BridgeHub(client, config.namespace(), nats, clock);
         nats.onReady(m -> {

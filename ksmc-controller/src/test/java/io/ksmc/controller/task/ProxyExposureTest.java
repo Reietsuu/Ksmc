@@ -51,4 +51,25 @@ class ProxyExposureTest {
         var svc = ProxyExposure.build(task("expose: {loadBalancerSourceRanges: [10.0.0.0/8]}"));
         assertThat(svc.getSpec().getLoadBalancerSourceRanges()).containsExactly("10.0.0.0/8");
     }
+
+    @Test
+    void bedrockOpensTcpAndUdpAndAdvertisesThePublicAddress() {
+        ServiceTask t = task("""
+                expose:
+                  type: NodePort
+                  bedrock: {nodePort: 30132, advertiseAddresses: [play.example.com, "203.0.113.5:40000", "2001:db8::1"]}
+                """);
+        var svc = ProxyExposure.build(t);
+        assertThat(svc.getSpec().getPorts()).extracting(p -> p.getName() + " " + p.getProtocol() + " " + p.getPort() + " " + p.getNodePort())
+                .containsExactly("minecraft TCP 25565 null", "bedrock-tcp TCP 19132 30132", "bedrock-udp UDP 19132 30132");
+        assertThat(ProxyExposure.bedrockOptions(t.getSpec().expose, svc)).contains("-DgeyserTransport=nethernet",
+                "-DgeyserAdvertiseAddresses=play.example.com:30132,203.0.113.5:40000,[2001:db8::1]:30132");
+
+        ServiceTask lb = task("expose: {bedrock: {port: 19200}}");
+        var exposed = ProxyExposure.build(lb);
+        assertThat(ProxyExposure.bedrockOptions(lb.getSpec().expose, exposed)).noneMatch(o -> o.contains("Advertise"));
+        var ready = exposed.edit().withNewStatus().withNewLoadBalancer().addNewIngress().withIp("198.51.100.7").endIngress()
+                .endLoadBalancer().endStatus().build();
+        assertThat(ProxyExposure.bedrockOptions(lb.getSpec().expose, ready)).contains("-DgeyserAdvertiseAddresses=198.51.100.7:19200");
+    }
 }

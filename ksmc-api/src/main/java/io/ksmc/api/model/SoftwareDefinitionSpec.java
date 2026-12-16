@@ -34,7 +34,7 @@ public class SoftwareDefinitionSpec {
 
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     public static class Resolver {
-        /** Type de résolveur : url, papermc, jenkins, github-releases, buildtools, fabric-meta, forge-installer, neoforge-installer, ou fourni par un module. */
+        /** Type de résolveur : url, papermc, purpur, jenkins, github-releases, buildtools, fabric-meta, forge-installer, neoforge-installer, ou fourni par un module. */
         @Required
         public String type;
         /** Paramètres propres au résolveur (ex. {@code project: paper}, {@code url: https://.../{version}.jar}). */
