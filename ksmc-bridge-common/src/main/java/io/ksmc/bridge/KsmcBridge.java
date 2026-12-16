@@ -47,6 +47,12 @@ public final class KsmcBridge implements AutoCloseable {
     private final ServiceRegistry registry = new ServiceRegistry();
     private final Map<String, String> customProperties = new ConcurrentHashMap<String, String>();
     private final Map<String, PlayerInfo> players = new ConcurrentHashMap<String, PlayerInfo>();
+    /** Proxies : joueurs de tout le réseau. */
+    private final NetworkPlayers network = new NetworkPlayers(new NetworkPlayers.Ticker() {
+        public long nanos() {
+            return System.nanoTime();
+        }
+    });
     private final List<Subscription> subscriptions = new ArrayList<Subscription>();
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(new ThreadFactory() {
         public Thread newThread(Runnable r) {
@@ -179,6 +185,11 @@ public final class KsmcBridge implements AutoCloseable {
         });
         subscribePlayerActions();
         if (env.isProxy()) {
+            subscriptions.add(messaging.keyValue(BridgeSubjects.PLAYERS_BUCKET).watchWithCurrent(">", new KeyValueApi.Watcher() {
+                public void changed(KeyValueApi.Entry entry) {
+                    network.apply(entry);
+                }
+            }));
             follow(party.entries, new Consumer<String>() {
                 public void accept(String key) {
                     if (io.ksmc.wire.party.Party.SETTINGS_KEY.equals(key)) {
@@ -841,39 +852,25 @@ public final class KsmcBridge implements AutoCloseable {
         return m;
     }
 
-    /** Joueurs en ligne sur tout le réseau (bucket {@code players}). */
+    /** Joueurs en ligne sur tout le réseau, d'après la copie locale de ce proxy ; ceux de ce proxy y sont toujours. */
     List<PlayerInfo> networkPlayerList() {
-        NatsMessaging m = connected();
+        connected();
         List<PlayerInfo> out = new ArrayList<PlayerInfo>();
-        try {
-            io.nats.client.KeyValue kv = m.connection().keyValue(
-                    io.ksmc.messaging.nats.Subjects.bucket(env.namespace, BridgeSubjects.PLAYERS_BUCKET));
-            for (String key : kv.keys()) {
-                io.nats.client.api.KeyValueEntry e = kv.get(key);
-                if (e != null && e.getValue() != null) {
-                    out.add(Wire.fromJson(new String(e.getValue(), UTF8), PlayerInfo.class));
-                }
-            }
-        } catch (Exception e) {
-            if (e.getMessage() == null || !e.getMessage().contains("no keys")) {
-                throw new IllegalStateException("registre des joueurs indisponible : " + e.getMessage(), e);
+        for (PlayerInfo p : network.all()) {
+            if (!players.containsKey(p.uuid)) {
+                out.add(p);
             }
         }
+        out.addAll(players.values());
         return out;
     }
 
     private java.util.Set<String> networkPlayerIds() {
-        try {
-            return new java.util.HashSet<String>(connected().connection().keyValue(
-                    io.ksmc.messaging.nats.Subjects.bucket(env.namespace, BridgeSubjects.PLAYERS_BUCKET)).keys());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("interrompu", e);
-        } catch (java.io.IOException e) {
-            throw new IllegalStateException(e.getMessage(), e);
-        } catch (io.nats.client.JetStreamApiException e) {
-            throw new IllegalStateException(e.getMessage(), e);
+        java.util.Set<String> out = new java.util.HashSet<String>();
+        for (PlayerInfo p : networkPlayerList()) {
+            out.add(p.uuid);
         }
+        return out;
     }
 
     // ---- Annonces réseau -------------------------------------------------------------------------

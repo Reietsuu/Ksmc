@@ -6,8 +6,8 @@ import io.ksmc.wire.bridge.BridgeSubjects;
 import io.ksmc.wire.bridge.PlayerAction;
 import io.ksmc.wire.bridge.PlayerInfo;
 import io.ksmc.wire.messaging.KeyValueApi;
+import io.ksmc.wire.messaging.MessagingException;
 import io.nats.client.Message;
-import io.nats.client.api.KeyValueEntry;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -36,18 +36,10 @@ public final class PlayerService {
     public List<PlayerInfo> list() {
         List<PlayerInfo> out = new ArrayList<>();
         try {
-            var kv = m().connection().keyValue(io.ksmc.messaging.nats.Subjects.bucket(
-                    m().identity().namespace, BridgeSubjects.PLAYERS_BUCKET));
-            for (String key : kv.keys()) {
-                KeyValueEntry e = kv.get(key);
-                if (e != null && e.getValue() != null) {
-                    out.add(Wire.fromJson(new String(e.getValue(), StandardCharsets.UTF_8), PlayerInfo.class));
-                }
+            for (KeyValueApi.Entry e : m().entries(BridgeSubjects.PLAYERS_BUCKET)) {
+                out.add(Wire.fromJson(e.valueAsString(), PlayerInfo.class));
             }
-        } catch (Exception e) {
-            if (e.getMessage() != null && e.getMessage().contains("no keys")) {
-                return out;
-            }
+        } catch (MessagingException e) {
             throw new IllegalStateException("players registry unavailable: " + e.getMessage(), e);
         }
         out.sort(Comparator.comparing(p -> p.name.toLowerCase()));

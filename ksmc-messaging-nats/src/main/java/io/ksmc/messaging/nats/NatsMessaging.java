@@ -123,11 +123,20 @@ public final class NatsMessaging implements MessagingTransport {
 
     @Override
     public KeyValueApi keyValue(String bucket) {
+        return new NatsKeyValue(keyValueOf(bucket));
+    }
+
+    private io.nats.client.KeyValue keyValueOf(String bucket) {
         try {
-            return new NatsKeyValue(connection.keyValue(Subjects.bucket(identity.namespace, bucket)));
+            return connection.keyValue(Subjects.bucket(identity.namespace, bucket));
         } catch (IOException e) {
             throw new MessagingException("Unavailable", e.getMessage(), e);
         }
+    }
+
+    /** Toutes les entrées d'un bucket, lues en un seul passage (et non une requête par clé). */
+    public java.util.List<KeyValueApi.Entry> entries(String bucket) {
+        return new NatsKeyValue(keyValueOf(bucket)).entries();
     }
 
     @Override

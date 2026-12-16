@@ -97,4 +97,41 @@ final class NatsKeyValue implements KeyValueApi {
             throw new MessagingException("Unavailable", e.getMessage(), e);
         }
     }
+
+    /** Valeurs actuelles de toutes les clés : une surveillance arrêtée à la fin de l'état initial. */
+    java.util.List<Entry> entries() {
+        final java.util.List<Entry> out = java.util.Collections.synchronizedList(new java.util.ArrayList<Entry>());
+        final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        try {
+            NatsKeyValueWatchSubscription sub = kv.watch(">", new KeyValueWatcher() {
+                @Override
+                public void watch(KeyValueEntry e) {
+                    out.add(new Entry(e.getKey(), e.getValue(), e.getRevision()));
+                }
+
+                @Override
+                public void endOfData() {
+                    done.countDown();
+                }
+            }, KeyValueWatchOption.IGNORE_DELETE);
+            try {
+                if (!done.await(10, java.util.concurrent.TimeUnit.SECONDS)) {
+                    throw new MessagingException("Unavailable", "lecture du bucket trop longue");
+                }
+            } finally {
+                sub.unsubscribe();
+            }
+        } catch (IOException | JetStreamApiException e) {
+            throw new MessagingException("Unavailable", e.getMessage(), e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new MessagingException("Unavailable", "interrompu", e);
+        }
+        // Une clé modifiée pendant la lecture peut apparaître deux fois : la dernière valeur compte.
+        java.util.Map<String, Entry> last = new java.util.LinkedHashMap<String, Entry>();
+        for (Entry e : out.toArray(new Entry[0])) {
+            last.put(e.key, e);
+        }
+        return new java.util.ArrayList<Entry>(last.values());
+    }
 }
