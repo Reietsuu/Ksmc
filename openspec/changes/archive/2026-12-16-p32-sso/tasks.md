@@ -4,4 +4,4 @@
 - [x] 1.2 Chart et dashboard + tests
 - [x] 1.3 Documentation
 - [x] 1.4 Essai avec un vrai fournisseur (Keycloak)
-- [ ] 1.5 CI verte
+- [x] 1.5 CI verte

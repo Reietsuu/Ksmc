@@ -4,4 +4,4 @@
 - [x] 1.2 Fournisseur Vault + tests
 - [x] 1.3 E2E : PNJ sur 1.8.8 et sur le dernier Paper
 - [x] 1.4 Documentation
-- [ ] 1.5 CI verte
+- [x] 1.5 CI verte

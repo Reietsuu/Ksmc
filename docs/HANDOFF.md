@@ -1,6 +1,6 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-16 (p34)
+Dernière mise à jour : 2026-12-16 (v0.8.0)
 
 - **p25** (branche `feat/p25-offsite-backups`) : sauvegardes copiées vers S3 (`MirroredStorage`, `S3ArtifactStorage`, `backups.offsite`).
 - **p26** (branche `feat/p26-network-backups`, au-dessus de p25) : sauvegarde du réseau (`NetworkBackups`) ; restauration appliquée au
@@ -13,7 +13,7 @@ Dernière mise à jour : 2026-12-16 (p34)
 - **p32** (branche `feat/p32-sso`, au-dessus de p31) : connexion unique OpenID Connect (`OidcClient`, `OidcApi`).
 - **p33** (branche `feat/p33-english`, au-dessus de p32) : dashboard et CLI en anglais (`i18n/`, `Lang`).
 - **p34** (branche `feat/p34-load-tests`, au-dessus de p33) : essai de charge (`scripts/load-kind.sh`) et corrections (`NetworkPlayers`, `BridgeHub.enqueue`).
-- **Suite demandée par le propriétaire** (2026-12-16), une PR par sujet : tous écrits, PR #46 à #56 à merger dans l'ordre (#51 d'abord). Ses essais avec un vrai client sont reportés.
+- **v0.8.0** (2026-12-16) : p25 à p34 (PR #46 à #56), tous archivés. Restent les essais du propriétaire avec un vrai client (Java, Bedrock).
 - **v0.7.1** (2026-12-15) : corrige la v0.7.0, qui fait planter NeoForge 26.1 et 26.2 au démarrage (classe de configuration renommée en 26.3).
 - **p24** (PR #44) : `scripts/e2e-kind.sh` essaie les bridges Fabric et NeoForge dans de vrais serveurs (`:ksmc-e2e:moddedTest`). La CI peut
   donc devenir rouge à la sortie d'une version de Minecraft.
