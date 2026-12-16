@@ -13,6 +13,7 @@ import io.ksmc.api.module.RestRoutes.Response;
 import io.ksmc.api.module.SignedMirror;
 import io.ksmc.wire.Wire;
 import io.ksmc.wire.messaging.ChannelMessage;
+import io.ksmc.wire.signs.NpcInfo;
 import io.ksmc.wire.signs.SignBoard;
 import io.ksmc.wire.signs.SignInfo;
 import io.ksmc.wire.signs.SignSettings;
@@ -26,13 +27,14 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.TreeMap;
 import java.util.function.Predicate;
 
 /**
- * Panneaux de connexion. La liste vit dans {@code signs.json} (dossier du module) ; le bucket signé {@code signs} en est une
+ * Panneaux et PNJ de connexion. Les listes vivent dans {@code signs.json} et {@code npcs.json} (dossier du module) ; le bucket signé {@code signs} en est une
  * copie, avec les textes de la configuration, que les bridges affichent.
  */
 public final class SignsModule implements KsmcModule {
@@ -44,6 +46,8 @@ public final class SignsModule implements KsmcModule {
     private ModuleContext ctx;
     private SignedMirror mirror;
     private Path file;
+    private Path npcFile;
+    private final Map<String, NpcInfo> npcs = new TreeMap<>();
     private final Map<String, SignInfo> signs = new TreeMap<>();
     private volatile String settings = Wire.toJson(new SignSettings());
     private volatile boolean ingame = true;
@@ -59,6 +63,12 @@ public final class SignsModule implements KsmcModule {
             if (Files.exists(file)) {
                 for (SignInfo s : Wire.fromJson(Files.readString(file), SignInfo[].class)) {
                     signs.put(s.id, s);
+                }
+            }
+            npcFile = ctx.dataDirectory().resolve("npcs.json");
+            if (Files.exists(npcFile)) {
+                for (NpcInfo n : Wire.fromJson(Files.readString(npcFile), NpcInfo[].class)) {
+                    npcs.put(n.id, n);
                 }
             }
         } catch (IOException e) {
@@ -77,7 +87,7 @@ public final class SignsModule implements KsmcModule {
         mirror.stop();
     }
 
-    /** {@code layouts}, {@code hiddenStates} et {@code ingame} ; une erreur garde les réglages précédents. */
+    /** {@code layouts}, {@code hiddenStates}, {@code npcText} et {@code ingame} ; une erreur garde les réglages précédents. */
     @Override
     public void onConfigChanged(JsonNode config) {
         SignSettings s = new SignSettings();
@@ -97,6 +107,7 @@ public final class SignsModule implements KsmcModule {
             s.hiddenStates = new ArrayList<>();
             config.get("hiddenStates").forEach(state -> s.hiddenStates.add(state.asText()));
         }
+        s.npcText = config.path("npcText").asText(s.npcText);
         ingame = config.path("ingame").asBoolean(true);
         settings = Wire.toJson(s);
         mirror.changed(SignBoard.SETTINGS_KEY);
@@ -108,6 +119,7 @@ public final class SignsModule implements KsmcModule {
         Map<String, String> out = new LinkedHashMap<>();
         out.put(SignBoard.SETTINGS_KEY, settings);
         signs.forEach((id, s) -> out.put(SignBoard.SIGN_KEY + id, Wire.toJson(s)));
+        npcs.forEach((id, n) -> out.put(SignBoard.NPC_KEY + id, Wire.toJson(n)));
         return out;
     }
 
@@ -116,15 +128,66 @@ public final class SignsModule implements KsmcModule {
                 .thenComparingLong(s -> s.createdAt)).toList();
     }
 
-    private SignInfo create(SignInfo wanted) {
-        for (String task : Arrays.asList(wanted.task, wanted.target)) {
+    private void check(String in, String target, String world) {
+        for (String task : Arrays.asList(in, target)) {
             if (task == null || !task.matches("[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?") || !taskExists.test(task)) {
                 throw new NoSuchElementException("task inconnue : " + task);
             }
         }
-        if (wanted.world == null || wanted.world.isBlank() || wanted.world.length() > 128) {
+        if (world == null || world.isBlank() || world.length() > 128) {
             throw new IllegalArgumentException("monde invalide");
         }
+    }
+
+    private synchronized NpcInfo createNpc(NpcInfo n) {
+        check(n.task, n.target, n.world);
+        if (!(Math.abs(n.x) < 3e7 && Math.abs(n.y) < 1e5 && Math.abs(n.z) < 3e7 && Math.abs(n.yaw) <= 360)) {
+            throw new IllegalArgumentException("position invalide");
+        }
+        n.type = n.type == null || n.type.isBlank() ? "VILLAGER" : n.type.trim().toUpperCase(Locale.ROOT);
+        if (!n.type.matches("[A-Z_]{1,40}")) {
+            throw new IllegalArgumentException("type d'entité invalide");
+        }
+        n.id = n.computeId();
+        n.createdAt = System.currentTimeMillis();
+        Map<String, NpcInfo> next = new TreeMap<>(npcs);
+        next.put(n.id, n);
+        if (next.size() > MAX_SIGNS) {
+            throw new IllegalArgumentException("limite de " + MAX_SIGNS + " PNJ atteinte");
+        }
+        saveNpcs(next);
+        mirror.changed(SignBoard.NPC_KEY + n.id);
+        return n;
+    }
+
+    private synchronized void removeNpc(String id) {
+        Map<String, NpcInfo> next = new TreeMap<>(npcs);
+        if (next.remove(id) == null) {
+            throw new NoSuchElementException("PNJ inconnu");
+        }
+        saveNpcs(next);
+        mirror.changed(SignBoard.NPC_KEY + id);
+    }
+
+    /** Écrit puis applique : rien n'est diffusé qui serait oublié au redémarrage. */
+    private void saveNpcs(Map<String, NpcInfo> next) {
+        try {
+            Path tmp = npcFile.resolveSibling("npcs.json.tmp");
+            Files.writeString(tmp, Wire.toJson(next.values()));
+            Files.move(tmp, npcFile, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        npcs.clear();
+        npcs.putAll(next);
+    }
+
+    private synchronized List<NpcInfo> npcList() {
+        return List.copyOf(npcs.values());
+    }
+
+    private SignInfo create(SignInfo wanted) {
+        check(wanted.task, wanted.target, wanted.world);
         // L'id est recalculé : celui d'une demande venue du jeu n'est pas fiable.
         SignInfo s = new SignInfo(wanted.task, wanted.world, wanted.x, wanted.y, wanted.z, wanted.target);
         synchronized (this) {
@@ -173,6 +236,14 @@ public final class SignsModule implements KsmcModule {
             return m.reply("gestion en jeu désactivée (config.ingame du module signs)");
         }
         try {
+            if (m.message.equals("createNpc")) {
+                createNpc(m.data(NpcInfo.class));
+                return m.reply("ok");
+            }
+            if (m.message.equals("removeNpc")) {
+                removeNpc(m.data(NpcInfo.class).computeId());
+                return m.reply("ok");
+            }
             SignInfo s = m.data(SignInfo.class);
             switch (m.message) {
                 case "create" -> create(s);
@@ -199,6 +270,30 @@ public final class SignsModule implements KsmcModule {
             remove(r.pathParam("id"));
             return null;
         });
+        route(Method.GET, "npcs", READ, r -> npcList());
+        route(Method.POST, "npcs", WRITE, r -> {
+            NpcInfo n = new NpcInfo();
+            n.task = r.queryParam("task");
+            n.target = r.queryParam("target");
+            n.world = r.queryParam("world");
+            n.x = number(r, "x");
+            n.y = number(r, "y");
+            n.z = number(r, "z");
+            n.yaw = r.queryParam("yaw") == null ? 0 : (float) number(r, "yaw");
+            n.type = r.queryParam("type");
+            return createNpc(n);
+        });
+        route(Method.DELETE, "npcs/{id}", WRITE, r -> {
+            removeNpc(r.pathParam("id"));
+            return null;
+        });
+        command("npcs", "Liste les PNJ", "GET", "npcs");
+        command("npc-create", "Place un PNJ", "POST", "npcs",
+                new Argument("task", "task des serveurs où il se trouve", true), new Argument("target", "task où il envoie", true),
+                new Argument("world", "monde", true), new Argument("x", "x", true), new Argument("y", "y", true),
+                new Argument("z", "z", true), new Argument("yaw", "direction du regard, en degrés", false),
+                new Argument("type", "entité, VILLAGER par défaut", false));
+        command("npc-delete", "Supprime un PNJ", "DELETE", "npcs/{id}", new Argument("id", "voir npcs", true));
         command("list", "Liste les panneaux", "GET", "signs");
         command("create", "Déclare un panneau existant du monde", "POST", "signs",
                 new Argument("task", "task des serveurs où il se trouve", true), new Argument("target", "task affichée", true),
@@ -219,6 +314,14 @@ public final class SignsModule implements KsmcModule {
                 return Response.status(404, Map.of("error", e.getMessage()));
             }
         });
+    }
+
+    private static double number(Request r, String name) {
+        try {
+            return Double.parseDouble(String.valueOf(r.queryParam(name)).trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(name + " : nombre attendu");
+        }
     }
 
     private static int integer(Request r, String name) {

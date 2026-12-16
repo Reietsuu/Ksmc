@@ -188,6 +188,7 @@ class NetworkAcceptanceE2eTest {
 
             signClick(client, bot, from, to);
             tablist(client, proxy, bot, to);
+            npc(client, bot, to, from);
             mute(client, proxy, bot);
             assertThat(client.playing()).as(client.toString()).isTrue();
 
@@ -222,6 +223,39 @@ class NetworkAcceptanceE2eTest {
         await(bot + " : préfixe dans la liste", Duration.ofSeconds(30), () -> client.tabNames().stream().anyMatch(n -> n.contains("[E2E]")));
         permissionsApi("DELETE", "players/" + bot + "/groups/e2e-staff");
         await(bot + " : préfixe retiré", Duration.ofSeconds(30), () -> client.tabNames().stream().noneMatch(n -> n.contains("[E2E]")));
+    }
+
+    /** PNJ placé devant le joueur : un clic l'envoie sur l'autre service de la task. */
+    static void npc(BotClient client, String bot, String from, String to) throws Exception {
+        await(bot + " : position reçue", Duration.ofSeconds(10), () -> client.position() != null);
+        HttpResponse<String> created = api.call("POST", "/api/v1/modules/signs/npcs?task=e2ea-legacy&target=e2ea-legacy&world=world&x="
+                + client.position()[0] + "&y=" + client.position()[1] + "&z=" + (client.position()[2] + 1), api.admin(), null);
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(200);
+        await(bot + " : PNJ visible sur " + from, Duration.ofSeconds(30), () -> !client.armorStands().isEmpty());
+        client.use(client.armorStands().iterator().next());
+        await(bot + " envoyé sur " + to + " par le PNJ", Duration.ofSeconds(30), () -> on(bot, to));
+        api.call("DELETE", "/api/v1/modules/signs/npcs/" + ApiClient.json(created).path("id").asText(), api.admin(), null);
+    }
+
+    /** Villageois sur un Paper récent : présent une seule fois, retiré avec le PNJ. */
+    static void modernNpc() {
+        String service = "e2ea-lobby-1";
+        command(service, "forceload add 0 0");
+        HttpResponse<String> created = api.call("POST", "/api/v1/modules/signs/npcs?task=e2ea-lobby&target=e2ea-legacy&world=world&x=0.5"
+                + "&y=200&z=0.5", api.admin(), null);
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(200);
+        String count = "execute if entity @e[type=villager,x=0,y=199,z=0,dx=1,dy=2,dz=1]";
+        await("villageois sur " + service, Duration.ofSeconds(40), () -> {
+            command(service, count);
+            return logs(service).contains("Test passed. Count: 1");
+        });
+        assertThat(logs(service)).doesNotContain("Test passed. Count: 2");
+        api.call("DELETE", "/api/v1/modules/signs/npcs/" + ApiClient.json(created).path("id").asText(), api.admin(), null);
+        await("villageois retiré", Duration.ofSeconds(30), () -> {
+            command(service, count);
+            String log = logs(service);
+            return log.lastIndexOf("Test failed") > log.lastIndexOf("Test passed");
+        });
     }
 
     /** Commandes tapées dans la console du proxy : elles passent par une demande prouvée au module. */
@@ -320,6 +354,7 @@ class NetworkAcceptanceE2eTest {
         permissionsApi("POST", "groups/e2e-staff/permissions?permission=bungeecord.command.*");
         permissionsApi("POST", "groups/e2e-staff/permissions?permission=bukkit.command.*");
 
+        modernNpc();
         journey("e2ea-velocity", "BotVelocity");
         journey("e2ea-bungee", "BotBungee");
         queue();

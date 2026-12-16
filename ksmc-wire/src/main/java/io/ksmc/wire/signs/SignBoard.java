@@ -22,6 +22,7 @@ public final class SignBoard {
     /** Bucket KV des panneaux, écrit par le seul controller. */
     public static final String BUCKET = "signs";
     public static final String SIGN_KEY = "sign.";
+    public static final String NPC_KEY = "npc.";
     public static final String SETTINGS_KEY = "settings";
     /** Channel des demandes venant du jeu : {@code create} et {@code remove}, données {@link SignInfo}. */
     public static final String CHANNEL = "ksmc-signs";
@@ -43,6 +44,20 @@ public final class SignBoard {
         }
     }
 
+    /** PNJ : texte, et service où mène un clic. */
+    public static final class NpcView {
+        public final NpcInfo npc;
+        public final String text;
+        /** Même forme qu'un panneau, pour partager les règles du clic. */
+        public final View destination;
+
+        NpcView(NpcInfo npc, String text, View destination) {
+            this.npc = npc;
+            this.text = text;
+            this.destination = destination;
+        }
+    }
+
     private static final Comparator<SignInfo> BY_CREATION = new Comparator<SignInfo>() {
         public int compare(SignInfo a, SignInfo b) {
             return a.createdAt != b.createdAt ? Long.compare(a.createdAt, b.createdAt) : a.id.compareTo(b.id);
@@ -59,6 +74,7 @@ public final class SignBoard {
     private final String task;
     private final String self;
     private final Map<String, SignInfo> signs = new HashMap<String, SignInfo>();
+    private final Map<String, NpcInfo> npcs = new TreeMap<String, NpcInfo>();
     private SignSettings settings = new SignSettings();
     /** Panneau → service affiché au passage précédent. */
     private Map<String, String> shown = new HashMap<String, String>();
@@ -86,7 +102,40 @@ public final class SignBoard {
                 s.id = id;
                 signs.put(id, s);
             }
+        } else if (key.startsWith(NPC_KEY)) {
+            String id = key.substring(NPC_KEY.length());
+            NpcInfo n = json == null ? null : Wire.fromJson(json, NpcInfo.class);
+            if (n == null || n.world == null || n.target == null || !String.valueOf(task).equals(n.task)) {
+                npcs.remove(id);
+            } else {
+                n.id = id;
+                npcs.put(id, n);
+            }
         }
+    }
+
+    /**
+     * PNJ de cette task. Le clic mène au service le plus rempli qui a encore de la place, pour que les parties démarrent ; à défaut au
+     * premier des autres, dont la situation explique le refus ou ouvre la file d'attente.
+     */
+    public synchronized List<NpcView> npcs(Collection<ServiceInfo> services) {
+        List<NpcView> out = new ArrayList<NpcView>();
+        for (NpcInfo n : npcs.values()) {
+            Map<String, ServiceInfo> candidates = candidates(n.target, services);
+            ServiceInfo best = null;
+            int online = 0;
+            for (ServiceInfo s : candidates.values()) {
+                online += s.onlinePlayers;
+                boolean open = SignSettings.ONLINE.equals(situation(s));
+                if (best == null || open && s.onlinePlayers > best.onlinePlayers && SignSettings.ONLINE.equals(situation(best))) {
+                    best = s;
+                }
+            }
+            String text = String.valueOf(settings.npcText).replace("{task}", n.target).replace("{online}", String.valueOf(online))
+                    .replace("{services}", String.valueOf(candidates.size()));
+            out.add(new NpcView(n, text, new View(null, best, situation(best), Collections.<String>emptyList())));
+        }
+        return out;
     }
 
     public synchronized boolean isEmpty() {

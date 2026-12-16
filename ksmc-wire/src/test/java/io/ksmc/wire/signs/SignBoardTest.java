@@ -105,4 +105,29 @@ class SignBoardTest {
         assertThat(board.isEmpty()).isTrue();
         assertThat(Arrays.asList(SignInfo.id("a", "b c", -1, 2, 3))).allMatch(id -> id.matches("[0-9a-f]{12}"));
     }
+
+    @Test
+    void npcsLeadToTheFullestServiceWithRoom() {
+        NpcInfo n = new NpcInfo();
+        n.task = "lobby";
+        n.world = "world";
+        n.target = "bw";
+        board.apply(SignBoard.NPC_KEY + "a", Wire.toJson(n));
+        n.task = "hub";
+        board.apply(SignBoard.NPC_KEY + "b", Wire.toJson(n));
+        assertThat(board.npcs(services)).singleElement().satisfies(v -> {
+            assertThat(v.destination.service).isNull();
+            assertThat(v.destination.situation).isEqualTo("searching");
+        });
+        service("bw-1", 8, 8);
+        assertThat(board.npcs(services).get(0).destination.situation).as("tout est plein").isEqualTo("full");
+        service("bw-2", 1, 8);
+        service("bw-3", 5, 8);
+        service("bw-4", 0, 8);
+        SignBoard.NpcView v = board.npcs(services).get(0);
+        assertThat(v.destination.service.name).isEqualTo("bw-3");
+        assertThat(v.text).isEqualTo("&a&lbw &7(14 joueurs)");
+        board.apply(SignBoard.NPC_KEY + "a", null);
+        assertThat(board.npcs(services)).isEmpty();
+    }
 }

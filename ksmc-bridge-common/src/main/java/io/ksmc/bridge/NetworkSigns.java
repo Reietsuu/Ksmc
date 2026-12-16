@@ -8,6 +8,7 @@ import io.ksmc.wire.bridge.PlayerInfo;
 import io.ksmc.wire.messaging.ChannelMessage;
 import io.ksmc.wire.messaging.KeyValueApi;
 import io.ksmc.wire.messaging.Target;
+import io.ksmc.wire.signs.NpcInfo;
 import io.ksmc.wire.signs.SignBoard;
 import io.ksmc.wire.signs.SignInfo;
 import io.ksmc.wire.signs.SignSettings;
@@ -35,6 +36,11 @@ public final class NetworkSigns {
     /** Panneaux à dessiner, avec leur service et leur texte du moment. */
     public List<SignBoard.View> update() {
         return board.update(bridge.registry().all());
+    }
+
+    /** PNJ à montrer, avec leur texte et leur destination du moment. */
+    public List<SignBoard.NpcView> npcs() {
+        return board.npcs(bridge.registry().all());
     }
 
     /** Comme {@link #refusal}, mais un service plein est accepté si le réseau a une file d'attente : le proxy y mettra le joueur. */
@@ -86,7 +92,17 @@ public final class NetworkSigns {
         return request("remove", new SignInfo(task, world, x, y, z, null));
     }
 
-    private String request(String action, SignInfo sign) {
+    /** Crée un PNJ sur les serveurs de cette task (bloquant) ; message d'erreur, ou {@code null} si c'est fait. */
+    public String createNpc(NpcInfo npc) {
+        npc.task = task;
+        return request("createNpc", npc);
+    }
+
+    public String removeNpc(NpcInfo npc) {
+        return request("removeNpc", npc);
+    }
+
+    private String request(String action, Object sign) {
         try {
             ChannelMessage reply = messaging().channels().request(ChannelMessage.of(SignBoard.CHANNEL, action)
                     .target(Target.controller()).data(sign), 5000).get(6, TimeUnit.SECONDS);
