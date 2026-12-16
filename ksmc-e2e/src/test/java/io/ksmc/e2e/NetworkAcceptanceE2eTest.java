@@ -86,6 +86,7 @@ class NetworkAcceptanceE2eTest {
         CLIENT.resources(io.ksmc.api.model.KsmcModule.class).inNamespace(NAMESPACE).withName("sanctions").delete();
         CLIENT.resources(io.ksmc.api.model.KsmcModule.class).inNamespace(NAMESPACE).withName("queue").delete();
         CLIENT.resources(io.ksmc.api.model.KsmcModule.class).inNamespace(NAMESPACE).withName("tablist").delete();
+        CLIENT.resources(io.ksmc.api.model.KsmcModule.class).inNamespace(NAMESPACE).withName("party").delete();
         CLIENT.resources(ServiceTask.class).inNamespace(NAMESPACE).withLabel("e2e", "acceptance").delete();
         await("services de recette supprimés", Duration.ofMinutes(3), () -> CLIENT.pods().inNamespace(NAMESPACE)
                 .list().getItems().stream().noneMatch(p -> p.getMetadata().getName().startsWith("e2ea-")));
@@ -308,6 +309,12 @@ class NetworkAcceptanceE2eTest {
                   source: {builtin: tablist}
                   config: {header: ["&arecette {player}"], footer: ["{server}"], refreshSeconds: 1}
                 """);
+        task("""
+                apiVersion: ksmc.io/v1alpha1
+                kind: KsmcModule
+                metadata: {name: party}
+                spec: {source: {builtin: party}, config: {followToLobby: true}}
+                """);
         permissionsApi("PUT", "groups/e2e-staff?priority=10&prefix=%5BE2E%5D");
         permissionsApi("POST", "groups/e2e-staff/permissions?permission=ksmc.command.*");
         permissionsApi("POST", "groups/e2e-staff/permissions?permission=bungeecord.command.*");
@@ -333,6 +340,7 @@ class NetworkAcceptanceE2eTest {
             for (String bot : List.of("BotFirst", "BotSecond")) {
                 await(bot + " au lobby", Duration.ofSeconds(60), () -> on(bot, "e2ea-legacy-"));
             }
+            party(first, second);
             sendToTiny("BotFirst");
             await("BotFirst sur le serveur à une place", Duration.ofSeconds(30), () -> on("BotFirst", "e2ea-tiny-1"));
             await("serveur plein", Duration.ofSeconds(30), () -> "1/1".equals(CLIENT.resources(CloudService.class)
@@ -350,13 +358,33 @@ class NetworkAcceptanceE2eTest {
         }
     }
 
+    /** Groupe formé entre deux proxies : le membre suit le chef d'un serveur à l'autre. */
+    static void party(BotClient leader, BotClient member) throws Exception {
+        await("commande /party active", Duration.ofSeconds(30), attempt(() -> leader.say("/party list").contains("aucun groupe")));
+        assertThat(leader.say("/party invite BotSecond")).contains("Invitation envoy");
+        await("groupe formé", Duration.ofSeconds(20), attempt(() -> {
+            member.say("/party accept BotFirst");
+            return member.say("/party list").contains("BotFirst");
+        }));
+        String to = player("BotFirst").path("server").asText().equals("e2ea-legacy-1") ? "e2ea-legacy-2" : "e2ea-legacy-1";
+        send("BotFirst", to);
+        await("BotSecond suit BotFirst sur " + to, Duration.ofSeconds(40), () -> on("BotFirst", to) && on("BotSecond", to));
+        leader.say("/party leave");
+        await("groupe dissous", Duration.ofSeconds(20), () -> ApiClient.json(api.call("GET", "/api/v1/modules/party/parties", api.admin(),
+                null)).isEmpty());
+    }
+
     static boolean on(String bot, String server) {
         JsonNode p = player(bot);
         return p != null && p.path("server").asText().startsWith(server);
     }
 
     static void sendToTiny(String bot) {
-        HttpResponse<String> r = api.call("POST", "/api/v1/players/" + bot + "/send", api.admin(), Map.of("service", "e2ea-tiny-1"));
+        send(bot, "e2ea-tiny-1");
+    }
+
+    static void send(String bot, String service) {
+        HttpResponse<String> r = api.call("POST", "/api/v1/players/" + bot + "/send", api.admin(), Map.of("service", service));
         assertThat(r.statusCode()).as(r.body()).isLessThan(300);
     }
 }

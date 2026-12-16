@@ -34,8 +34,6 @@ import io.ksmc.bridge.BridgeEnv;
 import io.ksmc.bridge.FreezeResponse;
 import io.ksmc.bridge.KsmcBridge;
 import io.ksmc.bridge.NetworkCommands;
-import io.ksmc.bridge.NetworkQueue;
-import io.ksmc.bridge.NetworkSanctions;
 import io.ksmc.bridge.NetworkTablist;
 import io.ksmc.bridge.Platform;
 import io.ksmc.bridge.Router;
@@ -206,7 +204,7 @@ public final class KsmcVelocityBridge implements Platform {
         Router.Permissions perms = p -> source instanceof ConsoleCommandSource || source.hasPermission(p);
         String issuer = source instanceof Player p ? p.getUsername() : "console";
         String uuid = source instanceof Player p ? p.getUniqueId().toString() : null;
-        for (String line : NetworkSanctions.COMMANDS.contains(name) || NetworkQueue.COMMANDS.contains(name)
+        for (String line : KsmcBridge.isModuleCommand(name)
                 ? bridge.moduleCommand(perms, uuid, issuer, name, args)
                 : bridge.commands().execute(perms, name, args)) {
             source.sendMessage(text(line));
@@ -306,7 +304,7 @@ public final class KsmcVelocityBridge implements Platform {
     public void onChooseInitialServer(PlayerChooseInitialServerEvent event) {
         Player p = event.getPlayer();
         String host = p.getVirtualHost().map(InetSocketAddress::getHostString).orElse(null);
-        String target = bridge.initialServer(p::hasPermission, host);
+        String target = bridge.initialServer(p.getUniqueId().toString(), p.getUsername(), p::hasPermission, host);
         Optional<RegisteredServer> server = target == null ? Optional.empty() : proxy.getServer(target);
         if (server.isPresent()) {
             event.setInitialServer(server.get());

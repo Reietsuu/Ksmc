@@ -10,6 +10,8 @@ public class PlayerAction {
     /** SEND : service cible, ou task cible (le service le moins rempli est choisi). */
     public String targetService;
     public String targetTask;
+    /** SEND : place déjà comptée (membre d'un groupe) ; le joueur ne passe pas par la file d'attente. */
+    public boolean reserved;
     /** KICK : motif ; MESSAGE : texte ; TITLE : titre. */
     public String text;
     public String subtitle;

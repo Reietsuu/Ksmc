@@ -91,7 +91,7 @@ class KsmcBridgeTest {
         await(() -> proxy.servers.containsKey("lobby-1"));
         publishService(RouterTest.svc("lobby-2", "lobby", 0, true, 10));
         await(() -> proxy.servers.containsKey("lobby-2"));
-        assertThat(b.initialServer(p -> false, "play.example.com")).isEqualTo("lobby-2");
+        assertThat(b.initialServer("u", "Bob", p -> false, "play.example.com")).isEqualTo("lobby-2");
 
         ServiceInfo stopping = RouterTest.svc("lobby-2", "lobby", 0, true, 10);
         stopping.phase = "Stopping";
@@ -99,7 +99,7 @@ class KsmcBridgeTest {
         await(() -> !proxy.servers.containsKey("lobby-2"));
         controller.keyValue(BridgeSubjects.SERVICES_BUCKET).delete("lobby-1");
         await(proxy.servers::isEmpty);
-        assertThat(b.initialServer(p -> false, null)).isNull();
+        assertThat(b.initialServer("u", "Bob", p -> false, null)).isNull();
     }
 
     @Test
@@ -110,7 +110,7 @@ class KsmcBridgeTest {
         KsmcBridge b = bridge("proxy-1", "proxy", proxy);
         await(() -> proxy.servers.size() == 2);
 
-        assertThat(b.initialServer(p -> false, "bw.example.com")).isEqualTo("bedwars-1");
+        assertThat(b.initialServer("u", "Bob", p -> false, "bw.example.com")).isEqualTo("bedwars-1");
         assertThat(b.networkMaxPlayers()).isEqualTo(500);
     }
 

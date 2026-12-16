@@ -19,6 +19,9 @@ public class QueueSettings {
     /** États dans lesquels un service ne prend plus de joueurs, même avec des places. */
     public List<String> closedStates = new ArrayList<String>(Arrays.asList("INGAME", "ENDING"));
 
+    /** Task où patientent les joueurs qui arrivent sur le réseau quand tous les lobbies sont pleins ; {@code null} : pas de file à l'entrée. */
+    public String waitingTask;
+
     /** Places libres de ce service pour la file : 0 s'il n'accepte personne. */
     public int free(ServiceInfo s) {
         if (!s.isServer() || !s.isRunning() || s.prepared || s.maintenance || s.state != null && closedStates.contains(s.state)) {

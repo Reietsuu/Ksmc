@@ -67,6 +67,7 @@ public final class KsmcBridge implements AutoCloseable {
     private final NetworkSanctions sanctions;
     private final NetworkQueue queue;
     private final NetworkTablist tablist;
+    private final NetworkParty party;
     private final AtomicBoolean permissionsNotice = new AtomicBoolean();
 
     public KsmcBridge(BridgeEnv env, Platform platform) {
@@ -85,6 +86,7 @@ public final class KsmcBridge implements AutoCloseable {
                 return networkPlayerIds();
             }
         });
+        this.party = new NetworkParty(this, env, platform, scheduler);
         this.metrics = new io.ksmc.plugin.MetricsRegistry(new Consumer<String>() {
             public void accept(String message) {
                 platform.log(message);
@@ -177,6 +179,13 @@ public final class KsmcBridge implements AutoCloseable {
         });
         subscribePlayerActions();
         if (env.isProxy()) {
+            follow(party.entries, new Consumer<String>() {
+                public void accept(String key) {
+                    if (io.ksmc.wire.party.Party.SETTINGS_KEY.equals(key)) {
+                        platform.moduleCommands(NetworkParty.COMMANDS, party.enabled());
+                    }
+                }
+            });
             follow(tablist.entries, new Consumer<String>() {
                 public void accept(String key) {
                     // lus au prochain rafraîchissement
@@ -273,9 +282,19 @@ public final class KsmcBridge implements AutoCloseable {
         return queue;
     }
 
+    /** Groupes d'amis ; sans effet sans le module {@code party}. */
+    NetworkParty party() {
+        return party;
+    }
+
+    /** Vrai pour une commande à exécuter par {@link #moduleCommand}. */
+    public static boolean isModuleCommand(String name) {
+        return NetworkSanctions.COMMANDS.contains(name) || NetworkQueue.COMMANDS.contains(name) || NetworkParty.COMMANDS.contains(name);
+    }
+
     /** Permission exigée par une commande de module, ou {@code null} : ouverte à tous. */
     public static String commandPermission(String name) {
-        return NetworkQueue.COMMANDS.contains(name) ? null : NetworkCommands.PERMISSION_PREFIX + name;
+        return NetworkQueue.COMMANDS.contains(name) || NetworkParty.COMMANDS.contains(name) ? null : NetworkCommands.PERMISSION_PREFIX + name;
     }
 
     /**
@@ -284,6 +303,9 @@ public final class KsmcBridge implements AutoCloseable {
      * @param uuid joueur, ou {@code null} pour la console
      */
     public List<String> moduleCommand(Router.Permissions perms, String uuid, String issuer, String name, String[] args) {
+        if (NetworkParty.COMMANDS.contains(name)) {
+            return party.execute(uuid, issuer, args);
+        }
         return NetworkQueue.COMMANDS.contains(name) ? queue.execute(uuid, args) : sanctions.execute(perms, issuer, name, args);
     }
 
@@ -334,16 +356,20 @@ public final class KsmcBridge implements AutoCloseable {
     // ---- Proxies : routage -----------------------------------------------------------------------
 
     /** Serveur initial d'un joueur : forced host si défini, sinon fallback. {@code null} = aucun disponible. */
-    public String initialServer(Router.Permissions perms, String virtualHost) {
+    public String initialServer(String uuid, String name, Router.Permissions perms, String virtualHost) {
+        ServiceInfo s = queue.entrance(uuid, name, firstChoice(perms, virtualHost), perms);
+        return s == null ? null : s.name;
+    }
+
+    private ServiceInfo firstChoice(Router.Permissions perms, String virtualHost) {
         String task = Router.forcedHostTask(env.properties(), virtualHost);
         if (task != null) {
             ServiceInfo s = Router.leastFilled(registry.all(), task);
             if (s != null) {
-                return s.name;
+                return s;
             }
         }
-        ServiceInfo s = Router.fallback(registry.all(), perms, null);
-        return s == null ? null : s.name;
+        return Router.fallback(registry.all(), perms, null);
     }
 
     /** Serveur de repli après une expulsion de {@code from}. */
@@ -475,6 +501,7 @@ public final class KsmcBridge implements AutoCloseable {
         }
         p.server = server;
         queue.switched(uuid, server);
+        party.switched(uuid, server);
         publishPlayer("switch", p);
     }
 
@@ -890,6 +917,9 @@ public final class KsmcBridge implements AutoCloseable {
                 }
                 if (target == null) {
                     return "error: no running service for " + (a.targetTask != null ? "task " + a.targetTask : "target");
+                }
+                if (a.reserved) {
+                    queue.allow(a.player, target);
                 }
                 ok = platform.sendPlayer(a.player, target);
                 break;

@@ -1,0 +1,8 @@
+{
+  "id": "party",
+  "name": "Party",
+  "version": "1.0.0",
+  "description": "Groupes d'amis : les membres suivent le chef de serveur en serveur.",
+  "main": "io.ksmc.module.party.PartyModule",
+  "apiVersion": "^1.0"
+}
