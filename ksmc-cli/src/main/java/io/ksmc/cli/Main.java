@@ -6,6 +6,7 @@ import io.ksmc.cli.commands.EventsCommand;
 import io.ksmc.cli.commands.GroupCommand;
 import io.ksmc.cli.commands.LoginCommand;
 import io.ksmc.cli.commands.ModuleCommand;
+import io.ksmc.cli.commands.NetworkBackupCommand;
 import io.ksmc.cli.commands.PasswordCommand;
 import io.ksmc.cli.commands.PlayerCommand;
 import io.ksmc.cli.commands.ServiceCommand;
@@ -27,7 +28,7 @@ import picocli.CommandLine.ScopeType;
         subcommands = {LoginCommand.class, ContextCommand.class, PasswordCommand.class, TaskCommand.class,
                 GroupCommand.class, TemplateCommand.class, ServiceCommand.class, PlayerCommand.class,
                 SoftwareCommand.class, ModuleCommand.class, UserCommand.class, TokenCommand.class, EventsCommand.class,
-                CompletionCommand.class})
+                NetworkBackupCommand.class, CompletionCommand.class})
 public final class Main implements Runnable {
 
     @Option(names = "--context", scope = ScopeType.INHERIT, description = "Contexte à utiliser (défaut : courant)")

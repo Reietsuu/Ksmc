@@ -86,6 +86,12 @@ spec:
           annotations:
             summary: Sauvegardes sans copie hors du cluster
             description: "{{ "{{ $value }}" }} sauvegarde(s) en attente depuis 6 heures ; voir les logs du controller."
+        - alert: KsmcNetworkBackupFailed
+          expr: increase(ksmc_network_backups_total{namespace="{{ $ns }}",result="failure"}[6h]) > 0
+          labels: {severity: warning}
+          annotations:
+            summary: Sauvegarde du réseau en échec
+            description: Voir la page Sauvegardes du dashboard ou les logs du controller.
         - alert: KsmcLowTps
           expr: ksmc_service_tps{namespace="{{ $ns }}"} < {{ .Values.metrics.prometheusRule.lowTps }}
           for: 5m

@@ -101,6 +101,24 @@ public final class Api {
         }
     }
 
+    /** Envoie un fichier sans le charger en mémoire ; renvoie la réponse JSON. */
+    public JsonNode upload(String method, String path, java.nio.file.Path file) {
+        call("GET", "/api/v1/auth/me", null, Map.of()); // renouvelle la session avant l'envoi
+        try {
+            HttpRequest r = request(method, path, HttpRequest.BodyPublishers.ofFile(file), Map.of()).timeout(Duration.ofHours(2)).build();
+            HttpResponse<byte[]> response = HTTP.send(r, HttpResponse.BodyHandlers.ofByteArray());
+            if (response.statusCode() >= 400) {
+                throw error(response.statusCode(), response.body());
+            }
+            return JSON.readTree(response.body());
+        } catch (IOException e) {
+            throw CliException.api("envoi vers " + server + " impossible : " + e.getMessage());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw CliException.api("interrompu");
+        }
+    }
+
     /** Requête JSON ; renvoie le corps (nœud vide si aucun) ou lève l'erreur de l'API. */
     public JsonNode call(String method, String path, Object body, Map<String, String> headers) {
         byte[] payload = null;

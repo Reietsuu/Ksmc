@@ -7,7 +7,7 @@ import { P } from '../auth/permissions';
 import { useSession } from '../auth/session';
 import { ConfirmButton, ErrorBox, formatBytes, Loading } from './ui';
 
-interface Backup {
+export interface Backup {
   id: string;
   created: string;
   size: number;
@@ -49,7 +49,6 @@ export function Backups({ service }: { service: string }) {
   });
   const allowed = can(P.SERVICE_BACKUP);
   const backups = list.data?.backups ?? [];
-  const offsite = backups.some((b) => b.offsite !== undefined);
   const finished = started !== undefined && backups.some((b) => b.id === started);
 
   return (
@@ -63,50 +62,71 @@ export function Backups({ service }: { service: string }) {
       <ErrorBox error={list.error ?? create.error ?? restore.error ?? remove.error ?? download.error} />
       {started && !finished && <p role="status">{t('backups.started', { id: started })}</p>}
       <Loading when={list.isLoading}>
-        {backups.length === 0 ? (
-          <p className="muted">{t('backups.empty')}</p>
-        ) : (
-          <table className="responsive">
-            <thead>
-              <tr>
-                <th>{t('backups.date')}</th>
-                <th>{t('backups.type')}</th>
-                <th>{t('backups.size')}</th>
-                {offsite && <th>{t('backups.offsite')}</th>}
-                {allowed && <th />}
-              </tr>
-            </thead>
-            <tbody>
-              {backups.map((b) => (
-                <tr key={b.id}>
-                  <td data-label={t('backups.date')}>
-                    {new Date(b.created).toLocaleString()}
-                    {list.data?.restoring === b.id && ` (${t('backups.restoring')})`}
-                  </td>
-                  <td data-label={t('backups.type')}>{t(`backups.${b.type}`)}</td>
-                  <td data-label={t('backups.size')}>{formatBytes(b.size)}</td>
-                  {offsite && (
-                    <td data-label={t('backups.offsite')}>{t(b.offsite ? 'backups.copied' : 'backups.notCopied')}</td>
-                  )}
-                  {allowed && (
-                    <td>
-                      <div className="row">
-                        <button disabled={download.isPending} onClick={() => download.mutate(b.id)}>{t('backups.download')}</button>
-                        <ConfirmButton message={t('backups.confirmRestore', { id: b.id })} onConfirm={() => restore.mutate(b.id)}>
-                          {t('backups.restore')}
-                        </ConfirmButton>
-                        <ConfirmButton message={t('common.confirmDelete', { name: b.id })} onConfirm={() => remove.mutate(b.id)}>
-                          {t('common.delete')}
-                        </ConfirmButton>
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+        <BackupTable
+          backups={backups}
+          restoring={list.data?.restoring}
+          downloading={download.isPending}
+          confirmRestore="backups.confirmRestore"
+          {...(allowed && { onDownload: download.mutate, onRestore: restore.mutate, onDelete: remove.mutate })}
+        />
       </Loading>
     </>
+  );
+}
+
+interface TableProps {
+  backups: Backup[];
+  restoring?: string | null;
+  downloading: boolean;
+  /** Clé du message de confirmation. */
+  confirmRestore: string;
+  /** Absents : lecture seule. */
+  onDownload?: (id: string) => void;
+  onRestore?: (id: string) => void;
+  onDelete?: (id: string) => void;
+}
+
+export function BackupTable({ backups, restoring, downloading, confirmRestore, onDownload, onRestore, onDelete }: TableProps) {
+  const { t } = useTranslation();
+  const offsite = backups.some((b) => b.offsite !== undefined);
+  if (backups.length === 0) return <p className="muted">{t('backups.empty')}</p>;
+  return (
+    <table className="responsive">
+      <thead>
+        <tr>
+          <th>{t('backups.date')}</th>
+          <th>{t('backups.type')}</th>
+          <th>{t('backups.size')}</th>
+          {offsite && <th>{t('backups.offsite')}</th>}
+          {onRestore && <th />}
+        </tr>
+      </thead>
+      <tbody>
+        {backups.map((b) => (
+          <tr key={b.id}>
+            <td data-label={t('backups.date')}>
+              {new Date(b.created).toLocaleString()}
+              {restoring === b.id && ` (${t('backups.restoring')})`}
+            </td>
+            <td data-label={t('backups.type')}>{t(`backups.${b.type}`)}</td>
+            <td data-label={t('backups.size')}>{formatBytes(b.size)}</td>
+            {offsite && <td data-label={t('backups.offsite')}>{t(b.offsite ? 'backups.copied' : 'backups.notCopied')}</td>}
+            {onDownload && onRestore && onDelete && (
+              <td>
+                <div className="row">
+                  <button disabled={downloading} onClick={() => onDownload(b.id)}>{t('backups.download')}</button>
+                  <ConfirmButton message={t(confirmRestore, { id: b.id })} onConfirm={() => onRestore(b.id)}>
+                    {t('backups.restore')}
+                  </ConfirmButton>
+                  <ConfirmButton message={t('common.confirmDelete', { name: b.id })} onConfirm={() => onDelete(b.id)}>
+                    {t('common.delete')}
+                  </ConfirmButton>
+                </div>
+              </td>
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

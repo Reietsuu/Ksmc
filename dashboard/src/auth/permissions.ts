@@ -29,5 +29,6 @@ export const P = {
   PLAYER_ACTION: 'ksmc.player.action',
   EVENT_READ: 'ksmc.event.read',
   AUDIT_READ: 'ksmc.audit.read',
+  NETWORK_BACKUP: 'ksmc.network.backup',
   ACCOUNT_ADMIN: 'ksmc.account.admin',
 } as const;

@@ -115,12 +115,36 @@ helm upgrade ksmc deploy/helm/ksmc -n ksmc --reset-then-reuse-values \
 - Les sauvegardes déjà faites sont copiées aussi. La colonne « copie » du dashboard et de `ksmc service backup list` indique l'état.
 - **Stockage distant en panne** : les sauvegardes continuent, les copies sont rattrapées ensuite. Événement `BackupCopyFailed`, métrique
   `ksmc_backup_copies_pending`.
-- **Cluster ou volume perdu** : réinstallez Ksmc dans un namespace du même nom, avec la même configuration `backups.offsite`, et recréez la
-  task statique. Dès que son service existe, `ksmc service backup list` montre les copies et `restore` les remet en place.
+- **Cluster ou volume perdu** : réinstallez Ksmc dans un namespace du même nom, avec la même configuration `backups.offsite`, puis restaurez la
+  [sauvegarde du réseau](#sauvegarde-du-réseau) ou recréez la task statique. Dès que son service existe, `ksmc service backup list` montre les copies et `restore` les remet en place.
 - `keep` et `delete` suppriment aussi la copie. Contre une suppression par erreur ou malveillante, activez les versions du bucket.
 - Plusieurs clusters dans un même bucket : donnez à chacun son `backups.offsite.prefix`.
-- **Non copiés** : les templates et les données des modules (permissions, sanctions). Les archives contiennent des secrets : gardez le
+- Les archives contiennent des secrets : gardez le
   bucket privé et chiffré. Ajoutez-y une règle qui supprime les envois incomplets (*abort incomplete multipart uploads*).
+
+### Sauvegarde du réseau
+
+Elle contient les templates, les données des modules (permissions, sanctions, panneaux...), les tasks, les groupes et les autres ressources
+Ksmc. Les mondes des services statiques ont leurs [propres sauvegardes](#sauvegardes).
+
+```bash
+helm upgrade ksmc deploy/helm/ksmc -n ksmc --reset-then-reuse-values \
+  --set backups.network.schedule="0 4 * * *" --set backups.network.timeZone=Europe/Paris --set backups.network.keep=7
+ksmc backup create                           # maintenant ; jamais supprimée automatiquement
+ksmc backup list
+ksmc backup restore 20261216-040000 --yes
+```
+
+La page « Sauvegardes » du dashboard propose les mêmes actions. Elles demandent la permission `ksmc.network.backup`, réservée au rôle
+`admin` : une archive contient les secrets des templates.
+
+- **Restaurer** sauvegarde d'abord l'état actuel, puis remplace les templates et les données des modules et redémarre le controller. Les
+  joueurs connectés restent en jeu, mais une task modifiée peut redémarrer ses services. Les tasks créées depuis la sauvegarde sont gardées.
+- **Nouveau cluster** : réinstallez Ksmc avec les mêmes valeurs. Si la [copie hors du cluster](#copie-des-sauvegardes-hors-du-cluster) est
+  réglée, `ksmc backup list` montre les archives ; sinon envoyez un fichier téléchargé : `ksmc backup upload ksmc-20261216-040000.zip`.
+- **Non inclus** : comptes et jetons du dashboard, Secrets Kubernetes (ex. accès à un dépôt git privé), journal d'audit. Les modules activés
+  par `builtinModules` doivent l'être aussi dans les valeurs du nouveau cluster.
+- Espace disque : `keep` × la taille des templates, sur le volume du controller.
 
 ### Mises à jour de configuration
 

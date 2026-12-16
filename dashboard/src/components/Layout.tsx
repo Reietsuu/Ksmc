@@ -25,6 +25,7 @@ const ITEMS: { to: string; key: string; permission?: string }[] = [
   { to: '/software', key: 'nav.software', permission: P.SOFTWARE_READ },
   { to: '/modules', key: 'nav.modules', permission: P.MODULE_READ },
   { to: '/accounts', key: 'nav.accounts' },
+  { to: '/backups', key: 'nav.backups', permission: P.NETWORK_BACKUP },
   { to: '/audit', key: 'nav.audit', permission: P.AUDIT_READ },
 ];
 

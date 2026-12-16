@@ -164,6 +164,12 @@ public final class ControllerMetrics implements Metrics {
                 .tag("result", success ? "success" : "failure").register(registry).increment();
     }
 
+    /** Sauvegarde du réseau terminée. */
+    public void networkBackupFinished(boolean success) {
+        io.micrometer.core.instrument.Counter.builder("ksmc.network.backups").description("Sauvegardes du réseau terminées")
+                .tag("result", success ? "success" : "failure").register(registry).increment();
+    }
+
     /** Copie d'une sauvegarde hors du cluster terminée. */
     public void backupCopied(boolean success) {
         io.micrometer.core.instrument.Counter.builder("ksmc.backup.copies").description("Copies de sauvegardes hors du cluster")

@@ -15,6 +15,7 @@ Ksmc expose des métriques Prometheus (controller et services), des alertes et u
 | `ksmc_service_restarts` | jauge | `task`, `service` | redémarrages du conteneur d'un service |
 | `ksmc_service_frozen_total` | compteur | `task` | proxies déclarés figés par leur chien de garde |
 | `ksmc_backups_total` | compteur | `result` | sauvegardes de services terminées (`success` ou `failure`) |
+| `ksmc_network_backups_total` | compteur | `result` | sauvegardes du réseau terminées (`success` ou `failure`) |
 | `ksmc_backup_copies_total` | compteur | `result` | copies de sauvegardes hors du cluster (`success` ou `failure`) |
 | `ksmc_backup_copies_pending` | jauge | | sauvegardes sans copie hors du cluster (si elle est configurée) |
 | `ksmc_modules` | jauge | `module`, `phase` | 1 pour la phase actuelle de chaque module |
@@ -99,6 +100,7 @@ Alertes de la `PrometheusRule` :
 | `KsmcServiceCrashLooping` | plus de 3 redémarrages d'un service en 15 min |
 | `KsmcServicesFailed` | services en phase `Failed` depuis 10 min |
 | `KsmcBackupsNotCopied` | sauvegarde sans copie hors du cluster depuis 6 h |
+| `KsmcNetworkBackupFailed` | sauvegarde du réseau en échec dans les 6 dernières heures |
 | `KsmcLowTps` | TPS sous `metrics.prometheusRule.lowTps` depuis 5 min |
 
 Avec `networkPolicy.enabled`, le port 8090 des serveurs est ouvert aux namespaces de

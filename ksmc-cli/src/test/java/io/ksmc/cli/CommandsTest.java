@@ -111,6 +111,33 @@ class CommandsTest extends CliTestSupport {
     }
 
     @Test
+    void networkBackups(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        String base = "/api/v1/backups";
+        api.on("GET /api/v1/auth/me", 200, "{}")
+                .on("GET " + base, 200, "{\"operation\":{\"type\":\"backup\",\"id\":\"x\",\"running\":false,\"error\":\"disque plein\"},"
+                        + "\"backups\":[{\"id\":\"20261214-030000\",\"created\":\"2026-12-14T03:00:00Z\",\"size\":12,"
+                        + "\"type\":\"scheduled\",\"offsite\":true}]}")
+                .on("POST " + base, 202, "{\"id\":\"20261214-101500-manual\"}")
+                .on("POST " + base + "/upload", 201, "{\"id\":\"20261214-111500-manual\"}")
+                .on("POST " + base + "/20261214-030000/restore", 202, "{}")
+                .on("DELETE " + base + "/20261214-030000", 204, "");
+        api.routes.put("GET " + base + "/20261214-030000", new FakeApi.Response(200, "application/zip", "zip".getBytes()));
+
+        assertThat(run("backup", "list").out()).contains("20261214-030000", "oui");
+        assertThat(run("backup", "create").out()).contains("20261214-101500-manual");
+        java.nio.file.Path file = dir.resolve("reseau.zip");
+        assertThat(run("backup", "download", "20261214-030000", file.toString()).code()).isZero();
+        assertThat(file).hasContent("zip");
+        assertThat(run("backup", "upload", file.toString()).out()).contains("20261214-111500-manual");
+        assertThat(api.last("POST").text()).isEqualTo("zip");
+        assertThat(run("backup", "upload", dir.resolve("absent.zip").toString()).code()).isEqualTo(1);
+        assertThat(run("backup", "restore", "20261214-030000").code()).as("sans --yes").isEqualTo(1);
+        assertThat(api.last("POST").text()).as("rien envoyé").isEqualTo("zip");
+        assertThat(run("backup", "restore", "20261214-030000", "--yes").code()).isZero();
+        assertThat(run("backup", "delete", "20261214-030000").code()).isZero();
+    }
+
+    @Test
     void templateFiles() throws Exception {
         api.on("GET /api/v1/templates/lobby/default/files", 200,
                 "{\"files\":[{\"path\":\"server.properties\",\"size\":12,\"modified\":\"x\"}]}");

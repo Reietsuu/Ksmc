@@ -35,13 +35,16 @@ public final class Permissions {
     public static final String EVENT_READ = "ksmc.event.read";
     public static final String AUDIT_READ = "ksmc.audit.read";
     public static final String ACCOUNT_ADMIN = "ksmc.account.admin";
+    /** Sauvegardes du réseau : elles contiennent des secrets et les restaurer remplace tout. Administrateurs seulement. */
+    public static final String NETWORK_BACKUP = "ksmc.network.backup";
     /** Niveau des logs du controller ({@code PUT /api/v1/admin/loglevel}). */
     public static final String ADMIN_LOGS = "ksmc.admin.logs";
 
     /** Permissions intégrées, pour la liste {@code GET /api/v1/permissions}. */
     public static final List<String> BUILTIN = List.of(TASK_READ, TASK_WRITE, TASK_START, GROUP_READ, GROUP_WRITE,
             TEMPLATE_READ, TEMPLATE_WRITE, SERVICE_READ, SERVICE_WRITE, SERVICE_COMMAND, SERVICE_CONSOLE, SERVICE_BACKUP,
-            SOFTWARE_READ, SOFTWARE_WRITE, MODULE_READ, MODULE_WRITE, PLAYER_READ, PLAYER_ACTION, EVENT_READ, AUDIT_READ, ACCOUNT_ADMIN, ADMIN_LOGS);
+            SOFTWARE_READ, SOFTWARE_WRITE, MODULE_READ, MODULE_WRITE, PLAYER_READ, PLAYER_ACTION, EVENT_READ, AUDIT_READ, ACCOUNT_ADMIN, NETWORK_BACKUP,
+            ADMIN_LOGS);
 
     public static final List<String> VIEWER = List.of(TASK_READ, GROUP_READ, TEMPLATE_READ, SERVICE_READ, SOFTWARE_READ,
             MODULE_READ, PLAYER_READ, EVENT_READ);

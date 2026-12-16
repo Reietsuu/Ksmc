@@ -34,6 +34,12 @@ storage:
 
 # Copie des sauvegardes hors du cluster, vers un stockage compatible S3. Voir docs/USAGE.md#sauvegardes.
 backups:
+  # Sauvegarde du réseau : templates, données des modules, tasks et groupes. Conservée sur le volume, et copiée si offsite est réglé.
+  network:
+    # Cron Unix, ex. "0 4 * * *" ; vide = seulement à la demande. Prévoir keep × la taille des templates sur le volume.
+    schedule: ""
+    timeZone: UTC
+    keep: 7
   offsite:
     # Vide = pas de copie.
     bucket: ""
