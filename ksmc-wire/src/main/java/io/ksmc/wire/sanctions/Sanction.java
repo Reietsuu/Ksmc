@@ -1,8 +1,12 @@
 package io.ksmc.wire.sanctions;
 
-/** Bannissement ou mute d'un joueur, tel que conservé dans l'historique. Dates en millisecondes. */
+/** Bannissement, mute ou avertissement d'un joueur, tel que conservé dans l'historique. Dates en millisecondes. */
 public class Sanction {
-    public enum Type { BAN, MUTE }
+    public enum Type {
+        BAN, MUTE,
+        /** Avertissement : sans effet sur le joueur, compté tant qu'il n'est pas expiré. */
+        WARN
+    }
 
     public String id;
     public Type type;

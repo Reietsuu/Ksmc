@@ -117,6 +117,11 @@ final class BotClient implements AutoCloseable {
         return String.join("\n", chat);
     }
 
+    /** Vrai si un message reçu depuis le dernier {@link #say} contient ce texte. */
+    boolean heard(String text) {
+        return chat.stream().anyMatch(m -> m.contains(text));
+    }
+
     String disconnectReason() {
         return disconnectReason;
     }

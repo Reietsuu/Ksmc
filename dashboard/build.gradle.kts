@@ -28,6 +28,8 @@ val npmTest by tasks.registering(Exec::class) {
     description = "Tests Vitest"
     dependsOn(npmInstall, npmBuild)
     inputs.files(npmSources)
+    // les pages livrées par les modules sont testées ici
+    inputs.files(rootProject.fileTree(".") { include("ksmc-module-*/src/main/resources/web/**") })
     val marker = layout.buildDirectory.file("npm-test.ok")
     outputs.file(marker)
     commandLine("npm", "test", "--silent")

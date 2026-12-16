@@ -139,7 +139,8 @@ final class SanctionStore {
         s.issuer = issuer;
         s.createdAt = now;
         s.expiresAt = duration == 0 ? 0 : now + duration;
-        Sanction previous = current(type, s.uuid);
+        // les avertissements s'ajoutent, les autres sanctions se remplacent
+        Sanction previous = type == Sanction.Type.WARN ? null : current(type, s.uuid);
         if (previous == null) {
             commit(s);
         } else {
@@ -151,11 +152,27 @@ final class SanctionStore {
     synchronized Sanction revoke(Sanction.Type type, UUID uuid, String by) {
         Sanction s = current(type, uuid.toString());
         if (s == null) {
-            throw new NoSuchElementException(type == Sanction.Type.BAN ? "ce joueur n'est pas banni" : "ce joueur n'est pas mute");
+            throw new NoSuchElementException(switch (type) {
+                case BAN -> "ce joueur n'est pas banni";
+                case MUTE -> "ce joueur n'est pas mute";
+                case WARN -> "ce joueur n'a pas d'avertissement en cours";
+            });
         }
         Sanction r = revoked(s, by, clock.getAsLong());
         commit(r);
+        if (type == Sanction.Type.WARN) {
+            // l'avertissement précédent redevient celui que voient les proxies
+            warnings(uuid).stream().findFirst().ifPresent(previous -> {
+                index(previous);
+                changed.accept(SanctionList.key(type, previous.uuid));
+            });
+        }
         return r;
+    }
+
+    /** Avertissements en cours, les plus récents d'abord. */
+    synchronized List<Sanction> warnings(UUID uuid) {
+        return list(uuid, true, Integer.MAX_VALUE).stream().filter(s -> s.type == Sanction.Type.WARN).toList();
     }
 
     private static Sanction revoked(Sanction s, String by, long now) {
@@ -188,7 +205,7 @@ final class SanctionStore {
         if (uuid != null) {
             byPlayer.getOrDefault(uuid.toString(), List.of()).forEach(id -> all.add(byId.get(id)));
         } else {
-            all.addAll(activeOnly ? active.values() : byId.values());
+            all.addAll(byId.values());
         }
         return all.stream().filter(s -> !activeOnly || s.activeAt(now))
                 .sorted((a, b) -> Long.compare(b.createdAt, a.createdAt)).limit(limit).toList();

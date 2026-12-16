@@ -37,6 +37,9 @@ import org.slf4j.LoggerFactory;
 
 class SanctionsModuleTest {
     static final String BOB = "11111111-1111-1111-1111-111111111111";
+    static final String MOD = "22222222-2222-2222-2222-222222222222";
+    static final String ADMIN = "33333333-3333-3333-3333-333333333333";
+    static final String PLAYER = "44444444-4444-4444-4444-444444444444";
     @TempDir
     Path dir;
     private final Map<String, String> bucket = new ConcurrentHashMap<>();
@@ -81,8 +84,8 @@ class SanctionsModuleTest {
             case "registry" -> fake(Registry.class, (n, b) -> null);
             case "dataDirectory" -> dir;
             case "logger" -> LoggerFactory.getLogger("test");
-            case "config" -> new ObjectMapper().createObjectNode();
-            case "signedKv" -> signed;
+            case "config" -> config();
+            case "signedKv" -> a[0].equals("permissions") ? groups() : signed;
             case "kv" -> players;
             case "serviceRequests" -> {
                 requests = (Function<ServiceRequest, String>) a[0];
@@ -101,6 +104,102 @@ class SanctionsModuleTest {
         }));
         await(() -> requests != null && bucket.containsKey("settings"));
         return module;
+    }
+
+    private static com.fasterxml.jackson.databind.JsonNode config() {
+        try {
+            return new ObjectMapper().readTree("{\"warnSteps\": [{\"warnings\": 2, \"action\": \"mute\", \"duration\": \"1h\"}]}");
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    /** Bob est modérateur (rang 10), MOD aussi, ADMIN au-dessus. */
+    private static KeyValueApi groups() {
+        return fake(KeyValueApi.class, (m, a) -> {
+            if (m.equals("watchWithCurrent")) {
+                KeyValueApi.Watcher w = (KeyValueApi.Watcher) a[1];
+                Map<String, String> entries = new java.util.LinkedHashMap<>();
+                entries.put("group.joueur", "{\"name\":\"joueur\",\"priority\":0,\"isDefault\":true}");
+                entries.put("group.mod", "{\"name\":\"mod\",\"priority\":10}");
+                entries.put("group.admin", "{\"name\":\"admin\",\"priority\":20}");
+                entries.put("player." + BOB, "{\"uuid\":\"" + BOB + "\",\"groups\":[{\"group\":\"mod\"}]}");
+                entries.put("player." + MOD, "{\"uuid\":\"" + MOD + "\",\"groups\":[{\"group\":\"mod\"}]}");
+                entries.put("player." + ADMIN, "{\"uuid\":\"" + ADMIN + "\",\"groups\":[{\"group\":\"admin\"}]}");
+                entries.forEach((k, v) -> w.changed(new KeyValueApi.Entry(k, v.getBytes(StandardCharsets.UTF_8), 1)));
+            }
+            return null;
+        });
+    }
+
+    private SanctionRequest.Reply from(String issuerUuid, SanctionRequest.Action action, Sanction.Type type, String player, String reason) {
+        SanctionRequest q = new SanctionRequest();
+        q.action = action;
+        q.type = type;
+        q.player = player;
+        q.reason = reason;
+        q.issuer = "Eve";
+        q.issuerUuid = issuerUuid;
+        q.server = "lobby-1";
+        return Wire.fromJson(requests.apply(new ServiceRequest("gate-1", "gate", "proxy", Wire.toJson(q))), SanctionRequest.Reply.class);
+    }
+
+    @Test
+    void staffCannotSanctionTheirPeers() throws Exception {
+        SanctionsModule module = enable();
+        for (SanctionRequest.Action action : List.of(SanctionRequest.Action.ADD, SanctionRequest.Action.REVOKE)) {
+            assertThat(from(MOD, action, Sanction.Type.BAN, "Bob", "x").error).contains("rang");
+            assertThat(from(PLAYER, action, Sanction.Type.BAN, "Bob", "x").error).contains("rang");
+        }
+        assertThat(from(MOD, SanctionRequest.Action.ADD, Sanction.Type.BAN, PLAYER, "x").error).as("joueur ordinaire").isNull();
+        assertThat(from(ADMIN, SanctionRequest.Action.ADD, Sanction.Type.BAN, "Bob", "x").error).isNull();
+        assertThat(from(null, SanctionRequest.Action.REVOKE, Sanction.Type.BAN, "Bob", null).error).as("console").isNull();
+        module.onDisable();
+    }
+
+    @Test
+    void warningsAddUpAndTriggerTheConfiguredSanction() throws Exception {
+        SanctionsModule module = enable();
+        assertThat(from(null, SanctionRequest.Action.ADD, Sanction.Type.WARN, "Bob", " ").error).contains("motif");
+        assertThat(from(null, SanctionRequest.Action.ADD, Sanction.Type.WARN, "Bob", "spam").sanctions).hasSize(1);
+        await(() -> bucket.containsKey("warn." + BOB));
+        assertThat(from(null, SanctionRequest.Action.ADD, Sanction.Type.WARN, "Bob", "insultes").sanctions).extracting(s -> s.type)
+                .containsExactly(Sanction.Type.WARN, Sanction.Type.MUTE);
+        await(() -> bucket.containsKey("mute." + BOB));
+        assertThat(bucket.get("mute." + BOB)).contains("2 avertissements").contains("insultes");
+
+        assertThat(call(Method.DELETE, "warnings/{player}", Map.of("player", "Bob"), Map.of()).status()).isEqualTo(200);
+        await(() -> bucket.get("warn." + BOB).contains("spam"));
+        assertThat((List<?>) call(Method.GET, "sanctions", Map.of(), Map.of("active", "true")).body()).hasSize(2);
+        assertThat(call(Method.DELETE, "warnings/{player}", Map.of("player", "Bob"), Map.of()).status()).isEqualTo(200);
+        await(() -> !bucket.containsKey("warn." + BOB));
+        assertThat(call(Method.DELETE, "warnings/{player}", Map.of("player", "Bob"), Map.of()).status()).isEqualTo(404);
+        module.onDisable();
+    }
+
+    @Test
+    void reportsReachTheStaffWithoutTheirAuthor() throws Exception {
+        SanctionsModule module = enable();
+        assertThat(from(null, SanctionRequest.Action.REPORT, null, "Bob", "triche").error).contains("joueurs");
+        assertThat(from(BOB, SanctionRequest.Action.REPORT, null, "Bob", "triche").error).contains("toi-même");
+        assertThat(from(PLAYER, SanctionRequest.Action.REPORT, null, "Bob", "").error).contains("motif");
+        assertThat(from(PLAYER, SanctionRequest.Action.REPORT, null, "bob", "triche").error).isNull();
+        assertThat(from(PLAYER, SanctionRequest.Action.REPORT, null, "bob", "encore").error).contains("Attends");
+        await(() -> bucket.keySet().stream().anyMatch(k -> k.startsWith("report.")));
+        String key = bucket.keySet().stream().filter(k -> k.startsWith("report.")).findFirst().orElseThrow();
+        assertThat(bucket.get(key)).contains("Bob", "triche", "lobby-1").doesNotContain("Eve", PLAYER);
+        module.onDisable();
+        bucket.clear();
+
+        module = enable(); // conservé au redémarrage
+        await(() -> bucket.containsKey(key));
+        String id = key.substring("report.".length());
+        assertThat(call(Method.DELETE, "reports/{id}", Map.of("id", id), Map.of()).status()).isEqualTo(200);
+        await(() -> !bucket.containsKey(key));
+        assertThat(call(Method.DELETE, "reports/{id}", Map.of("id", id), Map.of()).status()).isEqualTo(404);
+        assertThat((List<?>) call(Method.GET, "reports", Map.of(), Map.of()).body()).isEmpty();
+        assertThat((List<?>) call(Method.GET, "reports", Map.of(), Map.of("open", "false")).body()).hasSize(1);
+        module.onDisable();
     }
 
     private Response call(Method method, String route, Map<String, String> path, Map<String, String> query) throws Exception {
@@ -173,7 +272,7 @@ class SanctionsModuleTest {
         SanctionsModule module = enable();
         required.forEach((route, permission) -> assertThat(permission).as(route)
                 .isEqualTo(route.startsWith("GET ") ? "sanctions.read" : "sanctions.write"));
-        assertThat(commands).hasSize(5).allSatisfy(c -> assertThat(routes).containsKey(c.httpMethod() + " " + c.path()));
+        assertThat(commands).hasSize(9).allSatisfy(c -> assertThat(routes).containsKey(c.httpMethod() + " " + c.path()));
         module.onDisable();
     }
 

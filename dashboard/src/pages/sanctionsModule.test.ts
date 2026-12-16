@@ -11,9 +11,14 @@ const source = readFileSync(new URL('../../../ksmc-module-sanctions/src/main/res
 it('bannit un joueur, puis lève la sanction', async () => {
   const calls: string[] = [];
   let list: object[] = [];
+  let reports = [{ id: 'r1', player: 'Eve', reason: '<b>vol</b>', server: 'lobby-1', reporter: 'Cid', createdAt: 1 }];
   const api = {
     fetch: async (path: string, init?: RequestInit) => {
       calls.push(`${init?.method} ${path}`);
+      if (path.startsWith('reports')) {
+        if (init?.method === 'DELETE') reports = [];
+        return Response.json(reports);
+      }
       if (init?.method === 'POST') {
         list = [{ id: 'a', type: 'BAN', uuid: 'u1', player: '<i>Bob</i>', reason: 'triche', issuer: 'admin', createdAt: 1, expiresAt: 0 }];
         return Response.json(list[0]);
@@ -35,4 +40,10 @@ it('bannit un joueur, puis lève la sanction', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Lever le bannissement de <i>Bob</i>' }));
   await waitFor(() => expect(screen.getByText('Aucune sanction.')).toBeInTheDocument());
   expect(calls).toContain('DELETE bans/u1');
+  await userEvent.selectOptions(screen.getByLabelText('Action'), 'Avertir');
+  expect(screen.getByLabelText('Durée')).toBeDisabled();
+  expect(screen.getByText('<b>vol</b>')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Marquer comme traité le signalement de Eve' }));
+  await waitFor(() => expect(screen.getByText('Aucun signalement à traiter.')).toBeInTheDocument());
+  expect(calls).toContain('DELETE reports/r1');
 });

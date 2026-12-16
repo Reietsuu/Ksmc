@@ -321,6 +321,46 @@ class PluginApiTest {
         }
     }
 
+    @Test
+    void proxiesShowNewReportsToTheStaffAndWarningsToThePlayer() throws Exception {
+        FakePlatform platform = new FakePlatform();
+        startBridge("gate-8", "proxy", platform);
+        bridge.playerLogin("staff-1", "Mod", 47);
+        bridge.playerLogin("joueur-1", "Bob", 47);
+        putSigned("sanctions", "settings", "{}", 40);
+        await(() -> bridge.sanctions().commandsEnabled());
+        io.ksmc.wire.sanctions.Report r = new io.ksmc.wire.sanctions.Report();
+        r.id = "r1";
+        r.player = "Bob";
+        r.reason = "&ktriche";
+        r.server = "lobby-1";
+        r.createdAt = System.currentTimeMillis() - 60_000;
+        putSigned("sanctions", "report.r0", Wire.toJson(r), 40); // ancien : pas réannoncé au démarrage d'un proxy
+        r.createdAt = System.currentTimeMillis();
+        putSigned("sanctions", "report.r1", Wire.toJson(r), 40);
+        io.ksmc.wire.sanctions.Sanction w = new io.ksmc.wire.sanctions.Sanction();
+        w.type = io.ksmc.wire.sanctions.Sanction.Type.WARN;
+        w.uuid = "joueur-1";
+        w.reason = "spam";
+        w.createdAt = r.createdAt;
+        putSigned("sanctions", "warn.joueur-1", Wire.toJson(w), 40);
+        await(() -> platform.calls.stream().anyMatch(c -> c.startsWith("message joueur-1") && c.contains("spam")));
+        assertThat(platform.calls.stream().filter(c -> c.contains("Signalement"))).singleElement().asString()
+                .startsWith("message staff-1").contains("Bob", "lobby-1").doesNotContain("&k");
+
+        NetworkSanctions sanctions = bridge.sanctions();
+        assertThat(sanctions.execute(p -> false, "joueur-1", "Bob", "reports", new String[0]).toString()).contains("permission");
+        assertThat(sanctions.execute(p -> true, "staff-1", "Mod", "reports", new String[0])).hasSize(3);
+        assertThat(sanctions.execute(p -> false, null, "console", "report", new String[] {"Bob", "x"}).toString()).contains("joueurs");
+        assertThat(sanctions.execute(p -> false, "joueur-1", "Bob", "report", new String[] {"Bob"}).toString()).contains("Usage");
+        for (String key : List.of("settings", "report.r0", "report.r1", "warn.joueur-1")) {
+            putSigned("sanctions", key, null, 41);
+        }
+        controller.keyValue("players").delete("staff-1");
+        controller.keyValue("players").delete("joueur-1");
+        await(() -> !bridge.sanctions().commandsEnabled());
+    }
+
     private static ServiceInfo filled(String name, String task, int online, int max, boolean fallback) {
         ServiceInfo s = svc(name, task, null);
         s.onlinePlayers = online;
