@@ -34,6 +34,7 @@ diagnostics() {
   kubectl get all,mctask,mcsvc -n "$NAMESPACE" -o wide || true
   kubectl get events -n "$NAMESPACE" --sort-by=.lastTimestamp | tail -30 || true
   kubectl logs -n "$NAMESPACE" -l app.kubernetes.io/component=controller --tail=200 || true
+  kubectl logs -n "$NAMESPACE" -l ksmc.io/build=true --prefix --tail=80 || true
 }
 
 cleanup() {

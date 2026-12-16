@@ -145,11 +145,11 @@ class ModuleSystemE2eTest {
                 metadata: {name: badsum, labels: {e2e: module}}
                 spec:
                   source:
-                    url: https://repo1.maven.org/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar
+                    url: https://raw.githubusercontent.com/Reietsuu/Ksmc/main/README.md
                     sha256: "%s"
                 """.formatted("0".repeat(64)));
         awaitPhase("badsum", KsmcModuleStatus.Phase.Failed);
-        assertThat(status("badsum").reason).isEqualTo("ChecksumMismatch");
+        assertThat(status("badsum").reason).as(status("badsum").message).isEqualTo("ChecksumMismatch");
     }
 
     @Test
