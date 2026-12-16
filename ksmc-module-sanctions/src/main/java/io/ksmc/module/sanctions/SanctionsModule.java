@@ -60,12 +60,12 @@ public final class SanctionsModule implements KsmcModule {
     public void onEnable(ModuleContext context) {
         ctx = context;
         mirror = new SignedMirror(ctx, SanctionList.BUCKET, () -> store.published(), () -> {
-            if (!requests) {
+            known.watch(ctx);
+            ctx.signedKv(PermissionResolver.BUCKET).watchWithCurrent(">", e -> ranks.apply(e.key, e.valueAsString()));
+            if (!requests) { // après les rangs : ils décident qui peut sanctionner qui
                 ctx.serviceRequests(this::fromService);
                 requests = true;
             }
-            known.watch(ctx);
-            ctx.signedKv(PermissionResolver.BUCKET).watchWithCurrent(">", e -> ranks.apply(e.key, e.valueAsString()));
         });
         try {
             store = new SanctionStore(ctx.dataDirectory(), System::currentTimeMillis, mirror::changed);
