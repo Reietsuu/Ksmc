@@ -76,6 +76,12 @@ spec:
               value: {{ .Values.controller.logLevel | quote }}
             - name: KSMC_LOG_FORMAT
               value: {{ .Values.controller.logFormat | default "TEXT" | upper | quote }}
+            - name: KSMC_NETWORK_BACKUP_SCHEDULE
+              value: {{ .Values.backups.network.schedule | quote }}
+            - name: KSMC_NETWORK_BACKUP_TIMEZONE
+              value: {{ .Values.backups.network.timeZone | quote }}
+            - name: KSMC_NETWORK_BACKUP_KEEP
+              value: {{ .Values.backups.network.keep | quote }}
             {{- with .Values.backups.offsite }}
             {{- if .bucket }}
             {{- $secret := required "backups.offsite.existingSecret est requis (clés access-key et secret-key)" .existingSecret }}

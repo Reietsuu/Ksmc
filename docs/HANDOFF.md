@@ -1,9 +1,11 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-16 (p25)
+Dernière mise à jour : 2026-12-16 (p26)
 
 - **p25** (branche `feat/p25-offsite-backups`) : sauvegardes copiées vers S3 (`MirroredStorage`, `S3ArtifactStorage`, `backups.offsite`).
-- **Suite demandée par le propriétaire** (2026-12-16), une PR par sujet : sauvegarde du réseau (templates, données des modules, ressources),
+- **p26** (branche `feat/p26-network-backups`, au-dessus de p25) : sauvegarde du réseau (`NetworkBackups`) ; restauration appliquée au
+  démarrage du controller (`restore-ready/` sur le volume).
+- **Suite demandée par le propriétaire** (2026-12-16), une PR par sujet :
   tablist, file à l'entrée du réseau et groupes d'amis, signalements/avertissements/hiérarchie, PNJ et Vault, Purpur/Pufferfish/Geyser, SSO,
   anglais, tests de charge. Ses essais avec un vrai client sont reportés.
 - **v0.7.1** (2026-12-15) : corrige la v0.7.0, qui fait planter NeoForge 26.1 et 26.2 au démarrage (classe de configuration renommée en 26.3).

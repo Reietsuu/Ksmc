@@ -2515,6 +2515,148 @@
     }
    }
   },
+  "/api/v1/backups": {
+   "get": {
+    "summary": "Sauvegardes du réseau et opération en cours",
+    "tags": [
+     "backups"
+    ],
+    "description": "Permission : `ksmc.network.backup`.",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   },
+   "post": {
+    "summary": "Sauvegarder le réseau maintenant (asynchrone)",
+    "tags": [
+     "backups"
+    ],
+    "description": "Permission : `ksmc.network.backup`.",
+    "responses": {
+     "202": {
+      "description": "OK"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/api/v1/backups/upload": {
+   "post": {
+    "summary": "Ajouter une archive téléchargée auparavant",
+    "tags": [
+     "backups"
+    ],
+    "description": "Permission : `ksmc.network.backup`.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/zip": {
+       "schema": {
+        "type": "string",
+        "format": "binary"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "OK"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/api/v1/backups/{id}": {
+   "get": {
+    "summary": "Télécharger une sauvegarde du réseau (ZIP)",
+    "tags": [
+     "backups"
+    ],
+    "description": "Permission : `ksmc.network.backup`.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "identifiant, ex. 20261214-030000"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   },
+   "delete": {
+    "summary": "Supprimer une sauvegarde du réseau",
+    "tags": [
+     "backups"
+    ],
+    "description": "Permission : `ksmc.network.backup`.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "identifiant, ex. 20261214-030000"
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "OK"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/api/v1/backups/{id}/restore": {
+   "post": {
+    "summary": "Restaurer : remplace templates, données des modules et ressources, puis redémarre le controller",
+    "tags": [
+     "backups"
+    ],
+    "description": "Permission : `ksmc.network.backup`.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "identifiant, ex. 20261214-030000"
+     }
+    ],
+    "responses": {
+     "202": {
+      "description": "OK"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
   "/api/v1/services/{name}/console": {
    "get": {
     "summary": "Console (WebSocket) : 200 dernières lignes puis le direct ; messages texte = commandes",

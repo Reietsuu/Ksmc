@@ -49,6 +49,8 @@ class OpenApiDocsTest {
                 new TemplateFilesApi(storage, audit),
                 new BackupApi(client, "test", new io.ksmc.controller.backup.BackupManager(client, storage, commands::send,
                         new io.ksmc.controller.reconciler.EventRecorder(client), ok -> { }, clock), audit),
+                new NetworkBackupApi(new io.ksmc.controller.backup.NetworkBackups(client, "test", storage, tmp, ok -> { }, () -> { },
+                        Runnable::run, clock), audit),
                 new EventsApi(auth, () -> null, audit),
                 new ConsoleApi(client, "test", auth, ConsoleApi.kubernetes(client, "test"), commands, audit),
                 new OpenApiDocs(),

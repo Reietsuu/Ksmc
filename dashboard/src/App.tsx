@@ -24,6 +24,7 @@ const ModulesPage = lazy(() => import('./pages/ModulesPage'));
 const ModuleUiPage = lazy(() => import('./pages/ModuleUiPage'));
 const AccountsPage = lazy(() => import('./pages/AccountsPage'));
 const AuditPage = lazy(() => import('./pages/AuditPage'));
+const BackupsPage = lazy(() => import('./pages/BackupsPage'));
 
 export function newQueryClient() {
   return new QueryClient({
@@ -92,6 +93,7 @@ export function App() {
                   <Route path="/ui/:module" element={<ModuleUiPage />} />
                   <Route path="/accounts" element={<AccountsPage />} />
                   <Route path="/audit" element={<AuditPage />} />
+                  <Route path="/backups" element={<BackupsPage />} />
                   <Route path="*" element={<p>{t('common.notFound')}</p>} />
                 </Routes>
               </Suspense>

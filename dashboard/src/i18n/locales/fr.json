@@ -27,6 +27,7 @@
     "modules": "Modules",
     "accounts": "Utilisateurs et jetons",
     "audit": "Audit",
+    "backups": "Sauvegardes",
     "modulePages": "Modules"
   },
   "auth": {
@@ -118,6 +119,15 @@
     "heap": "Mémoire (tas JVM)",
     "gc": "GC",
     "gcValue": "{{n}} collectes GC, {{seconds}} s cumulées"
+  },
+  "networkBackups": {
+    "title": "Sauvegardes du réseau",
+    "help": "Templates, données des modules, tasks et groupes. Les mondes des services statiques se sauvegardent sur la page de chaque service.",
+    "upload": "Envoyer une archive",
+    "running": "Opération en cours sur {{id}}.",
+    "restarting": "Restauration lancée : l'état actuel est sauvegardé, puis le controller redémarre. Cela peut prendre quelques minutes.",
+    "failed": "Échec sur {{id}} : {{error}}",
+    "confirmRestore": "Restaurer {{id}} ? Les templates, les données des modules et la configuration actuels seront remplacés, et le controller redémarrera."
   },
   "backups": {
     "offsite": "Copie hors du cluster",

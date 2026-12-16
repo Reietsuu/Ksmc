@@ -25,6 +25,29 @@ public final class BackupCommand extends BaseCommand {
         spec.commandLine().usage(out());
     }
 
+    static Output.Columns columns() {
+        return new Output.Columns()
+                .name(n -> n.path("id").asText()).col("SAUVEGARDE", "/id").col("TYPE", "/type")
+                .col("TAILLE", "/size").col("COPIE", n -> n.has("offsite") ? n.path("offsite").asBoolean() ? "oui" : "en attente" : "-").col("ÂGE", n -> Output.age(n.path("created")));
+    }
+
+    static void download(Api api, String path, Path target) throws IOException {
+        HttpResponse<InputStream> r = api.send("GET", path, null, Map.of());
+        try (InputStream in = r.body()) {
+            if (r.statusCode() >= 400) {
+                throw ApiErrors.of(r.statusCode(), in.readAllBytes());
+            }
+            // Fichier temporaire : un téléchargement coupé ne laisse pas une archive tronquée sous le bon nom.
+            Path tmp = Files.createTempFile(target.getParent(), "." + target.getFileName(), ".part");
+            try {
+                Files.copy(in, tmp, StandardCopyOption.REPLACE_EXISTING);
+                Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+            } finally {
+                Files.deleteIfExists(tmp);
+            }
+        }
+    }
+
     abstract static class Action extends BaseCommand {
         @Parameters(index = "0", paramLabel = "SERVICE")
         String name;
@@ -51,9 +74,7 @@ public final class BackupCommand extends BaseCommand {
 
         @Override
         protected void run() {
-            output.list(out(), items(api().get(path()).path("backups")), new Output.Columns()
-                    .name(n -> n.path("id").asText()).col("SAUVEGARDE", "/id").col("TYPE", "/type")
-                    .col("TAILLE", "/size").col("COPIE", n -> n.has("offsite") ? n.path("offsite").asBoolean() ? "oui" : "en attente" : "-").col("ÂGE", n -> Output.age(n.path("created"))));
+            output.list(out(), items(api().get(path()).path("backups")), columns());
         }
     }
 
@@ -74,20 +95,7 @@ public final class BackupCommand extends BaseCommand {
         @Override
         protected void run() throws IOException {
             Path target = (dest == null ? Path.of(name + "-" + id + ".zip") : dest).toAbsolutePath();
-            HttpResponse<InputStream> r = api().send("GET", path(), null, Map.of());
-            try (InputStream in = r.body()) {
-                if (r.statusCode() >= 400) {
-                    throw ApiErrors.of(r.statusCode(), in.readAllBytes());
-                }
-                // Fichier temporaire : un téléchargement coupé ne laisse pas une archive tronquée sous le bon nom.
-                Path tmp = Files.createTempFile(target.getParent(), "." + target.getFileName(), ".part");
-                try {
-                    Files.copy(in, tmp, StandardCopyOption.REPLACE_EXISTING);
-                    Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
-                } finally {
-                    Files.deleteIfExists(tmp);
-                }
-            }
+            download(api(), path(), target);
             out().println(id + " → " + target);
         }
     }

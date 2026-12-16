@@ -66,6 +66,7 @@ ksmc service logs lobby-1 -n 500
 ksmc service logs lobby-1 --last-failure       # extrait conservé du dernier crash
 ksmc service deploy lobby-1 lobby/backup       # copie le dossier du service dans un template
 ksmc service backup create survival-1          # sauvegarde d'un service statique (list, download, restore, delete)
+ksmc backup create                            # sauvegarde du réseau (list, download, upload, restore, delete)
 
 ksmc template ls lobby/default
 ksmc template put lobby/default server.properties ./server.properties

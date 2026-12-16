@@ -159,6 +159,10 @@ Joueurs connectés : `GET /api/v1/players`, `GET /api/v1/players/<nom ou uuid>`.
 | `POST /api/v1/services/<service>/backups` | `ksmc.service.backup` | sauvegarde maintenant (202, asynchrone) |
 | `GET` / `DELETE /api/v1/services/<service>/backups/<id>` | `ksmc.service.backup` | télécharge (ZIP) / supprime une sauvegarde |
 | `POST /api/v1/services/<service>/backups/<id>/restore` | `ksmc.service.backup` | restaure : le service redémarre avec ses fichiers |
+| `GET` / `POST /api/v1/backups` | `ksmc.network.backup` | liste / lance une sauvegarde du réseau (202, asynchrone) |
+| `POST /api/v1/backups/upload` | `ksmc.network.backup` | ajoute une archive téléchargée auparavant (corps : le ZIP) |
+| `GET` / `DELETE /api/v1/backups/<id>` | `ksmc.network.backup` | télécharge (ZIP) / supprime une sauvegarde du réseau |
+| `POST /api/v1/backups/<id>/restore` | `ksmc.network.backup` | restaure, puis redémarre le controller (202) |
 | `POST /api/v1/players/<joueur>/send` `{"task": "lobby"}` (ou `service`) | `ksmc.player.action` | envoie le joueur |
 | `POST /api/v1/players/<joueur>/kick` `{"reason": "..."}` · `message` `{"text"}` · `title` `{"title","subtitle"}` | `ksmc.player.action` | expulse, message, titre |
 

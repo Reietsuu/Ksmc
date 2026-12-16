@@ -17,6 +17,8 @@ import io.ksmc.controller.leader.Leadership;
 import io.ksmc.controller.leader.StandbyServer;
 import io.ksmc.controller.backup.BackupManager;
 import io.ksmc.controller.backup.BackupScheduler;
+import io.ksmc.controller.backup.NetworkBackupScheduler;
+import io.ksmc.controller.backup.NetworkBackups;
 import io.ksmc.controller.http.BackupApi;
 import io.ksmc.controller.auth.AccountStore;
 import io.ksmc.controller.auth.Jwt;
@@ -36,6 +38,7 @@ import io.ksmc.controller.http.HttpServer;
 import io.ksmc.controller.http.LogLevelApi;
 import io.ksmc.controller.metrics.ControllerMetrics;
 import io.ksmc.controller.http.ModuleApi;
+import io.ksmc.controller.http.NetworkBackupApi;
 import io.ksmc.controller.http.ResourceApi;
 import io.ksmc.controller.http.SessionAuthenticator;
 import io.ksmc.controller.http.TemplateFilesApi;
@@ -102,6 +105,7 @@ public final class KsmcController {
                 ? NatsAuthCallout.create(client, config.namespace(), podAuth, clock) : null);
         health.register(nats);
 
+        NetworkBackups.applyPending(client, config.namespace(), Path.of(config.dataDir()));
         FileArtifactStorage storage = new FileArtifactStorage(Path.of(config.dataDir())).removeUnfinishedWrites();
         HttpClient httpClient = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build();
         // Extensions des modules (SPI) : reliées aux registres des consommateurs.
@@ -157,6 +161,10 @@ public final class KsmcController {
             }).start();
         }
 
+        NetworkBackups networkBackups = new NetworkBackups(client, config.namespace(), mirror == null ? storage : mirror,
+                Path.of(config.dataDir()), metrics::networkBackupFinished, () -> System.exit(0),
+                task -> Thread.ofVirtual().name("ksmc-network-backup").start(task), clock);
+
         // Client laissé ouvert à l'arrêt de l'opérateur : il sert encore au journal d'audit et à rendre le verrou.
         Operator operator = new Operator(o -> o.withKubernetesClient(client).withCloseClientOnStop(false)
                 .withUseSSAToPatchPrimaryResource(false)
@@ -197,6 +205,8 @@ public final class KsmcController {
         ServiceDeletionWatcher deletions = new ServiceDeletionWatcher(nats, bridges).start(client, config.namespace());
         BackupScheduler backupScheduler = new BackupScheduler(client, config.namespace(), backups, events, clock).start();
 
+        NetworkBackupScheduler networkBackupScheduler = new NetworkBackupScheduler(networkBackups, System.getenv(), clock).start();
+
         InternalApi internal = new InternalApi(podAuth, client, storage, manifests,
                 config.bridgesDir(), backups);
         // API publique : comptes (Secret ksmc-accounts), sessions JWT, jetons d'API, audit.
@@ -221,7 +231,7 @@ public final class KsmcController {
         ConsoleApi consoleApi = new ConsoleApi(client, config.namespace(), sessions,
                 ConsoleApi.kubernetes(client, config.namespace()), nats::sendCommand, audit);
         HttpServer http = new HttpServer(health, List.of(new ApiSupport(sessions), authApi, actionApi, resourceApi,
-                templateFiles, backupApi, eventsApi, consoleApi, new OpenApiDocs(), internal, moduleApi, new LogLevelApi(audit)), metrics)
+                templateFiles, backupApi, new NetworkBackupApi(networkBackups, audit), eventsApi, consoleApi, new OpenApiDocs(), internal, moduleApi, new LogLevelApi(audit)), metrics)
                 .start(config.httpPort());
         LOG.info("HTTP prêt sur le port {}", http.port());
         if (leadership != null) {
@@ -232,6 +242,7 @@ public final class KsmcController {
             LOG.info("Arrêt du controller");
             http.close();
             backupScheduler.close();
+            networkBackupScheduler.close();
             if (mirror != null) {
                 mirror.close();
             }

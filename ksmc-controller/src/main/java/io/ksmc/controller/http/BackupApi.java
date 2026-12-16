@@ -93,21 +93,25 @@ public final class BackupApi implements HttpRoutes {
         }
         List<Map<String, Object>> out = new ArrayList<>();
         for (BackupManager.Info b : found) {
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("id", b.id());
-            m.put("created", b.created().toString());
-            m.put("size", b.size());
-            m.put("type", b.manual() ? "manual" : "scheduled");
-            if (b.offsite() != null) {
-                m.put("offsite", b.offsite());
-            }
-            out.add(m);
+            out.add(view(b));
         }
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("service", name);
         body.put("restoring", backups.restoringId(namespace, name));
         body.put("backups", out);
         ctx.json(body);
+    }
+
+    static Map<String, Object> view(BackupManager.Info b) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", b.id());
+        m.put("created", b.created().toString());
+        m.put("size", b.size());
+        m.put("type", b.manual() ? "manual" : "scheduled");
+        if (b.offsite() != null) {
+            m.put("offsite", b.offsite());
+        }
+        return m;
     }
 
     private void create(Context ctx) throws Exception {
