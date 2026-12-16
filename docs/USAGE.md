@@ -89,13 +89,38 @@ fichiers de configuration.
   son prochain démarrage.
 - **Espace disque** : les archives vont sur le volume du controller (`storage.size` du chart, 10Gi par défaut).
   Prévoyez `keep` × la taille des services.
-- **Autre panne** : ce volume est dans le même cluster que les données. Téléchargez régulièrement une archive ailleurs.
+- **Autre panne** : ce volume est dans le même cluster que les données. Activez la [copie hors du cluster](#copie-des-sauvegardes-hors-du-cluster).
 - **Suivi** : événements `BackupCompleted` et `BackupFailed` (`kubectl describe mcsvc survival-1`), métrique
   `ksmc_backups_total{result}`.
 - Les sauvegardes d'un service supprimé restent disponibles par son nom.
 - Après la mise à jour depuis une version sans sauvegardes, redémarrez les services statiques une fois.
 - Une restauration en échec (`RestoreFailed`) est retentée à chaque démarrage. Pour y renoncer :
   `kubectl annotate mcsvc survival-1 ksmc.io/restore-backup-`.
+
+### Copie des sauvegardes hors du cluster
+
+Ksmc peut copier chaque sauvegarde vers un stockage compatible S3 (AWS, OVH, Scaleway, Cloudflare R2, MinIO...). Créez le bucket et une
+clé d'accès limitée à ce bucket (lire, écrire, lister, supprimer), puis :
+
+```bash
+kubectl -n ksmc create secret generic ksmc-backup-s3 \
+  --from-literal=access-key=... --from-literal=secret-key=...
+helm upgrade ksmc deploy/helm/ksmc -n ksmc --reset-then-reuse-values \
+  --set backups.offsite.endpoint=https://s3.eu-west-3.amazonaws.com \
+  --set backups.offsite.region=eu-west-3 \
+  --set backups.offsite.bucket=mes-sauvegardes \
+  --set backups.offsite.existingSecret=ksmc-backup-s3
+```
+
+- Les sauvegardes déjà faites sont copiées aussi. La colonne « copie » du dashboard et de `ksmc service backup list` indique l'état.
+- **Stockage distant en panne** : les sauvegardes continuent, les copies sont rattrapées ensuite. Événement `BackupCopyFailed`, métrique
+  `ksmc_backup_copies_pending`.
+- **Cluster ou volume perdu** : réinstallez Ksmc dans un namespace du même nom, avec la même configuration `backups.offsite`, et recréez la
+  task statique. Dès que son service existe, `ksmc service backup list` montre les copies et `restore` les remet en place.
+- `keep` et `delete` suppriment aussi la copie. Contre une suppression par erreur ou malveillante, activez les versions du bucket.
+- Plusieurs clusters dans un même bucket : donnez à chacun son `backups.offsite.prefix`.
+- **Non copiés** : les templates et les données des modules (permissions, sanctions). Les archives contiennent des secrets : gardez le
+  bucket privé et chiffré. Ajoutez-y une règle qui supprime les envois incomplets (*abort incomplete multipart uploads*).
 
 ### Mises à jour de configuration
 

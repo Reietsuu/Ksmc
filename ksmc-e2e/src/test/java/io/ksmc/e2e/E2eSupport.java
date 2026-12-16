@@ -48,8 +48,12 @@ final class E2eSupport {
 
     /** Exécute une commande shell dans le conteneur {@code server} d'un Pod et renvoie sa sortie. */
     static String exec(String pod, String command) {
+        return exec(pod, "server", command);
+    }
+
+    static String exec(String pod, String container, String command) {
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-        try (var watch = CLIENT.pods().inNamespace(NAMESPACE).withName(pod).inContainer("server")
+        try (var watch = CLIENT.pods().inNamespace(NAMESPACE).withName(pod).inContainer(container)
                 .writingOutput(out).exec("sh", "-c", command)) {
             watch.exitCode().get(30, java.util.concurrent.TimeUnit.SECONDS);
         } catch (Exception e) {

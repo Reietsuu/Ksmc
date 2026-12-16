@@ -86,7 +86,11 @@ fi
 step "Installation du chart"
 helm dependency update deploy/helm/ksmc >/dev/null
 kubectl apply --server-side -f deploy/helm/ksmc/crds/ >/dev/null
+kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+kubectl apply -n "$NAMESPACE" -f scripts/e2e-s3.yaml >/dev/null
 helm upgrade --install ksmc deploy/helm/ksmc -n "$NAMESPACE" --create-namespace --skip-crds \
+  --set backups.offsite.endpoint=http://e2e-s3:7070 --set backups.offsite.bucket=sauvegardes \
+  --set backups.offsite.prefix=e2e --set backups.offsite.existingSecret=e2e-s3 \
   --set controller.image.tag="$TAG" --set controller.image.pullPolicy=Never \
   --set runtime.image.tag="$TAG" --set minecraft.acceptEula=true \
   --wait --timeout 5m

@@ -98,6 +98,9 @@ public final class BackupApi implements HttpRoutes {
             m.put("created", b.created().toString());
             m.put("size", b.size());
             m.put("type", b.manual() ? "manual" : "scheduled");
+            if (b.offsite() != null) {
+                m.put("offsite", b.offsite());
+            }
             out.add(m);
         }
         Map<String, Object> body = new LinkedHashMap<>();

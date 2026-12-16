@@ -120,6 +120,9 @@
     "gcValue": "{{n}} collectes GC, {{seconds}} s cumulées"
   },
   "backups": {
+    "offsite": "Copie hors du cluster",
+    "copied": "Faite",
+    "notCopied": "En attente",
     "title": "Sauvegardes",
     "create": "Sauvegarder maintenant",
     "started": "Sauvegarde {{id}} lancée : elle apparaîtra dans la liste une fois terminée.",

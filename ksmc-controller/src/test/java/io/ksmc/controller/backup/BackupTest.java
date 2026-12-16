@@ -266,4 +266,22 @@ class BackupTest {
         assertThatThrownBy(() -> manager.list("test", "..")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> manager.open("test", "survie-1", "../x")).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void failedCopiesAreReportedOnceUntilTheySucceed() {
+        String key = "backups/test/survie-1/20261201-030000.zip";
+        manager.copied(key, "panne");
+        manager.copied(key, "panne");
+        assertThat(copyEvents()).containsExactly("BackupCopyFailed");
+        manager.copied(key, null);
+        manager.copied(key, null);
+        assertThat(copyEvents()).containsExactlyInAnyOrder("BackupCopyFailed", "BackupCopied");
+        manager.copied("backups/test/supprime-1/20261201-030000.zip", "panne"); // service supprimé
+        assertThat(copyEvents()).hasSize(2);
+    }
+
+    private List<String> copyEvents() {
+        return client.v1().events().inAnyNamespace().list().getItems().stream().map(e -> e.getReason())
+                .filter(r -> r.startsWith("BackupCop")).toList();
+    }
 }

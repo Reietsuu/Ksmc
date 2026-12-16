@@ -3,7 +3,9 @@ package io.ksmc.api.spi;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 
 /**
  * Stockage des fichiers gérés par le controller : templates {@code storage}, artefacts logiciels en cache,
@@ -33,6 +35,15 @@ public interface ArtifactStorage {
 
     /** Liste récursivement les clés sous un préfixe (vide = tout), triées. */
     List<String> list(String prefix) throws IOException;
+
+    /** Taille de chaque clé sous un préfixe. À redéfinir si le stockage donne les tailles avec la liste. */
+    default Map<String, Long> sizes(String prefix) throws IOException {
+        Map<String, Long> out = new TreeMap<>();
+        for (String key : list(prefix)) {
+            out.put(key, size(key));
+        }
+        return out;
+    }
 
     /** Vérifie et normalise une clé ; refuse les chemins absolus et les {@code ..}. */
     static String normalize(String key) {

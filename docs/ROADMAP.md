@@ -19,13 +19,13 @@ sont prévues ou ouvertes aux contributions ; la plupart s'appuient sur les poin
 | Piste | Idée | Point d'extension |
 |---|---|---|
 | OIDC / SSO | Connexion au dashboard et à l'API par un fournisseur d'identité | `ApiAuthenticator` |
-| Stockage S3 | Template Store et artefacts sur S3/MinIO au lieu du volume du controller | `ArtifactStorage` |
+| Stockage S3, suite | Template Store, artefacts et données des modules sur S3 (base : [copie des sauvegardes](USAGE.md#copie-des-sauvegardes-hors-du-cluster)) | `ArtifactStorage` |
 | Multi-cluster | Plusieurs clusters pour un même réseau (proxies et serveurs répartis) | messagerie NATS (leaf nodes), registre |
 | Controllers actifs en parallèle | Répartir API et réconciliations entre réplicas (aujourd'hui : [un actif, des remplaçants](HA.md)) | état partagé, JOSDK |
 | Images natives | Controller et CLI compilés avec GraalVM (démarrage rapide, mémoire réduite) | build |
 | Comptes NATS séparés | Services et controller dans des comptes NATS distincts, pour empêcher aussi les messages relayés par JetStream (voir [MESSAGING.md](MESSAGING.md#sécurité)) | controller + chart |
 | Traçage distribué | OpenTelemetry pour les réconciliations et l'API | observabilité |
-| Sauvegardes avancées | Snapshots de volumes CSI, archives incrémentales ou envoyées hors du cluster ([sauvegardes actuelles](USAGE.md#sauvegardes)) | `ArtifactStorage`, controller |
+| Sauvegardes avancées | Snapshots de volumes CSI, archives incrémentales ([sauvegardes actuelles](USAGE.md#sauvegardes)) | `ArtifactStorage`, controller |
 | Autres logiciels | Purpur, Pufferfish, Sponge, Geyser/Floodgate | `SoftwareResolver` |
 | Autoscaling avancé | Stratégies prédictives, métriques externes (KEDA) | `ScalingStrategy` |
 

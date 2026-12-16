@@ -79,6 +79,13 @@ spec:
           annotations:
             summary: "Services en échec dans la task {{ "{{ $labels.task }}" }}"
             description: "{{ "{{ $value }}" }} service(s) en phase Failed depuis 10 minutes."
+        - alert: KsmcBackupsNotCopied
+          expr: ksmc_backup_copies_pending{namespace="{{ $ns }}"} > 0
+          for: 6h
+          labels: {severity: warning}
+          annotations:
+            summary: Sauvegardes sans copie hors du cluster
+            description: "{{ "{{ $value }}" }} sauvegarde(s) en attente depuis 6 heures ; voir les logs du controller."
         - alert: KsmcLowTps
           expr: ksmc_service_tps{namespace="{{ $ns }}"} < {{ .Values.metrics.prometheusRule.lowTps }}
           for: 5m

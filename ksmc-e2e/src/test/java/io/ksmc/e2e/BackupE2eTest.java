@@ -22,7 +22,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Scénarios du change p17 : sauvegarder un serveur statique sans l'arrêter, puis revenir en arrière. */
+/** Sauvegarder un serveur statique sans l'arrêter, perdre le volume des sauvegardes, puis revenir en arrière depuis la copie S3. */
 class BackupE2eTest {
     static final String TASK = "e2e-backup";
     static final String SERVICE = TASK + "-1";
@@ -51,6 +51,20 @@ class BackupE2eTest {
             ids.add(b.get("id").asText());
         }
         return ids;
+    }
+
+    static boolean offsite(String id) {
+        for (JsonNode b : ApiClient.json(api.call("GET", BASE, api.admin(), null)).path("backups")) {
+            if (b.get("id").asText().equals(id)) {
+                return b.path("offsite").asBoolean();
+            }
+        }
+        return false;
+    }
+
+    static String controllerPod() {
+        return CLIENT.pods().inNamespace(NAMESPACE).withLabel("app.kubernetes.io/component", "controller").list().getItems()
+                .getFirst().getMetadata().getName();
     }
 
     static CloudService service() {
@@ -112,6 +126,11 @@ class BackupE2eTest {
             return true;
         });
         await("sauvegarde manuelle reçue", Duration.ofMinutes(3), () -> ids().contains(manual[0]));
+
+        await("copie hors du cluster", Duration.ofMinutes(3), () -> offsite(manual[0]));
+        exec(controllerPod(), "controller", "rm -rf /data/backups");
+        assertThat(exec(controllerPod(), "controller", "ls /data")).doesNotContain("backups");
+        assertThat(ids()).as("liste lue depuis la copie").contains(manual[0]);
 
         exec(SERVICE, "echo apres > /server/marker.txt; echo x > /server/ajoute.txt");
         HttpResponse<String> restore = api.call("POST", BASE + "/" + manual[0] + "/restore", api.admin(), null);

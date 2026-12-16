@@ -164,6 +164,18 @@ public final class ControllerMetrics implements Metrics {
                 .tag("result", success ? "success" : "failure").register(registry).increment();
     }
 
+    /** Copie d'une sauvegarde hors du cluster terminée. */
+    public void backupCopied(boolean success) {
+        io.micrometer.core.instrument.Counter.builder("ksmc.backup.copies").description("Copies de sauvegardes hors du cluster")
+                .tag("result", success ? "success" : "failure").register(registry).increment();
+    }
+
+    /** Sauvegardes qui attendent leur copie hors du cluster. */
+    public void backupCopiesPending(java.util.function.LongSupplier count) {
+        io.micrometer.core.instrument.Gauge.builder("ksmc.backup.copies.pending", count, java.util.function.LongSupplier::getAsLong)
+                .description("Sauvegardes sans copie hors du cluster").strongReference(true).register(registry);
+    }
+
     /** Requête HTTP traitée ({@code route} = chemin déclaré, pas le chemin concret). */
     public void apiRequest(String method, String route, int status, float millis) {
         Timer.builder("ksmc.api.requests").description("Requêtes de l'API REST")

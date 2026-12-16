@@ -1,7 +1,11 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-15 (v0.7.1 : p24)
+Dernière mise à jour : 2026-12-16 (p25)
 
+- **p25** (branche `feat/p25-offsite-backups`) : sauvegardes copiées vers S3 (`MirroredStorage`, `S3ArtifactStorage`, `backups.offsite`).
+- **Suite demandée par le propriétaire** (2026-12-16), une PR par sujet : sauvegarde du réseau (templates, données des modules, ressources),
+  tablist, file à l'entrée du réseau et groupes d'amis, signalements/avertissements/hiérarchie, PNJ et Vault, Purpur/Pufferfish/Geyser, SSO,
+  anglais, tests de charge. Ses essais avec un vrai client sont reportés.
 - **v0.7.1** (2026-12-15) : corrige la v0.7.0, qui fait planter NeoForge 26.1 et 26.2 au démarrage (classe de configuration renommée en 26.3).
 - **p24** (PR #44) : `scripts/e2e-kind.sh` essaie les bridges Fabric et NeoForge dans de vrais serveurs (`:ksmc-e2e:moddedTest`). La CI peut
   donc devenir rouge à la sortie d'une version de Minecraft.

@@ -5,14 +5,14 @@ import { Backups } from './Backups';
 
 const BASE = '/api/v1/services/survie-1/backups';
 
-function render(perms: string[]) {
+function render(perms: string[], offsite: { offsite?: boolean }[] = [{}, {}]) {
   const mock = mockApi({
     'GET /api/v1/auth/me': me(perms),
     [`GET ${BASE}`]: {
       restoring: null,
       backups: [
-        { id: '20261214-101500-manual', created: '2026-12-14T10:15:00Z', size: 3 * 1024 * 1024, type: 'manual' },
-        { id: '20261214-030000', created: '2026-12-14T03:00:00Z', size: 2 * 1024 * 1024, type: 'scheduled' },
+        { id: '20261214-101500-manual', created: '2026-12-14T10:15:00Z', size: 3 * 1024 * 1024, type: 'manual', ...offsite[0] },
+        { id: '20261214-030000', created: '2026-12-14T03:00:00Z', size: 2 * 1024 * 1024, type: 'scheduled', ...offsite[1] },
       ],
     },
     [`POST ${BASE}`]: { id: '20261214-120000-manual' },
@@ -28,6 +28,14 @@ describe('sauvegardes', () => {
     expect(await screen.findByText('Planifiée')).toBeInTheDocument();
     expect(screen.getByText('3 Mo')).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByText('Copie hors du cluster')).toBeNull();
+  });
+
+  it('copie hors du cluster affichée seulement si elle est configurée', async () => {
+    render(['ksmc.service.read'], [{ offsite: false }, { offsite: true }]);
+    expect(await screen.findByText('Copie hors du cluster')).toBeInTheDocument();
+    expect(screen.getByText('En attente').closest('tr')).toHaveTextContent('Manuelle');
+    expect(screen.getByText('Faite').closest('tr')).toHaveTextContent('Planifiée');
   });
 
   it('sauvegarde maintenant', async () => {
