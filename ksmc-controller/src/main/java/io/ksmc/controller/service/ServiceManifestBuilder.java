@@ -6,6 +6,7 @@ import io.ksmc.api.model.CloudServiceSpec;
 import io.ksmc.api.model.Environment;
 import io.ksmc.api.model.Ksmc;
 import io.ksmc.api.model.ServiceTask;
+import io.ksmc.api.model.ServiceTaskSpec;
 import io.ksmc.api.model.ServiceTemplate;
 import io.ksmc.api.model.SoftwareDefinition;
 import io.ksmc.api.model.TemplateRef;
@@ -15,6 +16,7 @@ import io.ksmc.api.spi.TemplateContext;
 import io.ksmc.controller.backup.BackupManager;
 import io.ksmc.controller.ControllerConfig;
 import io.ksmc.controller.internal.ManifestProvider;
+import io.ksmc.controller.task.ProxyExposure;
 import io.ksmc.controller.template.TemplateResolver;
 import io.ksmc.wire.manifest.ServiceManifest;
 import java.io.IOException;
@@ -37,6 +39,7 @@ public final class ServiceManifestBuilder implements ManifestProvider {
     private final ControllerConfig config;
     private final BridgeArtifacts bridges;
     private ModrinthMods mods;
+    private GeyserPlugins geyser;
     private BackupManager backups;
 
     public ServiceManifestBuilder(KubernetesClient client, ServiceSoftware software, TemplateResolver templates,
@@ -52,6 +55,12 @@ public final class ServiceManifestBuilder implements ManifestProvider {
     /** Active l'ajout automatique des mods de forwarding (Modrinth). */
     public ServiceManifestBuilder withMods(ModrinthMods mods) {
         this.mods = mods;
+        return this;
+    }
+
+    /** Active les joueurs Bedrock sur les proxies qui le demandent ({@code expose.bedrock}). */
+    public ServiceManifestBuilder withGeyser(GeyserPlugins geyser) {
+        this.geyser = geyser;
         return this;
     }
 
@@ -109,7 +118,8 @@ public final class ServiceManifestBuilder implements ManifestProvider {
         addTemplates(svc, m);
         network(svc, setup, m);
         addRequiredMods(m, bridged);
-        launch(svc, setup, m);
+        ServiceTaskSpec.Expose bedrock = addBedrock(svc, m);
+        launch(svc, setup, m, bedrock);
 
         if (backups != null) {
             m.restore = backups.restoreFor(svc);
@@ -179,18 +189,44 @@ public final class ServiceManifestBuilder implements ManifestProvider {
                         project + " is not available for Minecraft " + m.softwareVersion
                                 + " (set bridge.forwarding: none or legacy)");
             }
-            ServiceSoftware.ArtifactStatus st = software.ensureDownload(plan.get());
-            if (st.availability() == ServiceSoftware.Availability.WAITING) {
-                throw new RetryLaterException(st.message(), 5);
-            }
-            if (st.availability() == ServiceSoftware.Availability.FAILED) {
-                throw new ServiceFailureException("SoftwareDownloadFailed", st.message());
-            }
-            ServiceManifest.Artifact a = new ServiceManifest.Artifact();
-            a.url = "/internal/v1/files/" + ArtifactCache.storageKey(plan.get());
-            a.target = plan.get().target();
-            m.artifacts.add(a);
+            addDownload(m, plan.get());
         }
+    }
+
+    private void addDownload(ServiceManifest m, ArtifactPlan.Download plan)
+            throws RetryLaterException, ServiceFailureException, IOException {
+        ServiceSoftware.ArtifactStatus st = software.ensureDownload(plan);
+        if (st.availability() == ServiceSoftware.Availability.WAITING) {
+            throw new RetryLaterException(st.message(), 5);
+        }
+        if (st.availability() == ServiceSoftware.Availability.FAILED) {
+            throw new ServiceFailureException("SoftwareDownloadFailed", st.message());
+        }
+        ServiceManifest.Artifact a = new ServiceManifest.Artifact();
+        a.url = "/internal/v1/files/" + ArtifactCache.storageKey(plan);
+        a.target = plan.target();
+        m.artifacts.add(a);
+    }
+
+    /** Geyser et Floodgate sur un proxy qui accepte les joueurs Bedrock ; renvoie son exposition, ou {@code null}. */
+    private ServiceTaskSpec.Expose addBedrock(CloudService svc, ServiceManifest m)
+            throws RetryLaterException, ServiceFailureException, IOException {
+        if (geyser == null || svc.getSpec().environment != Environment.PROXY || svc.getSpec().task == null) {
+            return null;
+        }
+        ServiceTask task = client.resources(ServiceTask.class).inNamespace(svc.getMetadata().getNamespace())
+                .withName(svc.getSpec().task).get();
+        if (task == null || task.getSpec().expose == null || task.getSpec().expose.bedrock == null) {
+            return null;
+        }
+        List<ArtifactPlan.Download> plugins = geyser.forFamily(m.family);
+        if (plugins.isEmpty()) {
+            throw new ServiceFailureException("BedrockUnavailable", "expose.bedrock requires Velocity or BungeeCord, not " + m.family);
+        }
+        for (ArtifactPlan.Download plugin : plugins) {
+            addDownload(m, plugin);
+        }
+        return task.getSpec().expose;
     }
 
     private void network(CloudService svc, ServiceSoftware.Setup setup, ServiceManifest m) {
@@ -247,7 +283,7 @@ public final class ServiceManifestBuilder implements ManifestProvider {
         return mode;
     }
 
-    private void launch(CloudService svc, ServiceSoftware.Setup setup, ServiceManifest m) {
+    private void launch(CloudService svc, ServiceSoftware.Setup setup, ServiceManifest m, ServiceTaskSpec.Expose bedrock) {
         CloudServiceSpec spec = svc.getSpec();
         var defLaunch = setup.definition().getSpec().launch;
         ServiceManifest.Launch l = m.launch;
@@ -255,6 +291,10 @@ public final class ServiceManifestBuilder implements ManifestProvider {
         l.jvmOptions.add("-Xmx" + spec.memoryMb + "M");
         if (defLaunch != null) {
             l.jvmOptions.addAll(defLaunch.jvmOptions);
+        }
+        if (bedrock != null) {
+            l.jvmOptions.addAll(ProxyExposure.bedrockOptions(bedrock,
+                    client.services().inNamespace(svc.getMetadata().getNamespace()).withName(spec.task).get()));
         }
         l.jvmOptions.addAll(spec.jvmOptions);
         l.args.addAll(setup.resolved().launch());

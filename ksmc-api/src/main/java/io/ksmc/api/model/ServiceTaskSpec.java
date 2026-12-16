@@ -19,6 +19,8 @@ import java.util.Map;
         message = "maxServiceCount must be -1 or >= minServiceCount")
 @ValidationRule(value = "!has(self.backup) || (has(self.static) && self.static)",
         message = "backup requires static: true")
+@ValidationRule(value = "!has(self.expose) || !has(self.expose.bedrock) || (self.environment == 'proxy' && self.maxServiceCount == 1)",
+        message = "expose.bedrock requires a proxy task with maxServiceCount: 1 (Bedrock uses two connections that must reach the same proxy)")
 public class ServiceTaskSpec extends RuntimeConfig {
     @Required
     public Environment environment;
@@ -142,6 +144,23 @@ public class ServiceTaskSpec extends RuntimeConfig {
         public boolean proxyProtocol;
         /** Nombre maximal de joueurs affiché par le ping global. */
         public Integer maxPlayers;
+        /** Joueurs Minecraft Bedrock : Geyser et Floodgate sont installés sur le proxy. */
+        public Bedrock bedrock;
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    public static class Bedrock {
+        /** Port des joueurs Bedrock, ouvert en TCP et en UDP. */
+        @Min(1)
+        @Max(65535)
+        @Default("19132")
+        public int port = 19132;
+        /** Avec type NodePort : port ouvert sur les nœuds, en TCP et en UDP. */
+        @Min(30000)
+        @Max(32767)
+        public Integer nodePort;
+        /** Adresses publiques données aux joueurs (IP ou nom, port facultatif). Vide : celles du load balancer, sinon détection par Geyser. */
+        public List<String> advertiseAddresses = new ArrayList<>();
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)

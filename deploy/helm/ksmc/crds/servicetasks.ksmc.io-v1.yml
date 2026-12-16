@@ -144,6 +144,22 @@ spec:
                     additionalProperties:
                       type: "string"
                     type: "object"
+                  bedrock:
+                    properties:
+                      advertiseAddresses:
+                        items:
+                          type: "string"
+                        type: "array"
+                      nodePort:
+                        maximum: 32767.0
+                        minimum: 30000.0
+                        type: "integer"
+                      port:
+                        default: 19132
+                        maximum: 65535.0
+                        minimum: 1.0
+                        type: "integer"
+                    type: "object"
                   externalTrafficPolicy:
                     type: "string"
                   labels:
@@ -322,6 +338,10 @@ spec:
               rule: "self.maxServiceCount == -1 || self.maxServiceCount >= self.minServiceCount"
             - message: "backup requires static: true"
               rule: "!has(self.backup) || (has(self.static) && self.static)"
+            - message: "expose.bedrock requires a proxy task with maxServiceCount:\
+                \ 1 (Bedrock uses two connections that must reach the same proxy)"
+              rule: "!has(self.expose) || !has(self.expose.bedrock) || (self.environment\
+                \ == 'proxy' && self.maxServiceCount == 1)"
           status:
             properties:
               autoscaling:

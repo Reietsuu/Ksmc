@@ -3,6 +3,8 @@
 {{- $defs := list
   (dict "name" "paper" "env" "server" "family" "paper" "type" "papermc" "params" (dict "project" "paper") "java" $mc)
   (dict "name" "folia" "env" "server" "family" "paper" "type" "papermc" "params" (dict "project" "folia") "java" $mc)
+  (dict "name" "purpur" "env" "server" "family" "paper" "type" "purpur" "params" (dict) "java" $mc)
+  (dict "name" "pufferfish" "env" "server" "family" "paper" "type" "jenkins" "params" (dict "url" "https://ci.pufferfish.host/job/Pufferfish-{line}" "lines" "1.21,1.20,1.19,1.18,1.17" "artifactPattern" "(?i)pufferfish(?:-paperclip)?-([0-9.]+)-R0\\.1-SNAPSHOT(?:-mojmap|-reobf)?\\.jar") "java" $mc)
   (dict "name" "spigot" "env" "server" "family" "spigot" "type" "buildtools" "params" (dict) "java" $mc)
   (dict "name" "fabric" "env" "server" "family" "fabric" "type" "fabric-meta" "params" (dict) "java" $mc)
   (dict "name" "forge" "env" "server" "family" "forge" "type" "forge-installer" "params" (dict) "java" $mc)
@@ -12,6 +14,9 @@
   (dict "name" "bungeecord" "env" "proxy" "family" "bungeecord" "type" "github-releases" "params" (dict "repo" "SpigotMC/BungeeCord" "tagPrefix" "build/b" "asset" "BungeeCord.jar") "java" (list (dict "minecraft" "0+" "java" 21)))
 }}
 {{- range $defs }}
+{{- /* Une définition du même nom créée par l'utilisateur est conservée telle quelle. */}}
+{{- $existing := lookup "ksmc.io/v1alpha1" "SoftwareDefinition" $.Release.Namespace .name }}
+{{- if or (not $existing) (eq (dig "metadata" "annotations" "meta.helm.sh/release-name" "" $existing) $.Release.Name) }}
 ---
 apiVersion: ksmc.io/v1alpha1
 kind: SoftwareDefinition
@@ -33,5 +38,6 @@ spec:
   launch:
     stopCommand: end
   {{- end }}
+{{- end }}
 {{- end }}
 {{- end }}

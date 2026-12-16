@@ -30,6 +30,50 @@ class MoreResolversTest {
     }
 
     @Test
+    void jenkinsWithOneJobPerMinecraftLine() throws Exception {
+        String ci = "https://ci.example.com/job/Puffer-";
+        String tree = "/api/json?tree=number,artifacts%5BrelativePath%5D";
+        FakeResolverContext ctx = new FakeResolverContext()
+                .on(ci + "1.21/lastSuccessfulBuild" + tree, "{\"number\":39,\"artifacts\":[{\"relativePath\":\"a/notes.txt\"},"
+                        + "{\"relativePath\":\"srv/libs/puffer-1.21.10-R0.1-SNAPSHOT-mojmap.jar\"}]}")
+                .on(ci + "1.21/12" + tree, "{\"number\":12,\"artifacts\":[{\"relativePath\":\"srv/libs/puffer-1.21.4-R0.1-SNAPSHOT-mojmap.jar\"}]}")
+                .on(ci + "1.20/lastSuccessfulBuild" + tree, "{\"number\":52,\"artifacts\":[{\"relativePath\":\"libs/puffer-1.20.4-R0.1-SNAPSHOT-reobf.jar\"}]}");
+        JenkinsResolver r = new JenkinsResolver();
+        SoftwareDefinition d = def("puffer", "{type: jenkins, params: {url: '" + ci + "{line}', lines: '1.21, 1.20', "
+                + "artifactPattern: 'puffer-([0-9.]+)-R0.1-SNAPSHOT-(?:mojmap|reobf)[.]jar'}}");
+        assertThat(r.versions(d, ctx)).containsExactly("1.21.10", "1.20.4");
+        ResolvedSoftware latest = r.resolve(d, "latest", ctx);
+        assertThat(latest.version()).isEqualTo("1.21.10");
+        assertThat(latest.build()).isEqualTo("39");
+        assertThat(((ArtifactPlan.Download) latest.plan()).url())
+                .isEqualTo(ci + "1.21/39/artifact/srv/libs/puffer-1.21.10-R0.1-SNAPSHOT-mojmap.jar");
+        assertThat(r.resolve(d, "1.20", ctx).version()).isEqualTo("1.20.4");
+        assertThat(r.resolve(d, "1.21.4@12", ctx).build()).isEqualTo("12");
+        for (String missing : new String[] {"1.21.4", "1.2", "1.16.5", "1.21@../x"}) {
+            assertThatThrownBy(() -> r.resolve(d, missing, ctx)).as(missing).isInstanceOf(SoftwareResolver.VersionNotFoundException.class);
+        }
+    }
+
+    @Test
+    void purpurUsesTheCurrentVersionOrAnExplicitBuild() throws Exception {
+        String api = PurpurResolver.DEFAULT_API;
+        FakeResolverContext ctx = new FakeResolverContext()
+                .on(api, "{\"metadata\":{\"current\":\"26.3\"},\"versions\":[\"1.21.11\",\"26.3\",\"26.4\"]}")
+                .on(api + "/26.3/latest", "{\"build\":\"2700\"}")
+                .on(api + "/1.21.11/2500", "{\"build\":\"2500\"}");
+        PurpurResolver r = new PurpurResolver();
+        SoftwareDefinition d = def("purpur", "{type: purpur}");
+        assertThat(r.versions(d, ctx)).containsExactly("26.4", "26.3", "1.21.11");
+        ResolvedSoftware latest = r.resolve(d, "latest", ctx);
+        assertThat(latest.version() + "@" + latest.build()).isEqualTo("26.3@2700");
+        assertThat(((ArtifactPlan.Download) latest.plan()).url()).isEqualTo(api + "/26.3/2700/download");
+        assertThat(r.resolve(d, "1.21.11@2500", ctx).build()).isEqualTo("2500");
+        for (String missing : new String[] {"9.9", "../x", "1.21.11@x"}) {
+            assertThatThrownBy(() -> r.resolve(d, missing, ctx)).as(missing).isInstanceOf(SoftwareResolver.VersionNotFoundException.class);
+        }
+    }
+
+    @Test
     void gitHubReleasesKeepTagsWithThePrefix() throws Exception {
         FakeResolverContext ctx = new FakeResolverContext().on("https://github.com/SpigotMC/BungeeCord/releases.atom", """
                 <entry><link rel="alternate" href="https://github.com/SpigotMC/BungeeCord/releases/tag/build%2Fb2118"/></entry>
