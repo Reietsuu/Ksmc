@@ -247,6 +247,35 @@ spec:
     # ksmc.online-mode: "false"                 # réseau hors ligne (tests/LAN uniquement)
 ```
 
+#### Joueurs Bedrock (téléphone, console, Windows)
+
+Une task proxy dédiée accueille les joueurs Minecraft Bedrock ; ils rejoignent le même réseau que les joueurs Java :
+
+```yaml
+apiVersion: ksmc.io/v1alpha1
+kind: ServiceTask
+metadata: {name: bedrock}
+spec:
+  environment: proxy
+  software: {name: velocity}        # ou bungeecord
+  static: true                      # garde l'identité de Geyser : les joueurs ne confirment l'adresse qu'une fois
+  minServiceCount: 1
+  maxServiceCount: 1                # obligatoire
+  expose:
+    bedrock:
+      port: 19132                   # ouvert en TCP et en UDP ; nodePort possible avec type NodePort
+      advertiseAddresses: [play.example.com]
+```
+
+- Les plugins Geyser et Floodgate sont téléchargés et réglés automatiquement ; aucun compte Java n'est demandé aux joueurs.
+- **Ouvrir le port en TCP et en UDP** sur le pare-feu. Le load balancer doit accepter les deux sur la même adresse.
+- `advertiseAddresses` est l'adresse publique que les joueurs utilisent. Vide : celle du load balancer si elle est connue au démarrage du
+  proxy, sinon Geyser essaie de la trouver.
+- Un seul proxy : un joueur Bedrock ouvre deux connexions, que Kubernetes pourrait envoyer à deux proxies différents.
+- Autres réglages : `plugins/Geyser-Velocity/config.yml` dans un template. Le fichier `plugins/Geyser-Velocity.jar` d'un template remplace
+  celui qui est téléchargé.
+- Geyser se présente comme un client Java récent : pour des serveurs d'une autre version, ajouter ViaVersion.
+
 Les serveurs de jeu ne sont jamais exposés. Avec un CNI qui applique les NetworkPolicy,
 `--set networkPolicy.enabled=true` interdit l'accès à leur port Minecraft à tout autre Pod que les proxies.
 
@@ -366,7 +395,7 @@ Les proxies tiennent le registre des joueurs connectés (bucket `players`) et pu
 
 ## Logiciels (`SoftwareDefinition`, `mcsw`)
 
-Le chart installe neuf définitions : `paper`, `folia`, `spigot`, `fabric`, `forge`, `neoforge`
+Le chart installe onze définitions : `paper`, `folia`, `purpur`, `pufferfish`, `spigot`, `fabric`, `forge`, `neoforge`
 (serveurs) et `velocity`, `waterfall`, `bungeecord` (proxies).
 
 ```bash
@@ -377,12 +406,14 @@ kubectl get mcsw paper -o jsonpath='{.status.versions}'
 | Résolveur | Logiciels | Versions acceptées |
 |---|---|---|
 | `papermc` | Paper, Folia, Velocity, Waterfall | `latest`, `1.21.4`, `1.21.4@232` (build) |
+| `purpur` | Purpur | `latest`, `1.21.11`, `1.21.11@2568` (build) |
 | `buildtools` | Spigot / CraftBukkit (construit une fois par un Job) | `latest`, `1.8.8`… |
 | `fabric-meta` | Fabric | `latest`, `1.21.4`, `1.21.4@0.16.10` (loader) |
 | `forge-installer` | Forge (installé une fois par un Job) | `1.20.1` (recommended), `1.20.1@47.3.0` |
 | `neoforge-installer` | NeoForge 1.20.2+ | `1.21.1`, `1.21.1@21.1.262` |
 | `github-releases` | BungeeCord (fichier joint aux releases d'un dépôt GitHub) | `latest`, numéro de build |
 | `jenkins` | artefact d'un job Jenkins (`url`, `artifact`) | `latest`, numéro de build |
+| `jenkins` avec `lines` | Pufferfish (un job par version de Minecraft) | `latest`, `1.21`, `1.21@39` (build) |
 | `url` | n'importe quel JAR | modèle `https://…/{version}.jar` |
 
 La version de Java est choisie automatiquement (8 jusqu'à 1.16.5, 17 jusqu'à 1.20.4, 21 jusqu'à 1.21.x,
@@ -394,14 +425,14 @@ Logiciel personnalisé :
 ```yaml
 apiVersion: ksmc.io/v1alpha1
 kind: SoftwareDefinition
-metadata: {name: purpur}
+metadata: {name: mon-paper}
 spec:
   environment: server
   family: paper            # détermine la configuration réseau appliquée
   resolver:
     type: url
     params:
-      url: https://api.purpurmc.org/v2/purpur/{version}/latest/download
+      url: https://exemple.org/paper-{version}.jar
       versions: "1.21.4"
   javaVersions: [{minecraft: "1.20.5+", java: 21}]
 ```

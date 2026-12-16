@@ -63,7 +63,7 @@ minecraft:
   # Doit être mis à true explicitement par l'opérateur : sans cela, les serveurs refusent de démarrer.
   acceptEula: false
 
-# Définitions de logiciels installées par défaut (paper, folia, spigot, velocity, bungeecord, waterfall,
+# Définitions de logiciels installées par défaut (paper, folia, purpur, pufferfish, spigot, velocity, bungeecord, waterfall,
 # fabric, forge, neoforge). Mettre à false pour gérer soi-même les SoftwareDefinition.
 softwareDefinitions:
   install: true

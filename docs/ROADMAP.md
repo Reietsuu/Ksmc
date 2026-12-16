@@ -24,7 +24,7 @@ sont prévues ou ouvertes aux contributions ; la plupart s'appuient sur les poin
 | Comptes NATS séparés | Services et controller dans des comptes NATS distincts, pour empêcher aussi les messages relayés par JetStream (voir [MESSAGING.md](MESSAGING.md#sécurité)) | controller + chart |
 | Traçage distribué | OpenTelemetry pour les réconciliations et l'API | observabilité |
 | Sauvegardes avancées | Snapshots de volumes CSI, archives incrémentales ([sauvegardes actuelles](USAGE.md#sauvegardes)) | `ArtifactStorage`, controller |
-| Autres logiciels | Purpur, Pufferfish, Sponge, Geyser/Floodgate | `SoftwareResolver` |
+| Autres logiciels | Sponge ; plusieurs proxies pour les joueurs Bedrock | `SoftwareResolver` |
 | Autoscaling avancé | Stratégies prédictives, métriques externes (KEDA) | `ScalingStrategy` |
 
 ## Qualité
