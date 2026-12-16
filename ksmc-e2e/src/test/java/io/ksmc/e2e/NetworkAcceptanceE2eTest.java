@@ -340,6 +340,7 @@ class NetworkAcceptanceE2eTest {
             for (String bot : List.of("BotFirst", "BotSecond")) {
                 await(bot + " au lobby", Duration.ofSeconds(60), () -> on(bot, "e2ea-legacy-"));
             }
+            reports(first, second);
             party(first, second);
             sendToTiny("BotFirst");
             await("BotFirst sur le serveur à une place", Duration.ofSeconds(30), () -> on("BotFirst", "e2ea-tiny-1"));
@@ -356,6 +357,21 @@ class NetworkAcceptanceE2eTest {
             await("BotSecond envoyé à la place libérée", Duration.ofSeconds(60), () -> on("BotSecond", "e2ea-tiny-1"));
             assertThat(second.disconnectReason()).isNull();
         }
+    }
+
+    /** Signalement fait sur un proxy, vu par l'équipe sur l'autre, puis avertissement reçu par le joueur signalé. */
+    static void reports(BotClient staff, BotClient player) throws Exception {
+        permissionsApi("POST", "groups/e2e-staff/permissions?permission=ksmc.reports.notify");
+        permissionsApi("POST", "players/BotFirst/groups/e2e-staff?duration=1h");
+        await("BotFirst dans l'équipe", Duration.ofSeconds(30), attempt(() -> staff.say("/reports").contains("Aucun signalement")));
+        assertThat(player.say("/report BotVelocity recette-triche")).contains("transmis");
+        await("signalement annoncé à l'équipe", Duration.ofSeconds(20), () -> staff.heard("recette-triche"));
+        JsonNode open = ApiClient.json(api.call("GET", "/api/v1/modules/sanctions/reports", api.admin(), null));
+        assertThat(open.at("/0/reporter").asText()).isEqualTo("BotSecond");
+        assertThat(staff.say("/reports close " + open.at("/0/id").asText())).contains("trait");
+        staff.say("/warn BotSecond recette-avertissement");
+        await("avertissement reçu", Duration.ofSeconds(20), () -> player.heard("recette-avertissement"));
+        permissionsApi("DELETE", "players/BotFirst/groups/e2e-staff");
     }
 
     /** Groupe formé entre deux proxies : le membre suit le chef d'un serveur à l'autre. */

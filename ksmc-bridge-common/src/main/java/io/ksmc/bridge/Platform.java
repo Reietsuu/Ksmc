@@ -78,6 +78,11 @@ public interface Platform {
     default void tablistNames(String viewer, java.util.Map<String, NetworkTablist.Entry> names, boolean sorted) {
     }
 
+    /** Proxies : vrai si ce joueur est en ligne ici et a cette permission. */
+    default boolean hasPermission(String player, String permission) {
+        return false;
+    }
+
     /** Proxies : latence en millisecondes, ou -1. */
     default int ping(String player) {
         return -1;

@@ -299,6 +299,12 @@ public final class KsmcBungeeBridge extends Plugin implements Listener, Platform
     }
 
     @Override
+    public boolean hasPermission(String player, String permission) {
+        ProxiedPlayer p = player(player);
+        return p != null && p.hasPermission(permission);
+    }
+
+    @Override
     public int ping(String player) {
         ProxiedPlayer p = player(player);
         return p == null ? -1 : p.getPing();

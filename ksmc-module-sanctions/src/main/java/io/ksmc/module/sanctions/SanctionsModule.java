@@ -14,6 +14,7 @@ import io.ksmc.api.module.ServiceRequest;
 import io.ksmc.api.module.SignedMirror;
 import io.ksmc.wire.Wire;
 import io.ksmc.wire.bridge.PlayerInfo;
+import io.ksmc.wire.permissions.PermissionResolver;
 import io.ksmc.wire.sanctions.Durations;
 import io.ksmc.wire.sanctions.Sanction;
 import io.ksmc.wire.sanctions.Sanction.Type;
@@ -32,7 +33,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
-/** Bannissements et mutes du réseau : le module fait autorité, les bridges appliquent la copie signée des sanctions actives. */
+/** Bannissements, mutes, avertissements et signalements du réseau : le module fait autorité, les bridges appliquent la copie signée des sanctions actives. */
 public final class SanctionsModule implements KsmcModule {
     static final String READ = "sanctions.read";
     static final String WRITE = "sanctions.write";
@@ -40,7 +41,17 @@ public final class SanctionsModule implements KsmcModule {
     private static final int MAX_LISTED = 1000;
 
     private ModuleContext ctx;
+    /** Sanction posée d'elle-même au énième avertissement en cours. */
+    private record Step(int warnings, Type type, String duration) {
+    }
+
     private SanctionStore store;
+    private ReportStore reports;
+    /** Copie des groupes du module {@code permissions}, pour la hiérarchie ; vide sans lui. */
+    private final PermissionResolver ranks = new PermissionResolver(null, System::currentTimeMillis);
+    private volatile boolean hierarchy = true;
+    private volatile String warnDuration = "30d";
+    private volatile List<Step> steps = List.of();
     private SignedMirror mirror;
     private final KnownPlayers known = new KnownPlayers();
     private boolean requests;
@@ -54,9 +65,11 @@ public final class SanctionsModule implements KsmcModule {
                 requests = true;
             }
             known.watch(ctx);
+            ctx.signedKv(PermissionResolver.BUCKET).watchWithCurrent(">", e -> ranks.apply(e.key, e.valueAsString()));
         });
         try {
             store = new SanctionStore(ctx.dataDirectory(), System::currentTimeMillis, mirror::changed);
+            reports = new ReportStore(ctx.dataDirectory(), System::currentTimeMillis, store.published(), mirror::changed);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -75,7 +88,10 @@ public final class SanctionsModule implements KsmcModule {
         mirror.stop();
     }
 
-    /** {@code banMessage}, {@code muteMessage}, {@code mutedCommands}, {@code commands} ; une erreur garde les réglages précédents. */
+    /**
+     * {@code banMessage}, {@code muteMessage}, {@code mutedCommands}, {@code commands}, {@code hierarchy},
+     * {@code warnDuration}, {@code warnSteps}... ; une erreur garde les réglages précédents.
+     */
     @Override
     public void onConfigChanged(JsonNode config) {
         SanctionSettings s = new SanctionSettings();
@@ -90,8 +106,31 @@ public final class SanctionsModule implements KsmcModule {
             config.get("mutedCommands").forEach(c ->
                     s.mutedCommands.add(c.asText().replaceFirst("^/", "").toLowerCase(Locale.ROOT)));
         }
+        s.warnMessage = config.path("warnMessage").asText(s.warnMessage);
+        s.reportMessage = config.path("reportMessage").asText(s.reportMessage);
+        String duration = config.path("warnDuration").asText("30d");
+        Durations.parse(duration);
+        List<Step> escalation = steps(config.path("warnSteps"));
+        warnDuration = duration;
+        steps = escalation;
+        hierarchy = config.path("hierarchy").asBoolean(true);
         store.published().put(SanctionList.SETTINGS_KEY, Wire.toJson(s));
         mirror.changed(SanctionList.SETTINGS_KEY);
+    }
+
+    private static List<Step> steps(JsonNode config) {
+        List<Step> out = new ArrayList<>();
+        for (JsonNode n : config) {
+            String action = n.path("action").asText("");
+            int warnings = n.path("warnings").asInt(0);
+            if (warnings < 1 || !action.equals("ban") && !action.equals("mute")) {
+                throw new IllegalArgumentException("warnSteps : {warnings: 3, action: mute ou ban, duration: 1h} attendu");
+            }
+            String duration = n.path("duration").asText("perm");
+            Durations.parse(duration);
+            out.add(new Step(warnings, action.equals("ban") ? Type.BAN : Type.MUTE, duration));
+        }
+        return out;
     }
 
     // ---- Actions ---------------------------------------------------------------------------------
@@ -128,6 +167,51 @@ public final class SanctionsModule implements KsmcModule {
         return s;
     }
 
+    /** Avertissement, suivi de la sanction prévue à ce nombre d'avertissements s'il y en a une. */
+    private List<Sanction> warn(Target target, String reason, String issuer) {
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("motif obligatoire pour un avertissement");
+        }
+        List<Sanction> out = new ArrayList<>();
+        out.add(add(Type.WARN, target, warnDuration, reason, issuer));
+        int count = store.warnings(target.uuid).size();
+        for (Step step : steps) {
+            if (step.warnings == count) {
+                String why = count + " avertissements, dernier motif : " + reason.trim();
+                out.add(add(step.type, target, step.duration, why.substring(0, Math.min(why.length(), MAX_REASON)), "automatique"));
+            }
+        }
+        return out;
+    }
+
+    private int rank(String uuid) {
+        var groups = ranks.groupsOf(uuid);
+        return groups.isEmpty() ? Integer.MIN_VALUE : groups.get(0).priority;
+    }
+
+    /** Un joueur ne sanctionne pas un membre de l'équipe de rang égal ou supérieur. La console, l'API et la CLI ne sont pas limitées. */
+    private void checkRank(String issuerUuid, Target target) {
+        int wanted = rank(target.uuid.toString());
+        if (hierarchy && issuerUuid != null && wanted > rank("") && rank(issuerUuid) <= wanted) {
+            throw new IllegalArgumentException("tu ne peux pas sanctionner un joueur de rang égal ou supérieur au tien");
+        }
+    }
+
+    private void report(SanctionRequest q) {
+        if (q.issuerUuid == null || q.issuer == null) {
+            throw new IllegalArgumentException("commande réservée aux joueurs");
+        }
+        if (q.reason == null || q.reason.isBlank() || q.reason.length() > MAX_REASON) {
+            throw new IllegalArgumentException("motif obligatoire, " + MAX_REASON + " caractères au plus");
+        }
+        Target target = target(q.player);
+        if (target.uuid.toString().equals(q.issuerUuid)) {
+            throw new IllegalArgumentException("tu ne peux pas te signaler toi-même");
+        }
+        reports.add(target.uuid.toString(), target.name == null ? q.player : target.name, q.issuerUuid, q.issuer, q.server,
+                q.reason.trim());
+    }
+
     private Sanction revoke(Type type, Target target, String by) {
         Sanction s = store.revoke(type, target.uuid, by);
         ctx.logger().info("{} de {} ({}) levé par {}", type, s.player, s.uuid, by);
@@ -143,15 +227,28 @@ public final class SanctionsModule implements KsmcModule {
                 throw new IllegalArgumentException("seul un proxy peut demander une sanction");
             }
             SanctionRequest q = Wire.fromJson(r.body(), SanctionRequest.class);
-            if (q == null || q.action == null || q.type == null && q.action != SanctionRequest.Action.HISTORY) {
+            if (q == null || q.action == null || q.type == null && (q.action == SanctionRequest.Action.ADD || q.action == SanctionRequest.Action.REVOKE)) {
                 throw new IllegalArgumentException("demande incomplète");
             }
-            Target target = target(q.player);
             String issuer = (q.issuer == null ? "?" : q.issuer) + " (" + r.service() + ")";
             switch (q.action) {
-                case ADD -> reply.sanctions.add(add(q.type, target, q.duration, q.reason, issuer));
-                case REVOKE -> reply.sanctions.add(revoke(q.type, target, issuer));
-                default -> reply.sanctions.addAll(store.list(target.uuid, false, 10));
+                case ADD -> {
+                    Target target = target(q.player);
+                    checkRank(q.issuerUuid, target);
+                    if (q.type == Type.WARN) {
+                        reply.sanctions.addAll(warn(target, q.reason, issuer));
+                    } else {
+                        reply.sanctions.add(add(q.type, target, q.duration, q.reason, issuer));
+                    }
+                }
+                case REVOKE -> {
+                    Target target = target(q.player);
+                    checkRank(q.issuerUuid, target);
+                    reply.sanctions.add(revoke(q.type, target, issuer));
+                }
+                case REPORT -> report(q);
+                case CLOSE_REPORT -> reports.close(q.report == null ? "" : q.report, issuer);
+                default -> reply.sanctions.addAll(store.list(target(q.player).uuid, false, 10));
             }
         } catch (RuntimeException e) {
             reply.error = e.getMessage() == null ? e.toString() : e.getMessage();
@@ -171,7 +268,11 @@ public final class SanctionsModule implements KsmcModule {
             return store.list(player == null || player.isBlank() ? null : target(player).uuid,
                     Boolean.parseBoolean(r.queryParam("active")), MAX_LISTED);
         });
-        for (Type type : Type.values()) {
+        route(Method.POST, "warnings", WRITE, r -> warn(target(r.queryParam("player")), r.queryParam("reason"), r.user()));
+        route(Method.DELETE, "warnings/{player}", WRITE, r -> revoke(Type.WARN, target(r.pathParam("player")), r.user()));
+        route(Method.GET, "reports", READ, r -> reports.list(!"false".equals(r.queryParam("open"))));
+        route(Method.DELETE, "reports/{id}", WRITE, r -> reports.close(r.pathParam("id"), r.user()));
+        for (Type type : List.of(Type.BAN, Type.MUTE)) {
             String path = type == Type.BAN ? "bans" : "mutes";
             route(Method.POST, path, WRITE, r -> add(type, target(r.queryParam("player")), r.queryParam("duration"),
                     r.queryParam("reason"), r.user()));
@@ -184,6 +285,10 @@ public final class SanctionsModule implements KsmcModule {
         command("unban", "Lève un bannissement", "DELETE", "bans/{player}", player);
         command("mute", "Empêche un joueur d'écrire", "POST", "mutes", player, duration, reason);
         command("unmute", "Lève un mute", "DELETE", "mutes/{player}", player);
+        command("warn", "Avertit un joueur", "POST", "warnings", player, new Argument("reason", "motif, entre guillemets", true));
+        command("unwarn", "Retire le dernier avertissement", "DELETE", "warnings/{player}", player);
+        command("reports", "Signalements à traiter", "GET", "reports");
+        command("close", "Marque un signalement comme traité", "DELETE", "reports/{id}", new Argument("id", "identifiant", true));
         command("list", "Historique des sanctions", "GET", "sanctions", new Argument("player", "nom ou UUID", false));
     }
 

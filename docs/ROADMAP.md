@@ -11,7 +11,6 @@ sont prévues ou ouvertes aux contributions ; la plupart s'appuient sur les poin
 | Permissions, suite | Pont Vault, import CloudPerms (base : [module `permissions`](PERMISSIONS.md)) | bridges, module |
 | Panneaux, suite | PNJ, blocs colorés (base : [module `signs`](SIGNS.md)) | bridge Bukkit, module |
 | Affichage, suite | Joueurs de tout le réseau dans la liste, tableau des scores, intégration LabyMod (base : [module `tablist`](TABLIST.md)) | module, bridges |
-| Sanctions, suite | Signalements entre joueurs, avertissements, hiérarchie des modérateurs (base : [module `sanctions`](SANCTIONS.md)) | module, bridges |
 
 ## Plateforme
 

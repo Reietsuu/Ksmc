@@ -482,6 +482,11 @@ public final class KsmcVelocityBridge implements Platform {
     }
 
     @Override
+    public boolean hasPermission(String player, String permission) {
+        return player(player).map(p -> p.hasPermission(permission)).orElse(false);
+    }
+
+    @Override
     public int ping(String player) {
         return player(player).map(p -> (int) p.getPing()).orElse(-1);
     }

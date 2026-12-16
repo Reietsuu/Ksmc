@@ -294,7 +294,7 @@ public final class KsmcBridge implements AutoCloseable {
 
     /** Permission exigée par une commande de module, ou {@code null} : ouverte à tous. */
     public static String commandPermission(String name) {
-        return NetworkQueue.COMMANDS.contains(name) || NetworkParty.COMMANDS.contains(name) ? null : NetworkCommands.PERMISSION_PREFIX + name;
+        return NetworkQueue.COMMANDS.contains(name) || NetworkParty.COMMANDS.contains(name) || "report".equals(name) ? null : NetworkCommands.PERMISSION_PREFIX + name;
     }
 
     /**
@@ -306,7 +306,7 @@ public final class KsmcBridge implements AutoCloseable {
         if (NetworkParty.COMMANDS.contains(name)) {
             return party.execute(uuid, issuer, args);
         }
-        return NetworkQueue.COMMANDS.contains(name) ? queue.execute(uuid, args) : sanctions.execute(perms, issuer, name, args);
+        return NetworkQueue.COMMANDS.contains(name) ? queue.execute(uuid, args) : sanctions.execute(perms, uuid, issuer, name, args);
     }
 
     private void sanctionChanged(String key) {
@@ -318,9 +318,28 @@ public final class KsmcBridge implements AutoCloseable {
             for (String uuid : players.keySet()) { // bannissements reçus avant les réglages
                 kickIfBanned(uuid);
             }
+        } else if (key.startsWith(SanctionList.REPORT_KEY)) {
+            String report = sanctions.newReport(key);
+            for (String uuid : report == null ? java.util.Collections.<String>emptySet() : players.keySet()) {
+                if (platform.hasPermission(uuid, NetworkSanctions.NOTIFY_PERMISSION)) {
+                    platform.messagePlayer(uuid, report);
+                }
+            }
+        } else if (key.startsWith("warn.")) {
+            String uuid = key.substring("warn.".length());
+            String warning = players.containsKey(uuid) ? sanctions.newWarning(uuid) : null;
+            if (warning != null) {
+                platform.messagePlayer(uuid, warning);
+            }
         } else {
             kickIfBanned(key.substring(key.indexOf('.') + 1));
         }
+    }
+
+    /** Serveur actuel d'un joueur de ce proxy, ou {@code null}. */
+    String serverOf(String uuid) {
+        PlayerInfo p = players.get(uuid);
+        return p == null ? null : p.server;
     }
 
     private void kickIfBanned(String uuid) {

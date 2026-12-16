@@ -1,4 +1,4 @@
-// Page « Sanctions » du dashboard : historique, ajout et levée des bannissements et mutes.
+// Page « Sanctions » du dashboard : signalements à traiter, historique, ajout et levée des sanctions.
 export function mount(root, api) {
   let alive = true;
   const el = (tag, props = {}, ...children) => {
@@ -7,11 +7,13 @@ export function mount(root, api) {
     return e;
   };
   const date = (ms) => new Date(ms).toLocaleString();
-  const kind = (s) => (s.type === 'BAN' ? 'Bannissement' : 'Mute');
+  const KINDS = { BAN: ['Bannissement', 'bans'], MUTE: ['Mute', 'mutes'], WARN: ['Avertissement', 'warnings'] };
+  const kind = (s) => KINDS[s.type][0];
   const active = (s) => !s.revokedAt && (!s.expiresAt || s.expiresAt > Date.now());
   const error = el('p', { className: 'error', hidden: true });
   error.setAttribute('role', 'alert');
   const content = el('div', { className: 'card' });
+  const reports = el('div', { className: 'card' });
 
   async function run(action) {
     error.hidden = true;
@@ -32,10 +34,15 @@ export function mount(root, api) {
   }
 
   const field = (label, input) => el('label', {}, `${label} `, input);
-  const type = el('select', {}, el('option', { value: 'bans', textContent: 'Bannir' }), el('option', { value: 'mutes', textContent: 'Rendre muet' }));
+  const type = el('select', {}, el('option', { value: 'bans', textContent: 'Bannir' }), el('option', { value: 'mutes', textContent: 'Rendre muet' }),
+    el('option', { value: 'warnings', textContent: 'Avertir' }));
   const player = el('input', { required: true, placeholder: 'nom ou UUID' });
   const duration = el('input', { placeholder: 'perm', size: 8, title: '30m, 12h, 7d, 2w ; vide : définitif' });
   const reason = el('input', { maxLength: 300 });
+  type.addEventListener('change', () => {
+    duration.disabled = type.value === 'warnings';
+    reason.required = type.value === 'warnings';
+  });
   const form = el('form', { className: 'card' }, field('Action', type), ' ', field('Joueur', player), ' ', field('Durée', duration), ' ',
     field('Motif', reason), ' ', el('button', { type: 'submit', textContent: 'Appliquer' }));
   form.addEventListener('submit', (e) => {
@@ -44,6 +51,7 @@ export function mount(root, api) {
       const query = new URLSearchParams({ player: player.value, duration: duration.value, reason: reason.value });
       await call('POST', `${type.value}?${query}`);
       form.reset();
+      type.dispatchEvent(new Event('change'));
     });
   });
   const onlyActive = el('input', { type: 'checkbox', checked: true });
@@ -55,7 +63,28 @@ export function mount(root, api) {
     return active(s) ? `jusqu'au ${date(s.expiresAt)}` : 'terminée';
   }
 
+  async function refreshReports() {
+    const list = await call('GET', 'reports');
+    if (!alive) return;
+    if (!list.length) {
+      reports.textContent = 'Aucun signalement à traiter.';
+      return;
+    }
+    const table = el('table');
+    table.createTHead().insertRow().append(...['Joueur', 'Motif', 'Serveur', 'Signalé par', 'Le', ''].map((t) => el('th', { textContent: t })));
+    const rows = table.createTBody();
+    for (const r of list) {
+      const done = el('button', { type: 'button', textContent: 'Traité' });
+      done.setAttribute('aria-label', `Marquer comme traité le signalement de ${r.player}`);
+      done.addEventListener('click', () => run(() => call('DELETE', `reports/${encodeURIComponent(r.id)}`)));
+      rows.insertRow().append(...[r.player, r.reason, r.server || '', r.reporter, date(r.createdAt)].map((t) => el('td', { textContent: t })),
+        el('td', {}, done));
+    }
+    reports.replaceChildren(table);
+  }
+
   async function refresh() {
+    await refreshReports();
     const list = await call('GET', `sanctions?active=${onlyActive.checked}`);
     if (!alive) return;
     if (!list.length) {
@@ -70,7 +99,7 @@ export function mount(root, api) {
       if (active(s)) {
         const lift = el('button', { type: 'button', textContent: 'Lever' });
         lift.setAttribute('aria-label', `Lever le ${kind(s).toLowerCase()} de ${s.player || s.uuid}`);
-        lift.addEventListener('click', () => run(() => call('DELETE', `${s.type === 'BAN' ? 'bans' : 'mutes'}/${encodeURIComponent(s.uuid)}`)));
+        lift.addEventListener('click', () => run(() => call('DELETE', `${KINDS[s.type][1]}/${encodeURIComponent(s.uuid)}`)));
         actions.append(lift);
       }
       rows.insertRow().append(...[s.player || s.uuid, kind(s), s.reason || '', s.issuer, date(s.createdAt), state(s)]
@@ -79,7 +108,8 @@ export function mount(root, api) {
     content.replaceChildren(table);
   }
 
-  root.replaceChildren(el('h1', { textContent: 'Sanctions' }), error, form, field('Seulement les sanctions en cours', onlyActive), content);
+  root.replaceChildren(el('h1', { textContent: 'Sanctions' }), error, el('h2', { textContent: 'Signalements' }), reports,
+    el('h2', { textContent: 'Sanctions des joueurs' }), form, field('Seulement les sanctions en cours', onlyActive), content);
   run(async () => {});
   return () => { alive = false; };
 }

@@ -71,6 +71,11 @@ final class FakePlatform implements Platform {
     }
 
     @Override
+    public boolean hasPermission(String player, String permission) {
+        return player.startsWith("staff");
+    }
+
+    @Override
     public int ping(String player) {
         return 42;
     }
