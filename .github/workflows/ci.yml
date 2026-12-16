@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main, "feat/**", "fix/**", "test/**"]
+    # feat/** et fix/** ont une PR dès le premier push : la lancer aussi ici ferait tout tourner deux fois.
+    branches: [main, "test/**"]
   pull_request:
   workflow_dispatch:
 
@@ -81,5 +82,6 @@ jobs:
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: "25"}
       - uses: gradle/actions/setup-gradle@v4
+        with: {cache-read-only: true} # celui de « build » suffit
       - name: Version précédente → version courante
         run: scripts/e2e-upgrade.sh

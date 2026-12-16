@@ -46,6 +46,12 @@ helm upgrade --install ksmc deploy/helm/ksmc -n "$NAMESPACE" --create-namespace 
   --set runtime.image.tag="$TAG" --set minecraft.acceptEula=true --wait --timeout 6m >/dev/null || fail "installation"
 k rollout status statefulset/ksmc-nats --timeout=180s >/dev/null || fail "cluster NATS"
 [[ "$(k get pod -l app.kubernetes.io/component=controller --field-selector=status.phase=Running -o name | wc -l)" == 2 ]] || fail "deux controllers attendus"
+# Sans sonde de vie : elle tue un conteneur muet après 20 à 30 s, parfois avant que l'ancien actif gelé plus bas ait pu s'arrêter de lui-même.
+k patch deployment ksmc-controller --type json \
+  -p '[{"op":"remove","path":"/spec/template/spec/containers/0/livenessProbe"}]' >/dev/null || fail "sonde de vie non retirée"
+k rollout status deployment/ksmc-controller --timeout=180s >/dev/null || fail "controllers sans sonde de vie"
+two_controllers() { [[ "$(k get pod -l app.kubernetes.io/component=controller -o name | wc -l)" == 2 ]]; }
+until_ok 60 "anciens controllers encore présents" two_controllers
 until_ok 60 "aucun actif" new_leader ""
 
 step "Un service en marche"
@@ -85,7 +91,8 @@ NEW=$(leader)
 docker exec "$NODE" kill -CONT "$PID"
 restarted() { [[ "$(restarts)" -gt "$BEFORE" ]]; }
 until_ok 60 "l'ancien actif $OLD ne s'est pas arrêté au réveil" restarted
-k logs "$OLD" --previous | grep -q "Verrou ksmc-controller perdu" || fail "$OLD arrêté pour une autre raison"
+logs=$(k logs "$OLD" --previous)
+grep -q "Verrou ksmc-controller perdu" <<<"$logs" || fail "$OLD arrêté pour une autre raison"
 [[ "$(leader)" == "$NEW" ]] || fail "l'ancien actif a repris le trafic : $(leader)"
 
 step "Arrêt normal du controller actif"
