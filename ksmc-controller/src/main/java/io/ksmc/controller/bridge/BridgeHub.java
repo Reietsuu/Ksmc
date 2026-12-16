@@ -44,6 +44,9 @@ public final class BridgeHub {
     private final Clock clock;
     private final Map<String, ServiceReport> reports = new ConcurrentHashMap<>();
     private final Map<String, Instant> lastStatusPatch = new ConcurrentHashMap<>();
+    /** Dernier rapport à traiter par service, et services en cours de traitement. */
+    private final Map<String, ServiceReport> waiting = new ConcurrentHashMap<>();
+    private final java.util.Set<String> busy = ConcurrentHashMap.newKeySet();
     private volatile NatsMessaging messaging;
 
     public BridgeHub(KubernetesClient client, String namespace, CloudEvents events, Clock clock) {
@@ -61,7 +64,7 @@ public final class BridgeHub {
             ServiceReport r = Wire.fromJson(new String(msg.getData(), StandardCharsets.UTF_8), ServiceReport.class);
             // NATS garantit que seul un service publie sur son sujet : c'est lui, et non le contenu, qui fait foi
             if (Origin.isDirect(msg) && r != null && msg.getSubject().equals(BridgeSubjects.report(namespace, r.service))) {
-                onReport(r);
+                enqueue(r);
             }
         }).subscribe(BridgeSubjects.reports(namespace));
         m.connection().createDispatcher(msg -> {
@@ -113,6 +116,37 @@ public final class BridgeHub {
                 LOG.debug("KV services indisponible : {}", e.getMessage());
             }
         }
+    }
+
+    /**
+     * Traite les rapports de services différents en parallèle (chacun coûte plusieurs échanges réseau), ceux d'un même service dans l'ordre.
+     * Seul le dernier compte : un rapport arrivé pendant le traitement du précédent remplace celui qui attend.
+     */
+    void enqueue(ServiceReport r) {
+        waiting.merge(r.service, r, (old, next) -> {
+            if (next.frozen == null) {
+                next.frozen = old.frozen;
+            }
+            return next;
+        });
+        if (busy.add(r.service)) {
+            Thread.ofVirtual().name("ksmc-report-" + r.service).start(() -> drain(r.service));
+        }
+    }
+
+    private void drain(String service) {
+        do {
+            try {
+                for (ServiceReport next = waiting.remove(service); next != null; next = waiting.remove(service)) {
+                    onReport(next);
+                }
+            } catch (RuntimeException e) {
+                LOG.debug("rapport de {} non traité : {}", service, e.getMessage());
+            } finally {
+                busy.remove(service);
+            }
+            // un rapport arrivé entre la dernière lecture et la libération n'a pas lancé de traitement
+        } while (waiting.containsKey(service) && busy.add(service));
     }
 
     void onReport(ServiceReport r) {

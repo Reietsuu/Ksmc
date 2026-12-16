@@ -28,7 +28,6 @@ sont prévues ou ouvertes aux contributions ; la plupart s'appuient sur les poin
 
 ## Qualité
 
-- Tests de charge (centaines de services, milliers de joueurs bots).
 - Montée de version testée entre toutes les versions mineures (aujourd'hui : version précédente → courante).
 
 Les idées et retours sont bienvenus dans les issues GitHub.

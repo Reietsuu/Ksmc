@@ -61,3 +61,18 @@ tasks.register<Test>("moddedTest") {
     }
 }
 tasks.check { dependsOn(modded.classesTaskName) }
+
+// Essai de charge, lancé par scripts/load-kind.sh : un vrai bridge par service simulé.
+val load: SourceSet = sourceSets.create("load")
+dependencies {
+    "loadImplementation"(project(":ksmc-api"))
+    "loadImplementation"(project(":ksmc-bridge-common"))
+    "loadImplementation"(project(":ksmc-messaging-nats"))
+    "loadImplementation"(libs.logback)
+}
+tasks.register<JavaExec>("loadTest") {
+    classpath = load.runtimeClasspath
+    mainClass = "io.ksmc.load.LoadTest"
+    maxHeapSize = "3g"
+}
+tasks.check { dependsOn(load.classesTaskName) }

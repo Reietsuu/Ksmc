@@ -75,4 +75,52 @@ class BridgeHubTest {
         assertThat(overlaid.heapUsedBytes).isEqualTo(300L << 20);
         assertThat(overlaid.gcTimeMillis).isEqualTo(900L);
     }
+
+    @Test
+    void oneSlowServiceDoesNotDelayTheOthersAndItsLastReportWins() throws Exception {
+        for (String name : List.of("slow-1", "lobby-1")) {
+            CloudService svc = new CloudService();
+            svc.setMetadata(new ObjectMetaBuilder().withName(name).withNamespace("prod").build());
+            svc.setSpec(new CloudServiceSpec());
+            svc.getSpec().task = name;
+            client.resource(svc).create();
+        }
+        java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        List<String> frozen = new java.util.concurrent.CopyOnWriteArrayList<>();
+        BridgeHub hub = new BridgeHub(client, "prod", e -> { }, Clock.systemUTC());
+        hub.onFrozen(task -> {
+            frozen.add(task);
+            try {
+                release.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        hub.enqueue(report("slow-1", 1, "gelé"));
+        await(() -> !frozen.isEmpty());
+        hub.enqueue(report("slow-1", 2, null));
+        hub.enqueue(report("slow-1", 3, null));
+        hub.enqueue(report("lobby-1", 7, null));
+        await(() -> hub.report("lobby-1") != null && hub.report("lobby-1").onlinePlayers == 7);
+        assertThat(hub.report("slow-1").onlinePlayers).isEqualTo(1);
+        release.countDown();
+        await(() -> hub.report("slow-1").onlinePlayers == 3);
+        assertThat(frozen).containsExactly("slow-1");
+    }
+
+    private static ServiceReport report(String service, int players, String frozen) {
+        ServiceReport r = new ServiceReport();
+        r.service = service;
+        r.onlinePlayers = players;
+        r.frozen = frozen;
+        return r;
+    }
+
+    private static void await(java.util.function.BooleanSupplier condition) throws InterruptedException {
+        long limit = System.nanoTime() + 10_000_000_000L;
+        while (!condition.getAsBoolean()) {
+            assertThat(System.nanoTime()).as("délai").isLessThan(limit);
+            Thread.sleep(10);
+        }
+    }
 }
