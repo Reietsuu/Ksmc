@@ -36,7 +36,7 @@ class BedrockE2eTest {
               properties: {ksmc.online-mode: "false"}
               expose:
                 type: ClusterIP
-                bedrock: {advertiseAddresses: [203.0.113.5]}
+                bedrock: {advertiseAddresses: [192.168.1.50]}
             """;
 
     @AfterAll
@@ -55,7 +55,7 @@ class BedrockE2eTest {
         assertThat(CLIENT.services().inNamespace(NAMESPACE).withName("e2eg-proxy").get().getSpec().getPorts())
                 .extracting(p -> p.getProtocol() + " " + p.getPort()).containsExactly("TCP 25565", "TCP 19132", "UDP 19132");
         await("Geyser démarré", Duration.ofMinutes(2), () -> logs("e2eg-proxy-1").contains("Built-in signaling started"));
-        assertThat(logs("e2eg-proxy-1")).contains("Loaded plugin floodgate").contains("geyserAdvertiseAddresses=203.0.113.5:19132");
+        assertThat(logs("e2eg-proxy-1")).contains("Loaded plugin floodgate").contains("geyserAdvertiseAddresses=192.168.1.50:19132");
         try (LocalPortForward forward = CLIENT.pods().inNamespace(NAMESPACE).withName("e2eg-proxy-1").portForward(19132)) {
             // Chemin inconnu : une réponse HTTP suffit à montrer que l'annonce écoute.
             HttpResponse<String> r = HttpClient.newHttpClient().send(HttpRequest.newBuilder(

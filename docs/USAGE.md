@@ -271,6 +271,7 @@ spec:
 - **Ouvrir le port en TCP et en UDP** sur le pare-feu. Le load balancer doit accepter les deux sur la même adresse.
 - `advertiseAddresses` est l'adresse publique que les joueurs utilisent. Vide : celle du load balancer si elle est connue au démarrage du
   proxy, sinon Geyser essaie de la trouver.
+  Un nom introuvable au démarrage empêche les joueurs Bedrock d'entrer : le journal du proxy affiche `signaling could not start`.
 - Un seul proxy : un joueur Bedrock ouvre deux connexions, que Kubernetes pourrait envoyer à deux proxies différents.
 - Autres réglages : `plugins/Geyser-Velocity/config.yml` dans un template. Le fichier `plugins/Geyser-Velocity.jar` d'un template remplace
   celui qui est téléchargé.
