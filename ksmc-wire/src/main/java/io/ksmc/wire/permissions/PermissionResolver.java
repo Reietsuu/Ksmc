@@ -144,6 +144,37 @@ public final class PermissionResolver {
         return null;
     }
 
+    /** Réponse pour un groupe seul (héritage et groupe par défaut compris), ou {@code null}. */
+    public Decision checkGroup(String group, String permission) {
+        PermissionGroup g = group(group);
+        if (g == null || permission == null || permission.isEmpty()) {
+            return null;
+        }
+        PermissionPlayer member = new PermissionPlayer();
+        member.groups.add(new PermissionPlayer.Membership(g.name, 0));
+        for (Source s : compile(member).sources) {
+            Decision d = s.find(permission.toLowerCase(Locale.ROOT));
+            if (d != null) {
+                return d;
+            }
+        }
+        return null;
+    }
+
+    /** Groupe de ce nom (casse ignorée), ou {@code null}. */
+    public PermissionGroup group(String name) {
+        for (PermissionGroup g : groups.values()) {
+            if (g.name.equalsIgnoreCase(name)) {
+                return g;
+            }
+        }
+        return null;
+    }
+
+    public List<String> groupNames() {
+        return new ArrayList<String>(new java.util.TreeSet<String>(groups.keySet()));
+    }
+
     /** Groupes du joueur (directs, hérités et par défaut), par priorité décroissante. */
     public List<PermissionGroup> groupsOf(String uuid) {
         return isEmpty() ? Collections.<PermissionGroup>emptyList()

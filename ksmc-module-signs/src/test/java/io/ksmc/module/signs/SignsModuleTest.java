@@ -16,6 +16,7 @@ import io.ksmc.wire.messaging.ChannelApi;
 import io.ksmc.wire.messaging.ChannelMessage;
 import io.ksmc.wire.messaging.KeyValueApi;
 import io.ksmc.wire.messaging.MessagingTransport;
+import io.ksmc.wire.signs.NpcInfo;
 import io.ksmc.wire.signs.SignInfo;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
@@ -114,6 +115,42 @@ class SignsModuleTest {
 
     private String ask(String action, SignInfo sign) {
         return channel.handle(ChannelMessage.of("ksmc-signs", action).data(sign)).message;
+    }
+
+    @Test
+    void npcsComeFromTheGameOrTheApiAndSurviveARestart() throws Exception {
+        SignsModule module = enable();
+        await(() -> channel != null && bucket.containsKey("settings"));
+        NpcInfo npc = new NpcInfo();
+        npc.task = "lobby";
+        npc.target = "bedwars";
+        npc.world = "world";
+        npc.x = 1.5;
+        npc.y = 64;
+        npc.z = -2.5;
+        assertThat(channel.handle(ChannelMessage.of("ksmc-signs", "createNpc").data(npc)).message).isEqualTo("ok");
+        String key = "npc." + npc.computeId();
+        await(() -> bucket.containsKey(key));
+        assertThat(bucket.get(key)).contains("VILLAGER");
+        Map<String, String> query = new HashMap<>(Map.of("task", "lobby", "target", "bedwars", "world", "world", "x", "8.5", "y", "64",
+                "z", "0", "type", "iron_golem"));
+        assertThat(call(Method.POST, "npcs", Map.of(), query).status()).isEqualTo(200);
+        query.put("type", "x; y");
+        assertThat(call(Method.POST, "npcs", Map.of(), query).status()).isEqualTo(400);
+        query.put("x", "NaN");
+        assertThat(call(Method.POST, "npcs", Map.of(), query).status()).isEqualTo(400);
+        query.put("target", "inconnue");
+        assertThat(call(Method.POST, "npcs", Map.of(), query).status()).isEqualTo(404);
+        module.onDisable();
+
+        channel = null;
+        module = enable();
+        await(() -> channel != null);
+        assertThat((List<?>) call(Method.GET, "npcs", Map.of(), Map.of()).body()).hasSize(2);
+        assertThat(channel.handle(ChannelMessage.of("ksmc-signs", "removeNpc").data(npc)).message).isEqualTo("ok");
+        await(() -> !bucket.containsKey(key));
+        assertThat(call(Method.DELETE, "npcs/{id}", Map.of("id", npc.computeId()), Map.of()).status()).isEqualTo(404);
+        module.onDisable();
     }
 
     @Test

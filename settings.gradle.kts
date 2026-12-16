@@ -28,6 +28,9 @@ dependencyResolutionManagement {
                 includeGroup("org.bukkit")
             }
         }
+        maven("https://jitpack.io") {
+            content { includeGroup("com.github.MilkBowl") }
+        }
         maven("https://libraries.minecraft.net/") {
             content { includeGroup("com.mojang") }
         }

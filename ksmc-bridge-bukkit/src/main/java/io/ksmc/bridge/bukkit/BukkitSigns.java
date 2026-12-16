@@ -10,9 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -39,16 +37,16 @@ import org.bukkit.event.player.PlayerQuitEvent;
  */
 final class BukkitSigns implements Listener, TabExecutor {
     static final String PERMISSION = "ksmc.command.sign";
-    private static final long CLICK_DELAY_MS = 1000;
     private static final int REACH = 6;
 
     private final KsmcBukkitBridge plugin;
     private final NetworkSigns signs;
     /** Panneaux connus, par bloc. */
     private volatile Map<String, SignBoard.View> views = Collections.emptyMap();
-    private final Map<UUID, Long> lastClick = new ConcurrentHashMap<UUID, Long>();
+    private final BukkitNpcs.ClickGuard clicks;
 
-    BukkitSigns(KsmcBukkitBridge plugin, NetworkSigns signs) {
+    BukkitSigns(KsmcBukkitBridge plugin, NetworkSigns signs, BukkitNpcs.ClickGuard clicks) {
+        this.clicks = clicks;
         this.plugin = plugin;
         this.signs = signs;
     }
@@ -127,12 +125,9 @@ final class BukkitSigns implements Listener, TabExecutor {
         }
         event.setCancelled(true); // sinon les versions récentes ouvrent l'édition du panneau
         final Player player = event.getPlayer();
-        long now = System.currentTimeMillis();
-        Long last = lastClick.get(player.getUniqueId());
-        if (last != null && now - last < CLICK_DELAY_MS) {
+        if (!clicks.allow(player)) {
             return;
         }
-        lastClick.put(player.getUniqueId(), now);
         String refusal = signs.clickRefusal(view, new Router.Permissions() {
             public boolean has(String permission) {
                 return player.hasPermission(permission);
@@ -162,11 +157,11 @@ final class BukkitSigns implements Listener, TabExecutor {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        lastClick.remove(event.getPlayer().getUniqueId());
+        clicks.forget(event.getPlayer());
     }
 
     /** Attend le réseau hors du thread principal ; le joueur reçoit l'erreur ou, si c'est fait, {@code done}. */
-    private void async(final CommandSender to, java.util.function.Supplier<String> request, final String done) {
+    static void async(final CommandSender to, java.util.function.Supplier<String> request, final String done) {
         CompletableFuture.supplyAsync(request).thenAccept(new java.util.function.Consumer<String>() {
             public void accept(String error) {
                 String message = error != null ? color("&c") + error : done;

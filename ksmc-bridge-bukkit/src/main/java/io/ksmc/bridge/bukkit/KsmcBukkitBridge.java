@@ -27,6 +27,9 @@ public final class KsmcBukkitBridge extends JavaPlugin implements Platform {
     private Method paperTps;
     private BukkitPermissions permissions;
     private ScheduledExecutorService signTimer;
+    private BukkitNpcs npcs;
+    /** {@link VaultBridge}, typé {@code Runnable} : la classe ne se charge qu'avec Vault. */
+    private Runnable vault;
 
     @Override
     public void onEnable() {
@@ -45,12 +48,34 @@ public final class KsmcBukkitBridge extends JavaPlugin implements Platform {
                 permissions.install(p);
             }
             startSigns();
+            startVault();
             getServer().getPluginManager().registerEvents(new BukkitMutes(bridge.sanctions()), this);
         }
     }
 
+    private void startVault() {
+        if (getServer().getPluginManager().getPlugin("Vault") == null) {
+            return;
+        }
+        try {
+            final VaultBridge v = new VaultBridge(this, bridge.permissions().resolver());
+            vault = new Runnable() {
+                public void run() {
+                    v.update();
+                }
+            };
+            vault.run();
+        } catch (LinkageError e) {
+            getLogger().warning("[ksmc] version de Vault non prise en charge : " + e);
+        }
+    }
+
     private void startSigns() {
-        final BukkitSigns signs = new BukkitSigns(this, bridge.signs());
+        BukkitNpcs.ClickGuard clicks = new BukkitNpcs.ClickGuard();
+        final BukkitSigns signs = new BukkitSigns(this, bridge.signs(), clicks);
+        npcs = new BukkitNpcs(this, bridge.signs(), clicks);
+        getServer().getPluginManager().registerEvents(npcs, this);
+        getCommand("cloudnpc").setExecutor(npcs);
         getServer().getPluginManager().registerEvents(signs, this);
         getCommand("cloudsign").setExecutor(signs);
         // Pas l'ordonnanceur Bukkit : absent de Folia. Le dessin, lui, passe par le thread du bloc (runAt).
@@ -67,6 +92,7 @@ public final class KsmcBukkitBridge extends JavaPlugin implements Platform {
             public void run() {
                 try {
                     signs.refresh();
+                    npcs.refresh();
                     failed = false;
                 } catch (RuntimeException e) {
                     if (!failed) { // une fois par panne, pas chaque seconde
@@ -82,6 +108,9 @@ public final class KsmcBukkitBridge extends JavaPlugin implements Platform {
     public void onDisable() {
         if (signTimer != null) {
             signTimer.shutdownNow();
+        }
+        if (npcs != null) {
+            npcs.clear();
         }
         if (permissions != null) {
             for (Player p : Bukkit.getOnlinePlayers()) {
@@ -237,6 +266,9 @@ public final class KsmcBukkitBridge extends JavaPlugin implements Platform {
         if (permissions != null) {
             mainThread().execute(new Runnable() {
                 public void run() {
+                    if (vault != null) {
+                        vault.run();
+                    }
                     for (final Player p : Bukkit.getOnlinePlayers()) {
                         runAt(p.getLocation(), new Runnable() {
                             public void run() {
@@ -271,6 +303,11 @@ public final class KsmcBukkitBridge extends JavaPlugin implements Platform {
             mainThread = e;
         }
         return e;
+    }
+
+    boolean isFolia() {
+        mainThread();
+        return onFolia;
     }
 
     /** Exécute sur le thread qui gère ce bloc : celui de sa région sur Folia, le thread principal ailleurs. */

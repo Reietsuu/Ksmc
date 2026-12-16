@@ -1,6 +1,6 @@
-# Panneaux de connexion
+# Panneaux et PNJ de connexion
 
-Le module intégré `signs` transforme des panneaux du lobby en portes vers les services : chacun montre un service ouvert, son
+Le module intégré `signs` transforme des panneaux et des personnages du lobby en portes vers les services : chacun montre un service ouvert, son
 nombre de joueurs et son état, et y envoie le joueur qui clique. Sur Spigot, Paper et Folia.
 
 ## Activer
@@ -30,6 +30,23 @@ ksmc signs delete <id>
 
 La liste est aussi dans le dashboard (menu **Panneaux**).
 
+## Créer un PNJ
+
+Se placer là où il doit se tenir, regarder dans la direction voulue et lancer `/cloudnpc create bedwars` (permission `ksmc.command.npc`,
+opérateurs par défaut). Comme un panneau, il vaut pour toute la task du lobby. `/cloudnpc remove` retire le plus proche.
+
+- Un clic envoie sur le serveur le plus rempli qui a encore de la place.
+- Villageois par défaut ; autre créature en dernier argument : `/cloudnpc create bedwars iron_golem`. Depuis Minecraft 1.21.9, `mannequin` a
+  l'apparence d'un joueur. Pas de skin personnalisé.
+- Avant Minecraft 1.9, c'est toujours un porte-armure.
+- Il n'est pas enregistré dans le monde : rien à mettre dans le template.
+
+```bash
+ksmc signs npc-create lobby bedwars world 12.5 65 -3.5 180 iron_golem   # x y z, puis direction et créature (facultatives)
+ksmc signs npcs
+ksmc signs npc-delete <id>
+```
+
 ## Ce qui s'affiche
 
 - Les services qu'on peut rejoindre d'abord. Un panneau garde son service tant qu'il est proposé.
@@ -47,7 +64,8 @@ builtinModules:
     enabled: true
     config:
       hiddenStates: [INGAME, ENDING]
-      ingame: true              # false : /cloudsign désactivé, gestion par l'API et la CLI seulement
+      npcText: "&a&l{task} &7({online} joueurs)"   # au-dessus des PNJ ; aussi {services}
+      ingame: true              # false : /cloudsign et /cloudnpc désactivés, gestion par l'API et la CLI seulement
       layouts:                  # 4 lignes au plus ; une situation absente garde le texte par défaut
         online: ["&1{name}", "&2&lOuvert", "&0{online}/{max}", "&8{state}"]
         searching: ["&1{task}", "&7Recherche...", "", ""]

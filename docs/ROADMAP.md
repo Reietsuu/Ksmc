@@ -8,8 +8,8 @@ sont prévues ou ouvertes aux contributions ; la plupart s'appuient sur les poin
 
 | Piste | Idée | Point d'extension |
 |---|---|---|
-| Permissions, suite | Pont Vault, import CloudPerms (base : [module `permissions`](PERMISSIONS.md)) | bridges, module |
-| Panneaux, suite | PNJ, blocs colorés (base : [module `signs`](SIGNS.md)) | bridge Bukkit, module |
+| Permissions, suite | Import CloudPerms (base : [module `permissions`](PERMISSIONS.md)) | module |
+| Panneaux, suite | PNJ avec skin de joueur, blocs colorés (base : [module `signs`](SIGNS.md)) | bridge Bukkit, module |
 | Affichage, suite | Joueurs de tout le réseau dans la liste, tableau des scores, intégration LabyMod (base : [module `tablist`](TABLIST.md)) | module, bridges |
 
 ## Plateforme

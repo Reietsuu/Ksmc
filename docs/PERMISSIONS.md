@@ -98,4 +98,5 @@ de les lire.
 - Sur Spigot/Paper, les droits sont actifs à l'entrée en jeu : un plugin qui les vérifie plus tôt (place réservée à la
   connexion) ne les voit pas encore.
 - Une permission « parente » déclarée par un plugin n'accorde pas ses enfants : accorder un joker ou chaque permission.
-- Pas de pont Vault ni d'import CloudPerms pour l'instant.
+- Avec le plugin Vault, les autres plugins du serveur voient les groupes, préfixes et suffixes du réseau, en lecture seule : leurs commandes
+  pour changer un groupe restent sans effet. Pas d'import CloudPerms.

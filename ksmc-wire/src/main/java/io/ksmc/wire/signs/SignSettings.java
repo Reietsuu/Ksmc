@@ -16,6 +16,8 @@ public class SignSettings {
 
     /** Situation → quatre lignes ; codes {@code &} et {@code {name} {task} {online} {max} {state} {motd}}. */
     public Map<String, List<String>> layouts = new LinkedHashMap<String, List<String>>();
+    /** Nom affiché au-dessus des PNJ : {@code {task} {online} {services}}, somme des services proposés. */
+    public String npcText = "&a&l{task} &7({online} joueurs)";
     /** États de service jamais proposés. */
     public List<String> hiddenStates = new ArrayList<String>(Arrays.asList("INGAME"));
 

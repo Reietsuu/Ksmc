@@ -37,6 +37,8 @@ final class BotClient implements AutoCloseable {
     /** Textes autour de la liste des joueurs (JSON), puis noms affichés par UUID (JSON, vide : nom d'origine). */
     private volatile String tabText = "";
     private final java.util.Map<java.util.UUID, String> tabNames = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Identifiants des porte-armures vus (PNJ d'un serveur 1.8). */
+    private final java.util.Set<Integer> armorStands = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** Messages de chat reçus (JSON). */
     private final java.util.List<String> chat = new java.util.concurrent.CopyOnWriteArrayList<>();
     private final Thread reader;
@@ -156,9 +158,13 @@ final class BotClient implements AutoCloseable {
                     case 0x01 -> { // Join Game
                         playing = true;
                         joins++;
+                        armorStands.clear();
                     }
                     case 0x02 -> chat.add(readString(p)); // Chat
-                    case 0x07 -> joins++; // Respawn (changement de serveur par le proxy)
+                    case 0x07 -> {
+                        joins++;
+                        armorStands.clear();
+                    } // Respawn (changement de serveur par le proxy)
                     case 0x08 -> { // Player Position And Look : à confirmer, sinon le serveur ignore les clics
                         double x = p.readDouble();
                         double y = p.readDouble();
@@ -185,6 +191,12 @@ final class BotClient implements AutoCloseable {
                         signs.put((at >> 38) + " " + (at << 26 >> 52) + " " + (at << 38 >> 38),
                                 readString(p) + readString(p) + readString(p) + readString(p));
                     }
+                    case 0x0E -> { // Spawn Object : 78 = porte-armure
+                        int entity = readVarInt(p);
+                        if (p.readByte() == 78) {
+                            armorStands.add(entity);
+                        }
+                    }
                     case 0x38 -> { // Player List Item : seule l'action « nom affiché » est utile
                         int action = readVarInt(p);
                         int count = readVarInt(p);
@@ -206,6 +218,19 @@ final class BotClient implements AutoCloseable {
                 disconnectReason = "connexion fermée : " + e.getMessage();
             }
         }
+    }
+
+    java.util.Set<Integer> armorStands() {
+        return armorStands;
+    }
+
+    /** Clic droit sur une entité. */
+    void use(int entity) throws IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        writeVarInt(b, 0x02);
+        writeVarInt(b, entity);
+        writeVarInt(b, 0);
+        send(b.toByteArray());
     }
 
     String tabText() {
