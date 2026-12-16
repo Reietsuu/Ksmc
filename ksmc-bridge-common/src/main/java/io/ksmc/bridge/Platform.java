@@ -67,6 +67,22 @@ public interface Platform {
     default void moduleCommands(List<String> names, boolean enabled) {
     }
 
+    /** Proxies : textes autour de la liste des joueurs de ce joueur ; {@code null} : les retirer. */
+    default void tablistText(String player, String header, String footer) {
+    }
+
+    /**
+     * Proxies : noms à afficher dans la liste de {@code viewer}, par UUID, où {@code {player}} est le nom du joueur ; {@code null} : rendre
+     * les noms d'origine. Les lignes absentes de {@code names} ne sont pas touchées.
+     */
+    default void tablistNames(String viewer, java.util.Map<String, NetworkTablist.Entry> names, boolean sorted) {
+    }
+
+    /** Proxies : latence en millisecondes, ou -1. */
+    default int ping(String player) {
+        return -1;
+    }
+
     // --- API plugins ------------------------------------------------------------------------------
 
     /** Exécute sur le thread principal du serveur (défaut : sur place, pour les plateformes sans thread principal). */

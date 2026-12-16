@@ -66,6 +66,7 @@ public final class KsmcBridge implements AutoCloseable {
     private final NetworkSigns signs;
     private final NetworkSanctions sanctions;
     private final NetworkQueue queue;
+    private final NetworkTablist tablist;
     private final AtomicBoolean permissionsNotice = new AtomicBoolean();
 
     public KsmcBridge(BridgeEnv env, Platform platform) {
@@ -79,6 +80,11 @@ public final class KsmcBridge implements AutoCloseable {
         this.signs = new NetworkSigns(this, env);
         this.sanctions = new NetworkSanctions(this, env);
         this.queue = new NetworkQueue(this, env, platform);
+        this.tablist = new NetworkTablist(this, env, platform, new NetworkTablist.Players() {
+            public java.util.Set<String> uuids() {
+                return networkPlayerIds();
+            }
+        });
         this.metrics = new io.ksmc.plugin.MetricsRegistry(new Consumer<String>() {
             public void accept(String message) {
                 platform.log(message);
@@ -171,6 +177,11 @@ public final class KsmcBridge implements AutoCloseable {
         });
         subscribePlayerActions();
         if (env.isProxy()) {
+            follow(tablist.entries, new Consumer<String>() {
+                public void accept(String key) {
+                    // lus au prochain rafraîchissement
+                }
+            });
             subscribeBroadcasts();
         }
         scheduler.scheduleAtFixedRate(new Runnable() {
@@ -193,6 +204,15 @@ public final class KsmcBridge implements AutoCloseable {
                     }
                 }
             }, NetworkQueue.POLL_SECONDS, NetworkQueue.POLL_SECONDS, TimeUnit.SECONDS);
+            scheduler.scheduleAtFixedRate(new Runnable() {
+                public void run() {
+                    try {
+                        tablist.tick(System.currentTimeMillis());
+                    } catch (RuntimeException e) {
+                        platform.log("[ksmc] tablist : " + e);
+                    }
+                }
+            }, 1, 1, TimeUnit.SECONDS);
         }
         PluginApi api = pluginApi;
         if (api != null) {
@@ -794,6 +814,20 @@ public final class KsmcBridge implements AutoCloseable {
             }
         }
         return out;
+    }
+
+    private java.util.Set<String> networkPlayerIds() {
+        try {
+            return new java.util.HashSet<String>(connected().connection().keyValue(
+                    io.ksmc.messaging.nats.Subjects.bucket(env.namespace, BridgeSubjects.PLAYERS_BUCKET)).keys());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("interrompu", e);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e.getMessage(), e);
+        } catch (io.nats.client.JetStreamApiException e) {
+            throw new IllegalStateException(e.getMessage(), e);
+        }
     }
 
     // ---- Annonces réseau -------------------------------------------------------------------------

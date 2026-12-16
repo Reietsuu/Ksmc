@@ -194,7 +194,7 @@ POD=$(kubectl -n ksmc get pod -l ksmc.io/leader=true -o name | head -1)
 kubectl -n ksmc cp build/libs/ksmc-module-hello.jar ${POD#pod/}:/data/modules/hello.jar -c controller
 ```
 
-Modules intégrés ([`permissions`](PERMISSIONS.md), [`signs`](SIGNS.md), [`sanctions`](SANCTIONS.md), [`queue`](QUEUE.md)) : `builtinModules` dans les values du chart crée une ressource par entrée
+Modules intégrés ([`permissions`](PERMISSIONS.md), [`signs`](SIGNS.md), [`sanctions`](SANCTIONS.md), [`queue`](QUEUE.md), [`tablist`](TABLIST.md)) : `builtinModules` dans les values du chart crée une ressource par entrée
 (`hello: {enabled: true, config: {...}}`).
 
 ### 7. Cycle de vie

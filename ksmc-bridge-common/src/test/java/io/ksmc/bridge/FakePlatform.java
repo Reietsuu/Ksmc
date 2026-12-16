@@ -55,6 +55,26 @@ final class FakePlatform implements Platform {
         return true;
     }
 
+    @Override
+    public void tablistText(String player, String header, String footer) {
+        calls.add("tab " + player + " " + header + "|" + footer);
+    }
+
+    @Override
+    public void tablistNames(String viewer, Map<String, NetworkTablist.Entry> names, boolean sorted) {
+        names = names == null ? null : new java.util.TreeMap<>(names);
+        StringBuilder b = new StringBuilder("names " + viewer);
+        if (names != null) {
+            names.forEach((uuid, e) -> b.append(' ').append(uuid).append('=').append(e.name).append('@').append(e.order));
+        }
+        calls.add(b.toString());
+    }
+
+    @Override
+    public int ping(String player) {
+        return 42;
+    }
+
     public int maxPlayers() {
         return 20;
     }

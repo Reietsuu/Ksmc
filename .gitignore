@@ -14,3 +14,4 @@ deploy/helm/ksmc/charts/
 examples/*/build/
 examples/*/.gradle/
 .ksmc/
+.kotlin/

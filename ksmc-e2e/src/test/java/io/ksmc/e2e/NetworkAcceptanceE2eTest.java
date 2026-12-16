@@ -85,6 +85,7 @@ class NetworkAcceptanceE2eTest {
         CLIENT.resources(io.ksmc.api.model.KsmcModule.class).inNamespace(NAMESPACE).withName("signs").delete();
         CLIENT.resources(io.ksmc.api.model.KsmcModule.class).inNamespace(NAMESPACE).withName("sanctions").delete();
         CLIENT.resources(io.ksmc.api.model.KsmcModule.class).inNamespace(NAMESPACE).withName("queue").delete();
+        CLIENT.resources(io.ksmc.api.model.KsmcModule.class).inNamespace(NAMESPACE).withName("tablist").delete();
         CLIENT.resources(ServiceTask.class).inNamespace(NAMESPACE).withLabel("e2e", "acceptance").delete();
         await("services de recette supprimés", Duration.ofMinutes(3), () -> CLIENT.pods().inNamespace(NAMESPACE)
                 .list().getItems().stream().noneMatch(p -> p.getMetadata().getName().startsWith("e2ea-")));
@@ -185,6 +186,7 @@ class NetworkAcceptanceE2eTest {
             permissions(client, bot, proxy.endsWith("velocity") ? "/ksmc glist" : "/alert");
 
             signClick(client, bot, from, to);
+            tablist(client, proxy, bot, to);
             mute(client, proxy, bot);
             assertThat(client.playing()).as(client.toString()).isTrue();
 
@@ -206,6 +208,19 @@ class NetworkAcceptanceE2eTest {
                 throw new IllegalStateException(e);
             }
         };
+    }
+
+    /** Textes de la liste sur les deux proxies ; préfixe du groupe ajouté puis retiré sur Velocity seulement. */
+    static void tablist(BotClient client, String proxy, String bot, String server) {
+        await(bot + " : textes de la liste, reçu " + client.tabText(), Duration.ofSeconds(20),
+                () -> client.tabText().contains("recette " + bot) && client.tabText().contains(server));
+        if (!proxy.endsWith("velocity")) {
+            return;
+        }
+        permissionsApi("POST", "players/" + bot + "/groups/e2e-staff?duration=1h");
+        await(bot + " : préfixe dans la liste", Duration.ofSeconds(30), () -> client.tabNames().stream().anyMatch(n -> n.contains("[E2E]")));
+        permissionsApi("DELETE", "players/" + bot + "/groups/e2e-staff");
+        await(bot + " : préfixe retiré", Duration.ofSeconds(30), () -> client.tabNames().stream().noneMatch(n -> n.contains("[E2E]")));
     }
 
     /** Commandes tapées dans la console du proxy : elles passent par une demande prouvée au module. */
@@ -285,7 +300,15 @@ class NetworkAcceptanceE2eTest {
                 && api.call("GET", "/api/v1/modules/signs/signs", api.admin(), null).statusCode() == 200
                 && api.call("GET", "/api/v1/modules/sanctions/sanctions", api.admin(), null).statusCode() == 200
                 && api.call("GET", "/api/v1/modules/queue/queues", api.admin(), null).statusCode() == 200);
-        permissionsApi("PUT", "groups/e2e-staff?priority=10");
+        task("""
+                apiVersion: ksmc.io/v1alpha1
+                kind: KsmcModule
+                metadata: {name: tablist}
+                spec:
+                  source: {builtin: tablist}
+                  config: {header: ["&arecette {player}"], footer: ["{server}"], refreshSeconds: 1}
+                """);
+        permissionsApi("PUT", "groups/e2e-staff?priority=10&prefix=%5BE2E%5D");
         permissionsApi("POST", "groups/e2e-staff/permissions?permission=ksmc.command.*");
         permissionsApi("POST", "groups/e2e-staff/permissions?permission=bungeecord.command.*");
         permissionsApi("POST", "groups/e2e-staff/permissions?permission=bukkit.command.*");

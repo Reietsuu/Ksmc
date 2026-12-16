@@ -32,7 +32,7 @@ final class FakeCloud implements AutoCloseable {
         nats.start();
         url = "nats://" + nats.getHost() + ":" + nats.getMappedPort(4222);
         controller = NatsMessaging.connect(Identity.controller("prod"), url, null, null);
-        for (String bucket : List.of("services", "players", "permissions", "signs", "sanctions", "queue")) {
+        for (String bucket : List.of("services", "players", "permissions", "signs", "sanctions", "queue", "tablist")) {
             controller.ensureBucket(bucket, Duration.ZERO);
         }
         put("permissions", "group.modo", group("modo", "minecraft.command.kick", true, "minecraft.command.execute", true,

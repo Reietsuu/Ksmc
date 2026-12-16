@@ -42,7 +42,7 @@ Détails dans [INSTALL.md](docs/INSTALL.md) ; procédure de vérification compl�
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
-- [Installation](docs/INSTALL.md) · [Utilisation](docs/USAGE.md) · [Permissions](docs/PERMISSIONS.md) · [Panneaux](docs/SIGNS.md) · [Sanctions](docs/SANCTIONS.md) · [File d'attente](docs/QUEUE.md) · [Haute disponibilité](docs/HA.md)
+- [Installation](docs/INSTALL.md) · [Utilisation](docs/USAGE.md) · [Permissions](docs/PERMISSIONS.md) · [Panneaux](docs/SIGNS.md) · [Sanctions](docs/SANCTIONS.md) · [File d'attente](docs/QUEUE.md) · [Liste des joueurs](docs/TABLIST.md) · [Haute disponibilité](docs/HA.md)
 - [API REST](docs/API.md) · [CLI](docs/CLI.md) · [Messagerie](docs/MESSAGING.md) · [Modules et plugins](docs/MODULES.md) · [Dashboard](docs/DASHBOARD.md) · [Observabilité](docs/OBSERVABILITY.md)
 - [Tests manuels](docs/TESTING.md) · [Feuille de route](docs/ROADMAP.md)
 

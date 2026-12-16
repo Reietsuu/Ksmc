@@ -75,6 +75,7 @@ softwareDefinitions:
 #     signs: {enabled: true}         # panneaux de connexion (docs/SIGNS.md)
 #     sanctions: {enabled: true}     # bannissements et mutes (docs/SANCTIONS.md)
 #     queue: {enabled: true}         # file d'attente des serveurs pleins (docs/QUEUE.md)
+#     tablist: {enabled: true}       # liste des joueurs : textes et préfixes (docs/TABLIST.md)
 # Les autres modules s'installent en créant une ressource KsmcModule (voir docs/MODULES.md).
 builtinModules: {}
 
