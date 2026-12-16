@@ -15,12 +15,16 @@ paramètres du résolveur, versions Java compatibles par plage de versions Minec
 - **THEN** un service utilisant `mypaper` version `1.21.4` télécharge l'URL avec `{version}` remplacé par `1.21.4`
 
 ### Requirement: Logiciels par défaut
-L'installation SHALL fournir les définitions `paper`, `folia`, `spigot`, `velocity`, `bungeecord`, `waterfall`,
-`fabric`, `forge` et `neoforge`, désactivables par une valeur du chart.
+L'installation SHALL fournir les définitions `paper`, `folia`, `purpur`, `pufferfish`, `spigot`, `velocity`, `bungeecord`, `waterfall`,
+`fabric`, `forge` et `neoforge`, désactivables par une valeur du chart. Elle SHALL conserver une définition du même nom créée par l'utilisateur.
 
 #### Scenario: Catalogue initial
 - **WHEN** Ksmc vient d'être installé avec les valeurs par défaut
-- **THEN** `kubectl get mcsw` liste les neuf définitions
+- **THEN** `kubectl get mcsw` liste les onze définitions
+
+#### Scenario: Définition existante
+- **WHEN** l'utilisateur avait créé sa propre définition `purpur` avant la mise à jour
+- **THEN** elle n'est pas modifiée et la mise à jour aboutit
 
 ### Requirement: Résolution de version
 Le système SHALL accepter une version exacte, `latest` (dernière version stable) ou un numéro de build explicite,

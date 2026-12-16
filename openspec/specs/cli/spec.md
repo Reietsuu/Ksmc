@@ -58,3 +58,11 @@ La CLI SHALL fournir `ksmc service backup` avec `list`, `create`, `download`, `r
 #### Scenario: Restaurer
 - **WHEN** l'utilisateur lance `ksmc service backup restore survie-1 20261214-030000`
 - **THEN** la restauration est demandée à l'API et la CLI annonce le redémarrage du service
+
+### Requirement: Langue de la CLI
+La CLI SHALL afficher son aide, ses tableaux et ses messages en français ou en anglais, selon `KSMC_LANG` (`fr` ou `en`), sinon selon la
+langue du système, avec l'anglais par défaut. Les sorties `json`, `yaml` et `name` SHALL NOT dépendre de la langue.
+
+#### Scenario: Système en anglais
+- **WHEN** `ksmc --help` est lancé sur un système réglé en anglais
+- **THEN** toute l'aide des commandes de Ksmc est en anglais

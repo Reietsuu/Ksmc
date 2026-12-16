@@ -6,5 +6,5 @@
 - [x] 1.3 Chart (`backups.offsite`)
 
 ## 2. Vérification et docs
-- [ ] 2.1 E2E : copie, perte du volume, restauration depuis la copie
-- [ ] 2.2 `docs/USAGE.md`, observabilité, feuille de route, CI verte
+- [x] 2.1 E2E : copie, perte du volume, restauration depuis la copie
+- [x] 2.2 `docs/USAGE.md`, observabilité, feuille de route, CI verte
