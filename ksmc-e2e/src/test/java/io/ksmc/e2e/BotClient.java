@@ -34,6 +34,9 @@ final class BotClient implements AutoCloseable {
     private volatile double[] position;
     /** Texte des panneaux reçus, par position « x y z ». */
     private final java.util.Map<String, String> signs = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Textes autour de la liste des joueurs (JSON), puis noms affichés par UUID (JSON, vide : nom d'origine). */
+    private volatile String tabText = "";
+    private final java.util.Map<java.util.UUID, String> tabNames = new java.util.concurrent.ConcurrentHashMap<>();
     /** Messages de chat reçus (JSON). */
     private final java.util.List<String> chat = new java.util.concurrent.CopyOnWriteArrayList<>();
     private final Thread reader;
@@ -177,6 +180,15 @@ final class BotClient implements AutoCloseable {
                         signs.put((at >> 38) + " " + (at << 26 >> 52) + " " + (at << 38 >> 38),
                                 readString(p) + readString(p) + readString(p) + readString(p));
                     }
+                    case 0x38 -> { // Player List Item : seule l'action « nom affiché » est utile
+                        int action = readVarInt(p);
+                        int count = readVarInt(p);
+                        for (int i = 0; action == 3 && i < count; i++) {
+                            java.util.UUID player = new java.util.UUID(p.readLong(), p.readLong());
+                            tabNames.put(player, p.readBoolean() ? readString(p) : "");
+                        }
+                    }
+                    case 0x47 -> tabText = readString(p) + readString(p); // Player List Header And Footer
                     case 0x40 -> { // Disconnect
                         disconnectReason = readString(p);
                         return;
@@ -189,6 +201,14 @@ final class BotClient implements AutoCloseable {
                 disconnectReason = "connexion fermée : " + e.getMessage();
             }
         }
+    }
+
+    String tabText() {
+        return tabText;
+    }
+
+    java.util.Collection<String> tabNames() {
+        return tabNames.values();
     }
 
     private byte[] readPacket() throws IOException {

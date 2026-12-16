@@ -1,0 +1,8 @@
+{
+  "id": "tablist",
+  "name": "Tablist",
+  "version": "1.0.0",
+  "description": "Liste des joueurs (touche Tab) : textes communs au réseau, préfixes et tri par groupe.",
+  "main": "io.ksmc.module.tablist.TablistModule",
+  "apiVersion": "^1.0"
+}

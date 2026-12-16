@@ -115,7 +115,7 @@ kv.update("games-played", "2".getBytes(UTF_8), rev);            // MessagingExce
 | publier ses événements joueurs (`pev.<service>.*`), écrire le bucket `players`, faire une annonce | non | oui |
 | recevoir ses propres commandes, actions joueurs, messages de channel et réponses | oui | oui |
 | envoyer des messages de channel et des actions joueurs, écrire le bucket `shared` | oui | oui |
-| lire les événements cloud et les buckets `shared`, `services`, `players`, `permissions`, `signs`, `sanctions`, `queue` | oui | oui |
+| lire les événements cloud et les buckets `shared`, `services`, `players`, `permissions`, `signs`, `sanctions`, `queue`, `tablist` | oui | oui |
 
 Tout le reste est refusé. Les nouvelles connexions ont besoin du controller : s'il est arrêté, les services déjà
 connectés continuent, les autres réessaient jusqu'à son retour.
@@ -136,7 +136,7 @@ isolation entre eux.
 - NATS limite qui publie, mais un plugin malveillant peut faire relayer un message par JetStream ou par un composant
   qui répond à une requête. Les commandes console, rapports, annonces et actions joueurs écartent ces messages ; un faux
   événement cloud ou une fausse entrée du bucket `services` restent possibles par ce biais. Les buckets `permissions` et
-  `signs` (et `sanctions`, `queue`) ne sont pas concernés : leurs entrées sont signées par le controller ([PERMISSIONS.md](PERMISSIONS.md)) et les autres sont ignorées.
+  `signs` (et `sanctions`, `queue`, `tablist`) ne sont pas concernés : leurs entrées sont signées par le controller ([PERMISSIONS.md](PERMISSIONS.md)) et les autres sont ignorées.
 - Le champ `sender` d'un message de channel est déclaré par l'émetteur : ne pas s'y fier pour accorder un droit.
 - Un proxy peut écrire toutes les entrées du bucket `players`.
 

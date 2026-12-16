@@ -287,6 +287,22 @@ public final class KsmcBungeeBridge extends Plugin implements Listener, Platform
         return null;
     }
 
+    @Override
+    public void tablistText(String player, String header, String footer) {
+        ProxiedPlayer p = player(player);
+        if (p != null && header == null) {
+            p.resetTabHeader();
+        } else if (p != null) {
+            p.setTabHeader(text(header), text(footer));
+        }
+    }
+
+    @Override
+    public int ping(String player) {
+        ProxiedPlayer p = player(player);
+        return p == null ? -1 : p.getPing();
+    }
+
     @SuppressWarnings("deprecation")
     private static BaseComponent[] text(String legacy) {
         return TextComponent.fromLegacyText(ChatColor.translateAlternateColorCodes('&', legacy == null ? "" : legacy));

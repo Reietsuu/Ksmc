@@ -56,6 +56,7 @@ include(
     "ksmc-module-signs",
     "ksmc-module-sanctions",
     "ksmc-module-queue",
+    "ksmc-module-tablist",
     "ksmc-cli",
     "ksmc-e2e",
     "dashboard",

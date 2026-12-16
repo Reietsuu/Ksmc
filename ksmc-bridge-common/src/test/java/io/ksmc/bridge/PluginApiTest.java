@@ -55,7 +55,7 @@ class PluginApiTest {
     @BeforeEach
     void setUp() throws Exception {
         controller = NatsMessaging.connect(Identity.controller("prod"), url, null, null);
-        controller.ensureInfrastructure("shared", "permissions", "signs", "sanctions", "queue");
+        controller.ensureInfrastructure("shared", "permissions", "signs", "sanctions", "queue", "tablist");
         controller.ensureBucket(BridgeSubjects.SERVICES_BUCKET, Duration.ofMinutes(1));
         controller.ensureBucket(BridgeSubjects.PLAYERS_BUCKET, Duration.ofSeconds(30));
     }
@@ -275,6 +275,39 @@ class PluginApiTest {
                 && queue.hold("u2", "Eve", "qhub-1", "qbw-1", p -> false));
         assertThat(queue.execute("u2", new String[] {"leave"}).toString()).contains("quitté");
         assertThat(queue.execute("u2", new String[] {"leave"}).toString()).contains("aucune file");
+    }
+
+    @Test
+    void tablistShowsNetworkTextsAndGroupPrefixes() throws Exception {
+        FakePlatform platform = new FakePlatform();
+        platform.players.add(new Platform.OnlinePlayer("tab-1", "Alice", "tabgame-1", 47));
+        startBridge("gate-5", "proxy", platform);
+        publish(svc("tabgame-1", "tabgame", null));
+        io.ksmc.wire.permissions.PermissionGroup staff = new io.ksmc.wire.permissions.PermissionGroup();
+        staff.name = "tab-staff";
+        staff.priority = 50;
+        staff.prefix = "&c[Staff] ";
+        putSigned("permissions", "group.tab-staff", Wire.toJson(staff), 10);
+        io.ksmc.wire.permissions.PermissionPlayer alice = new io.ksmc.wire.permissions.PermissionPlayer();
+        alice.uuid = "tab-1";
+        alice.groups.add(new io.ksmc.wire.permissions.PermissionPlayer.Membership("tab-staff", 0));
+        putSigned("permissions", "player.tab-1", Wire.toJson(alice), 10);
+        controller.keyValue("players").put("tab-2", "{}".getBytes(StandardCharsets.UTF_8));
+
+        io.ksmc.wire.tablist.TablistSettings s = new io.ksmc.wire.tablist.TablistSettings();
+        s.header = List.of("{player} {ping}", "{online:tabgame} {inconnu}");
+        s.footer = List.of("{server} {task} {proxy} {max}");
+        s.refreshSeconds = 1;
+        putSigned("tablist", "settings", Wire.toJson(s), 10);
+        await(() -> platform.calls.contains("tab tab-1 Alice 42\n3 {inconnu}|tabgame-1 tabgame gate-5 20"));
+        await(() -> platform.calls.stream().anyMatch(c -> c.startsWith("names tab-1")
+                && c.contains(" tab-1=&c[Staff] {player}@50") && c.contains(" tab-2={player}@0")));
+
+        putSigned("tablist", "settings", null, 20); // module désactivé : l'affichage d'origine revient, une seule fois
+        await(() -> platform.calls.contains("tab tab-1 null|null") && platform.calls.contains("names tab-1"));
+        int calls = platform.calls.size();
+        Thread.sleep(1500);
+        assertThat(platform.calls).hasSize(calls);
     }
 
     @Test

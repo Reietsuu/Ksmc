@@ -23,8 +23,10 @@ import com.velocitypowered.api.permission.PermissionFunction;
 import com.velocitypowered.api.permission.Tristate;
 import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.proxy.ConsoleCommandSource;
+import com.velocitypowered.api.network.ProtocolVersion;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
+import com.velocitypowered.api.proxy.player.TabListEntry;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
 import com.velocitypowered.api.proxy.server.ServerInfo;
 import com.velocitypowered.api.proxy.server.ServerPing;
@@ -34,6 +36,7 @@ import io.ksmc.bridge.KsmcBridge;
 import io.ksmc.bridge.NetworkCommands;
 import io.ksmc.bridge.NetworkQueue;
 import io.ksmc.bridge.NetworkSanctions;
+import io.ksmc.bridge.NetworkTablist;
 import io.ksmc.bridge.Platform;
 import io.ksmc.bridge.Router;
 import io.ksmc.bridge.TransferPlan;
@@ -44,6 +47,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
@@ -440,6 +444,48 @@ public final class KsmcVelocityBridge implements Platform {
     @Override
     public Double tps() {
         return null;
+    }
+
+    @Override
+    public void tablistText(String player, String header, String footer) {
+        player(player).filter(KsmcVelocityBridge::hasTabText).ifPresent(p -> {
+            if (header == null) {
+                p.clearPlayerListHeaderAndFooter();
+            } else {
+                p.sendPlayerListHeaderAndFooter(text(header), text(footer));
+            }
+        });
+    }
+
+    @Override
+    public void tablistNames(String viewer, Map<String, NetworkTablist.Entry> names, boolean sorted) {
+        player(viewer).filter(KsmcVelocityBridge::hasTabText).ifPresent(p -> {
+            boolean ordered = p.getProtocolVersion().noLessThan(ProtocolVersion.MINECRAFT_1_21_2);
+            for (TabListEntry e : p.getTabList().getEntries()) {
+                NetworkTablist.Entry wanted = names == null ? null : names.get(e.getProfile().getId().toString());
+                if (names != null && wanted == null) {
+                    continue;
+                }
+                Component name = wanted == null ? null : text(wanted.name.replace("{player}", e.getProfile().getName()));
+                if (!java.util.Objects.equals(name, e.getDisplayNameComponent().orElse(null))) {
+                    e.setDisplayName(name);
+                }
+                int order = wanted == null || !sorted ? 0 : wanted.order;
+                if (ordered && e.getListOrder() != order) {
+                    e.setListOrder(order);
+                }
+            }
+        });
+    }
+
+    /** Minecraft 1.7 n'a ni textes autour de la liste, ni noms libres. */
+    private static boolean hasTabText(Player p) {
+        return p.getProtocolVersion().noLessThan(ProtocolVersion.MINECRAFT_1_8);
+    }
+
+    @Override
+    public int ping(String player) {
+        return player(player).map(p -> (int) p.getPing()).orElse(-1);
     }
 
     private static Component text(String legacy) {
