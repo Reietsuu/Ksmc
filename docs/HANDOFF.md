@@ -13,7 +13,9 @@ Dernière mise à jour : 2026-12-16 (v0.8.0)
 - **p32** (branche `feat/p32-sso`, au-dessus de p31) : connexion unique OpenID Connect (`OidcClient`, `OidcApi`).
 - **p33** (branche `feat/p33-english`, au-dessus de p32) : dashboard et CLI en anglais (`i18n/`, `Lang`).
 - **p34** (branche `feat/p34-load-tests`, au-dessus de p33) : essai de charge (`scripts/load-kind.sh`) et corrections (`NetworkPlayers`, `BridgeHub.enqueue`).
-- **v0.8.0** (2026-12-16) : p25 à p34 (PR #46 à #56), tous archivés. Restent les essais du propriétaire avec un vrai client (Java, Bedrock).
+- **CI** (branche `fix/ci-downloads`) : cache GitHub limité à 10 Go ; plein, il perd les dépendances et Maven Central répond 429. Seuls `build` et
+  `e2e` y écrivent leur copie. Une branche `feat/` ou `fix/` n'a de CI qu'avec une PR ouverte.
+- **v0.8.0** publiée (2026-12-16) : p25 à p34 (PR #46 à #56), tous archivés. Restent les essais du propriétaire avec un vrai client (Java, Bedrock).
 - **v0.7.1** (2026-12-15) : corrige la v0.7.0, qui fait planter NeoForge 26.1 et 26.2 au démarrage (classe de configuration renommée en 26.3).
 - **p24** (PR #44) : `scripts/e2e-kind.sh` essaie les bridges Fabric et NeoForge dans de vrais serveurs (`:ksmc-e2e:moddedTest`). La CI peut
   donc devenir rouge à la sortie d'une version de Minecraft.

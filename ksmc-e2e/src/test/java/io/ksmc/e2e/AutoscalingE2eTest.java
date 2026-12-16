@@ -42,6 +42,7 @@ class AutoscalingE2eTest {
     static final Duration TIMEOUT = Duration.ofMinutes(6);
     static LocalPortForward natsForward;
     static NatsMessaging controller;
+    static NatsMessaging service;
     static final ScheduledExecutorService BOTS = Executors.newSingleThreadScheduledExecutor();
     /** Joueurs simulés par service (rapport renvoyé toutes les 2 s). */
     static final Map<String, Integer> PLAYERS = new ConcurrentHashMap<>();
@@ -51,7 +52,7 @@ class AutoscalingE2eTest {
         natsForward = CLIENT.services().inNamespace(NAMESPACE).withName("ksmc-nats").portForward(4222);
         String url = "nats://127.0.0.1:" + natsForward.getLocalPort();
         controller = NatsMessaging.connect(Identity.controller(NAMESPACE), url, "controller", secret("controller-password"));
-        NatsMessaging service = NatsMessaging.connect(Identity.service(NAMESPACE, "e2ea-bots", "e2ea-game", "server"), url,
+        service = NatsMessaging.connect(Identity.service(NAMESPACE, "e2ea-bots", "e2ea-game", "server"), url,
                 "service", secret("service-password"));
         BOTS.scheduleAtFixedRate(() -> PLAYERS.forEach((svc, online) -> {
             ServiceReport r = new ServiceReport();
@@ -67,6 +68,7 @@ class AutoscalingE2eTest {
     static void cleanup() throws Exception {
         BOTS.shutdownNow();
         CLIENT.resources(ServiceTask.class).inNamespace(NAMESPACE).withLabel("e2e", "autoscaling").delete();
+        service.close();
         controller.close();
         natsForward.close();
     }
