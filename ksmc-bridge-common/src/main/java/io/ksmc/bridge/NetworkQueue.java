@@ -43,6 +43,8 @@ public final class NetworkQueue {
         volatile int size;
         volatile int notifiedPosition;
         volatile long notifiedAt;
+        /** Arrivé pendant que les lobbies étaient pleins : patiente dans la salle d'attente. */
+        boolean entrance;
     }
 
     private final KsmcBridge bridge;
@@ -50,6 +52,8 @@ public final class NetworkQueue {
     private final Map<String, Wait> waiting = new ConcurrentHashMap<String, Wait>();
     /** Tasks qui ont une file, sur n'importe quel proxy. */
     private final Set<String> queuedTasks = Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
+    /** « uuid service » → date : passages sans file accordés aux membres d'un groupe. */
+    private final Map<String, Long> passes = new ConcurrentHashMap<String, Long>();
     private volatile QueueSettings settings;
     private volatile long lastReply;
     private boolean announced;
@@ -69,7 +73,7 @@ public final class NetworkQueue {
         if (QueueSettings.SETTINGS_KEY.equals(key)) {
             settings = json == null ? null : Wire.fromJson(json, QueueSettings.class);
             if (settings == null) {
-                waiting.clear();
+                release();
             }
         } else if (key.startsWith(QueueSettings.WAITING_KEY)) {
             String task = key.substring(QueueSettings.WAITING_KEY.length());
@@ -95,30 +99,27 @@ public final class NetworkQueue {
     public boolean hold(String uuid, String name, String current, String target, Router.Permissions perms) {
         QueueSettings s = settings;
         ServiceInfo service = bridge.registry().get(target);
-        if (s == null || current == null || current.equals(target) || service == null || !service.isServer() || service.fallback
-                || service.maintenance || service.task == null) {
+        long now = System.currentTimeMillis();
+        Long pass = passes.get(uuid + " " + target);
+        if (pass != null && now - pass < SEND_MS) {
             return false;
         }
-        long now = System.currentTimeMillis();
+        if (s == null || current == null || current.equals(target) || service == null || !service.isServer()
+                || service.fallback && !isWaitingRoom(bridge.registry().get(current)) || service.maintenance || service.task == null) {
+            return false;
+        }
         Wait w = waiting.get(uuid);
         if (w != null && target.equals(w.service) && now - w.sentAt < SEND_MS) {
             return false;
         }
-        boolean full = service.maxPlayers > 0 && service.onlinePlayers >= service.maxPlayers;
+        int size = bridge.party().size(uuid);
+        boolean full = service.maxPlayers > 0 && service.onlinePlayers + Math.min(size, service.maxPlayers) > service.maxPlayers;
         if (!full && !queuedTasks.contains(service.task) || perms.has("ksmc.queue.bypass")) {
             return false;
         }
         if (w == null || !service.task.equals(w.info.task)) {
-            if (waiting.isEmpty()) {
-                lastReply = now;
-            }
-            w = new Wait();
-            w.info.uuid = uuid;
-            w.info.name = name;
-            w.info.task = service.task;
-            w.info.since = now;
-            w.info.priority = perms.has("ksmc.queue.priority");
-            waiting.put(uuid, w);
+            w = add(uuid, name, service.task, perms, now);
+            w.info.size = size;
             platform.messagePlayer(uuid, "&eServeur complet : tu es dans la file d'attente de &f" + service.task + "&e.");
         } else {
             platform.messagePlayer(uuid, status(w));
@@ -126,11 +127,85 @@ public final class NetworkQueue {
         return true;
     }
 
-    /** Le joueur est arrivé sur un serveur : fin de l'attente, sauf s'il est seulement revenu au lobby. */
+    private Wait add(String uuid, String name, String task, Router.Permissions perms, long now) {
+        if (waiting.isEmpty()) {
+            lastReply = now;
+        }
+        Wait w = new Wait();
+        w.info.uuid = uuid;
+        w.info.name = name;
+        w.info.task = task;
+        w.info.since = now;
+        w.info.priority = perms.has("ksmc.queue.priority");
+        waiting.put(uuid, w);
+        return w;
+    }
+
+    /** Laisse passer une fois ce joueur vers {@code service} : sa place a été comptée avec son groupe. */
+    void allow(String uuid, String service) {
+        final long now = System.currentTimeMillis();
+        for (Map.Entry<String, Long> e : passes.entrySet()) {
+            if (now - e.getValue() > SEND_MS) {
+                passes.remove(e.getKey());
+            }
+        }
+        passes.put(uuid + " " + service, now);
+    }
+
+    /** Vrai pour un service de la salle d'attente ({@code waitingTask}). */
+    boolean isWaitingRoom(ServiceInfo s) {
+        QueueSettings q = settings;
+        return q != null && s != null && q.waitingTask != null && q.waitingTask.equals(s.task);
+    }
+
+    /**
+     * Connexion au réseau : où envoyer le joueur quand {@code chosen} est plein ou a déjà une file. Un autre lobby qui a de la place, sinon
+     * la salle d'attente, sinon {@code chosen}.
+     */
+    ServiceInfo entrance(String uuid, String name, ServiceInfo chosen, Router.Permissions perms) {
+        QueueSettings s = settings;
+        if (s == null || s.waitingTask == null || uuid == null || chosen == null || open(s, chosen) || perms.has("ksmc.queue.bypass")) {
+            return chosen;
+        }
+        List<ServiceInfo> lobbies = new ArrayList<ServiceInfo>();
+        List<ServiceInfo> rooms = new ArrayList<ServiceInfo>();
+        for (ServiceInfo i : bridge.registry().all()) {
+            if (open(s, i)) {
+                (isWaitingRoom(i) ? rooms : lobbies).add(i);
+            }
+        }
+        ServiceInfo other = Router.fallback(lobbies, perms, null);
+        if (other != null) {
+            return other;
+        }
+        ServiceInfo room = Router.leastFilled(rooms, s.waitingTask);
+        if (room == null) {
+            return chosen;
+        }
+        add(uuid, name, chosen.task, perms, System.currentTimeMillis()).entrance = true;
+        return room;
+    }
+
+    private boolean open(QueueSettings s, ServiceInfo i) {
+        return s.free(i) > 0 && !queuedTasks.contains(i.task);
+    }
+
+    /** Module désactivé : personne ne reste dans la salle d'attente. */
+    private void release() {
+        for (Wait w : waiting.values()) {
+            ServiceInfo lobby = w.entrance ? Router.leastFilled(bridge.registry().all(), w.info.task) : null;
+            if (lobby != null) {
+                platform.sendPlayer(w.info.uuid, lobby.name);
+            }
+        }
+        waiting.clear();
+    }
+
+    /** Le joueur est arrivé sur un serveur : fin de l'attente, sauf au lobby ou dans la salle d'attente. */
     void switched(String uuid, String server) {
         Wait w = waiting.get(uuid);
         ServiceInfo s = w == null ? null : bridge.registry().get(server);
-        if (s != null && (w.info.task.equals(s.task) || !s.fallback)) {
+        if (s != null && (w.info.task.equals(s.task) || !s.fallback && !isWaitingRoom(s))) {
             waiting.remove(uuid);
         }
     }
@@ -145,6 +220,10 @@ public final class NetworkQueue {
             return Collections.singletonList("&eJoueurs en attente sur ce proxy : " + waiting.size() + ".");
         }
         if (args.length > 0 && "leave".equalsIgnoreCase(args[0])) {
+            Wait w = waiting.get(uuid);
+            if (w != null && w.entrance) {
+                return Collections.singletonList("&eTu attends l'entrée du réseau : déconnecte-toi pour abandonner.");
+            }
             return Collections.singletonList(waiting.remove(uuid) == null ? "&eTu n'es dans aucune file."
                     : "&aTu as quitté la file d'attente.");
         }
@@ -226,7 +305,7 @@ public final class NetworkQueue {
         Map<String, Integer> taken = new HashMap<String, Integer>();
         for (Wait w : order) {
             if (w.service != null && now - w.sentAt < SEND_MS) {
-                taken.merge(w.service, 1, Integer::sum);
+                taken.merge(w.service, w.info.size, Integer::sum);
             }
         }
         for (Wait w : order) {
@@ -235,8 +314,8 @@ public final class NetworkQueue {
             }
             for (ServiceInfo info : bridge.registry().byTask(w.info.task)) {
                 int used = taken.containsKey(info.name) ? taken.get(info.name) : 0;
-                if (s.free(info) > used) {
-                    taken.put(info.name, used + 1);
+                if (s.free(info) - used >= Math.min(w.info.size, Math.max(1, info.maxPlayers))) {
+                    taken.put(info.name, used + w.info.size);
                     send(w, info.name);
                     break;
                 }
@@ -245,7 +324,7 @@ public final class NetworkQueue {
     }
 
     private void send(Wait w, String service) {
-        if (++w.attempts > MAX_ATTEMPTS) {
+        if (++w.attempts > MAX_ATTEMPTS && !w.entrance) {
             waiting.remove(w.info.uuid);
             platform.messagePlayer(w.info.uuid, "&cConnexion impossible à " + w.info.task + " : tu as quitté la file d'attente.");
             return;

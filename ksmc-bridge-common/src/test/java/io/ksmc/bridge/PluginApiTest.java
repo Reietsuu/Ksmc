@@ -55,7 +55,7 @@ class PluginApiTest {
     @BeforeEach
     void setUp() throws Exception {
         controller = NatsMessaging.connect(Identity.controller("prod"), url, null, null);
-        controller.ensureInfrastructure("shared", "permissions", "signs", "sanctions", "queue", "tablist");
+        controller.ensureInfrastructure("shared", "permissions", "signs", "sanctions", "queue", "tablist", "party");
         controller.ensureBucket(BridgeSubjects.SERVICES_BUCKET, Duration.ofMinutes(1));
         controller.ensureBucket(BridgeSubjects.PLAYERS_BUCKET, Duration.ofSeconds(30));
     }
@@ -308,6 +308,90 @@ class PluginApiTest {
         int calls = platform.calls.size();
         Thread.sleep(1500);
         assertThat(platform.calls).hasSize(calls);
+    }
+
+    /** Le NATS de test est partagé : ces entrées fausseraient les autres tests. */
+    @org.junit.jupiter.api.AfterEach
+    void forgetQueueAndPartyEntries() {
+        for (String service : List.of("room-1", "entry-1", "entry-2", "pgame-1", "plobby-1", "tabgame-1")) {
+            controller.keyValue("services").delete(service);
+        }
+        for (String player : List.of("chef", "ami", "tab-2")) {
+            controller.keyValue("players").delete(player);
+        }
+    }
+
+    private static ServiceInfo filled(String name, String task, int online, int max, boolean fallback) {
+        ServiceInfo s = svc(name, task, null);
+        s.onlinePlayers = online;
+        s.maxPlayers = max;
+        s.fallback = fallback;
+        return s;
+    }
+
+    @Test
+    void fullNetworkSendsNewPlayersToTheWaitingRoom() throws Exception {
+        FakePlatform platform = new FakePlatform();
+        startBridge("gate-6", "proxy", platform);
+        NetworkQueue queue = bridge.queue();
+        publish(filled("room-1", "room", 0, 100, false));
+        publish(filled("entry-1", "entry", 10, 10, true));
+        await(() -> bridge.registry().get("room-1") != null && bridge.registry().get("entry-1") != null);
+        ServiceInfo full = bridge.registry().get("entry-1");
+        putSigned("queue", "settings", Wire.toJson(new io.ksmc.wire.queue.QueueSettings()), 30);
+        await(queue::enabled);
+        assertThat(queue.entrance("n1", "Ana", full, p -> false).name).as("sans salle d'attente : comme avant").isEqualTo("entry-1");
+
+        io.ksmc.wire.queue.QueueSettings s = new io.ksmc.wire.queue.QueueSettings();
+        s.waitingTask = "room";
+        putSigned("queue", "settings", Wire.toJson(s), 31);
+        await(() -> queue.isWaitingRoom(bridge.registry().get("room-1")));
+        assertThat(queue.entrance("n1", "Ana", full, p -> p.equals("ksmc.queue.bypass")).name).isEqualTo("entry-1");
+        assertThat(queue.entrance("n1", "Ana", full, p -> false).name).isEqualTo("room-1");
+        queue.switched("n1", "room-1");
+        assertThat(queue.execute("n1", new String[] {"leave"}).toString()).contains("entrée du réseau");
+        assertThat(queue.hold("n1", "Ana", "room-1", "entry-1", p -> false)).as("ne double pas les autres").isTrue();
+
+        publish(filled("entry-2", "entry", 0, 10, true));
+        await(() -> bridge.registry().get("entry-2") != null);
+        assertThat(queue.entrance("n2", "Bob", full, p -> false).name).as("un autre lobby a de la place").isEqualTo("entry-2");
+        queue.switched("n1", "entry-1");
+        assertThat(queue.execute("n1", new String[0]).toString()).contains("aucune file");
+        putSigned("queue", "settings", null, 32);
+        await(() -> !queue.enabled());
+    }
+
+    @Test
+    void partyFollowsItsLeader() throws Exception {
+        FakePlatform platform = new FakePlatform();
+        startBridge("gate-7", "proxy", platform);
+        publish(filled("pgame-1", "pgame", 0, 10, false));
+        publish(filled("plobby-1", "plobby", 0, 10, true));
+        await(() -> bridge.registry().get("pgame-1") != null && bridge.registry().get("plobby-1") != null);
+        bridge.playerLogin("chef", "Ana", 47);
+        bridge.playerLogin("ami", "Bob", 47);
+        assertThat(bridge.moduleCommand(p -> false, "chef", "Ana", "party", new String[] {"list"}).toString()).contains("désactivés");
+
+        putSigned("party", "settings", Wire.toJson(new io.ksmc.wire.party.Party.Settings()), 10);
+        io.ksmc.wire.party.Party party = new io.ksmc.wire.party.Party();
+        party.leader = "chef";
+        party.members.put("chef", "Ana");
+        party.members.put("ami", "Bob");
+        party.members.put("parti", "Cid");
+        putSigned("party", "party.chef", Wire.toJson(party), 10);
+        await(() -> bridge.party().size("chef") == 3 && platform.calls.contains("commands party true"));
+        assertThat(bridge.moduleCommand(p -> false, "ami", "Bob", "party", new String[] {"list"}).toString()).contains("Ana", "chef", "Bob");
+
+        bridge.playerSwitch("ami", "Bob", "pgame-1");
+        bridge.playerSwitch("chef", "Ana", "plobby-1");
+        bridge.playerSwitch("ami", "Bob", "plobby-1");
+        bridge.playerSwitch("chef", "Ana", "pgame-1");
+        await(() -> platform.calls.contains("send ami pgame-1"));
+        assertThat(platform.calls).as("ni vers le lobby, ni à la suite d'un simple membre")
+                .doesNotContain("send ami plobby-1", "send chef pgame-1");
+        putSigned("party", "party.chef", null, 11);
+        putSigned("party", "settings", null, 11);
+        await(() -> !bridge.party().enabled());
     }
 
     @Test

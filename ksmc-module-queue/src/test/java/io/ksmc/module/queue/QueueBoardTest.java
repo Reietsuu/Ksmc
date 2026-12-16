@@ -96,4 +96,28 @@ class QueueBoardTest {
         now.addAndGet(QueueBoard.PROXY_TIMEOUT_MS + 1);
         assertThat(board.waitingTasks()).isEmpty();
     }
+
+    @Test
+    void groupsGetTheirSeatsTogether() {
+        set(service("bw-1", 8, 10));
+        set(service("bw-2", 9, 10));
+        QueueRequest q = waiting("chef:1", "seul:2");
+        q.waiting.get(0).size = 3;
+        QueueReply r = board.update("p1", q);
+        assertThat(r.tickets.get("chef").service).as("pas trois places ensemble").isNull();
+        assertThat(r.tickets.get("seul").service).as("une place ailleurs que sur le service gardé au groupe").isEqualTo("bw-2");
+
+        set(service("bw-1", 7, 10));
+        assertThat(board.update("p1", q).tickets.get("chef").service).isEqualTo("bw-1");
+        // les membres arrivent après leur chef : leurs places restent prises
+        assertThat(board.update("p2", waiting("autre:3")).tickets.get("autre").service).isNull();
+    }
+
+    @Test
+    void groupLargerThanAnyServiceIsNotStuck() {
+        set(service("bw-1", 0, 2));
+        QueueRequest q = waiting("chef:1");
+        q.waiting.get(0).size = 5;
+        assertThat(board.update("p1", q).tickets.get("chef").service).isEqualTo("bw-1");
+    }
 }

@@ -19,7 +19,8 @@ public final class NatsConnector implements HealthCheck, CloudEvents, AutoClosea
     /** Buckets KV créés par le controller au démarrage. */
     static final String[] BUCKETS = {"shared", io.ksmc.wire.permissions.PermissionResolver.BUCKET,
             io.ksmc.wire.signs.SignBoard.BUCKET, io.ksmc.wire.sanctions.SanctionList.BUCKET,
-            io.ksmc.wire.queue.QueueSettings.BUCKET, io.ksmc.wire.tablist.TablistSettings.BUCKET};
+            io.ksmc.wire.queue.QueueSettings.BUCKET, io.ksmc.wire.tablist.TablistSettings.BUCKET,
+            io.ksmc.wire.party.Party.BUCKET};
     private static final Logger LOG = LoggerFactory.getLogger(NatsConnector.class);
 
     private final Options options;

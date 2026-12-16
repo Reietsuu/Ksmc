@@ -50,6 +50,7 @@ dependencies {
     builtinModules(project(":ksmc-module-sanctions"))
     builtinModules(project(":ksmc-module-queue"))
     builtinModules(project(":ksmc-module-tablist"))
+    builtinModules(project(":ksmc-module-party"))
 }
 distributions {
     main {

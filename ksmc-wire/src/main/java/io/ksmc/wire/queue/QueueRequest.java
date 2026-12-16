@@ -15,5 +15,7 @@ public class QueueRequest {
         /** Début de l'attente, en millisecondes. */
         public long since;
         public boolean priority;
+        /** Places demandées ensemble, sur le même service : plus d'une pour le chef d'un groupe. */
+        public int size = 1;
     }
 }

@@ -3,6 +3,7 @@ package io.ksmc.messaging.nats;
 import io.ksmc.wire.bridge.BridgeSubjects;
 import io.ksmc.wire.messaging.Identity;
 import io.ksmc.wire.permissions.PermissionResolver;
+import io.ksmc.wire.party.Party;
 import io.ksmc.wire.queue.QueueSettings;
 import io.ksmc.wire.tablist.TablistSettings;
 import io.ksmc.wire.sanctions.SanctionList;
@@ -53,7 +54,7 @@ public final class ServicePermissions {
         readStream(pub, Subjects.eventStream(ns));
         for (String bucket : new String[] {SHARED_BUCKET, BridgeSubjects.SERVICES_BUCKET, BridgeSubjects.PLAYERS_BUCKET,
                 PermissionResolver.BUCKET, SignBoard.BUCKET, SanctionList.BUCKET,
-                QueueSettings.BUCKET, TablistSettings.BUCKET}) {
+                QueueSettings.BUCKET, TablistSettings.BUCKET, Party.BUCKET}) {
             readStream(pub, "KV_" + Subjects.bucket(ns, bucket));
         }
 

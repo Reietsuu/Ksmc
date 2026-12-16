@@ -143,7 +143,8 @@ public final class KsmcBungeeBridge extends Plugin implements Listener, Platform
             return;
         }
         InetSocketAddress host = p.getPendingConnection().getVirtualHost();
-        String target = bridge.initialServer(perms(p), host == null ? null : host.getHostString());
+        String target = bridge.initialServer(p.getUniqueId().toString(), p.getName(), perms(p),
+                host == null ? null : host.getHostString());
         ServerInfo server = target == null ? null : getProxy().getServerInfo(target);
         if (server != null) {
             event.setTarget(server);

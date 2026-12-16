@@ -2,6 +2,7 @@ package io.ksmc.module.queue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import io.ksmc.api.module.CliCommand;
+import io.ksmc.api.module.DashboardPage;
 import io.ksmc.api.module.KsmcModule;
 import io.ksmc.api.module.ModuleContext;
 import io.ksmc.api.module.RestRoutes.Method;
@@ -29,7 +30,7 @@ public final class QueueModule implements KsmcModule {
     static final String READ = "queue.read";
 
     /** Ligne de l'API et de la CLI. */
-    record Place(String task, int position, String player, String uuid, boolean priority, long waitingSeconds) {
+    record Place(String task, int position, String player, String uuid, boolean priority, int size, long waitingSeconds) {
     }
 
     private final QueueBoard board = new QueueBoard(System::currentTimeMillis);
@@ -52,6 +53,7 @@ public final class QueueModule implements KsmcModule {
         });
         onConfigChanged(ctx.config());
         ctx.rest().route(Method.GET, "queues", READ, r -> Response.ok(places()));
+        ctx.dashboardPage(new DashboardPage("File d'attente", "users", "web/queue.js"));
         ctx.cliCommand(new CliCommand("list", "Joueurs en attente", List.of(), "GET", "queues"));
         ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().name("ksmc-queue").factory());
         ctx.registry().onDisable(timer::shutdownNow);
@@ -64,12 +66,13 @@ public final class QueueModule implements KsmcModule {
         mirror.stop();
     }
 
-    /** {@code positionMessage}, {@code sendingMessage} et {@code closedStates} ; une erreur garde les réglages précédents. */
+    /** {@code positionMessage}, {@code sendingMessage}, {@code closedStates} et {@code waitingTask} ; une erreur garde les réglages précédents. */
     @Override
     public void onConfigChanged(JsonNode config) {
         QueueSettings s = new QueueSettings();
         s.positionMessage = config.path("positionMessage").asText(s.positionMessage);
         s.sendingMessage = config.path("sendingMessage").asText(s.sendingMessage);
+        s.waitingTask = config.path("waitingTask").asText("").isBlank() ? null : config.get("waitingTask").asText().trim();
         if (config.has("closedStates")) {
             if (!config.get("closedStates").isArray()) {
                 throw new IllegalArgumentException("closedStates : liste attendue");
@@ -115,7 +118,7 @@ public final class QueueModule implements KsmcModule {
         board.queues().forEach((task, queue) -> {
             for (int i = 0; i < queue.size(); i++) {
                 Waiting w = queue.get(i);
-                out.add(new Place(task, i + 1, w.name, w.uuid, w.priority, Math.max(0, (now - w.since) / 1000)));
+                out.add(new Place(task, i + 1, w.name, w.uuid, w.priority, Math.max(1, w.size), Math.max(0, (now - w.since) / 1000)));
             }
         });
         return out;

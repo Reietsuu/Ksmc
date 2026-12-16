@@ -28,7 +28,7 @@ final class QueueBoard {
     private record Batch(long at, List<Waiting> waiting) {
     }
 
-    private record Grant(long at, String service) {
+    private record Grant(long at, String service, int size) {
     }
 
     private final LongSupplier clock;
@@ -90,7 +90,7 @@ final class QueueBoard {
         Map<String, Integer> free = new TreeMap<>();
         for (ServiceInfo s : services.values()) {
             if (task.equals(s.task)) {
-                long reserved = grants.values().stream().filter(g -> g.service.equals(s.name)).count();
+                long reserved = grants.values().stream().filter(g -> g.service.equals(s.name)).mapToInt(Grant::size).sum();
                 int left = (int) Math.max(0, settings.free(s) - reserved);
                 if (left > 0) {
                     free.put(s.name, left);
@@ -102,18 +102,32 @@ final class QueueBoard {
             if (grants.containsKey(w.uuid)) {
                 continue;
             }
-            // le service presque plein d'abord : les parties se remplissent
-            String best = free.entrySet().stream().min(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(null);
-            if (best == null) {
+            if (free.isEmpty()) {
                 break;
             }
-            free.computeIfPresent(best, (k, left) -> left > 1 ? left - 1 : null);
+            int size = size(w);
+            // le service presque plein d'abord : les parties se remplissent
+            String best = free.entrySet().stream().filter(e -> e.getValue() >= size).min(Map.Entry.comparingByValue())
+                    .map(Map.Entry::getKey).orElse(null);
+            if (best == null) {
+                // groupe : le service le plus vide l'attend, sinon des joueurs seuls prendraient chaque place libérée
+                free.remove(free.entrySet().stream().max(Map.Entry.comparingByValue()).orElseThrow().getKey());
+                continue;
+            }
+            free.computeIfPresent(best, (k, left) -> left > size ? left - size : null);
             if (proxies.get(proxy).waiting.contains(w)) {
-                grants.put(w.uuid, new Grant(now, best));
+                grants.put(w.uuid, new Grant(now, best, size));
                 sent.put(w.uuid, best);
             }
         }
         return sent;
+    }
+
+    /** Places voulues, sans dépasser le plus grand service de la task : un groupe trop grand attendrait sans fin. */
+    private int size(Waiting w) {
+        int largest = services.values().stream().filter(s -> w.task.equals(s.task))
+                .mapToInt(s -> s.maxPlayers <= 0 ? Integer.MAX_VALUE : s.maxPlayers).max().orElse(1);
+        return Math.max(1, Math.min(w.size, largest));
     }
 
     /** Files non vides, par task, dans l'ordre de passage. */
