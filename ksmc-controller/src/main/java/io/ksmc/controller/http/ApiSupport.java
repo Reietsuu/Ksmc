@@ -21,7 +21,8 @@ public final class ApiSupport implements HttpRoutes {
     static final String PRINCIPAL = "ksmc.principal";
     static final ObjectMapper JSON = new ObjectMapper();
     /** Chemins accessibles sans authentification. */
-    static final Set<String> PUBLIC = Set.of("/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/openapi.json");
+    static final Set<String> PUBLIC = Set.of("/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/methods",
+            "/api/v1/auth/oidc/start", "/api/v1/auth/oidc/callback", "/api/v1/auth/oidc/session", "/api/v1/openapi.json");
     /** Chemins accessibles avec un mot de passe à changer. */
     static final Set<String> PASSWORD_CHANGE_ALLOWED = Set.of("/api/v1/auth/password", "/api/v1/auth/me");
 

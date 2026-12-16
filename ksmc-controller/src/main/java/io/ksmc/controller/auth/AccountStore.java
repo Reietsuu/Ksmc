@@ -46,6 +46,8 @@ public final class AccountStore {
         public List<String> roles = new ArrayList<>();
         public boolean mustChangePassword;
         public String createdAt;
+        /** Compte créé par connexion unique : {@code <émetteur>|<sub>}. Il n'a pas de mot de passe. */
+        public String sso;
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -246,6 +248,9 @@ public final class AccountStore {
         PasswordHasher.requireStrong(password);
         String hash = PasswordHasher.hash(password);
         modifyUser(name, u -> {
+            if (u.sso != null) {
+                throw new IllegalArgumentException("compte de connexion unique : il n'a pas de mot de passe dans Ksmc");
+            }
             u.passwordHash = hash;
             u.mustChangePassword = mustChangePassword;
         });
@@ -271,6 +276,74 @@ public final class AccountStore {
             data.tokens.values().removeIf(t -> name.equals(t.user));
             return null;
         });
+    }
+
+    /**
+     * Compte d'un utilisateur reconnu par le fournisseur d'identité, créé à sa première connexion. Il est retrouvé par {@code subject} : un
+     * nom déjà pris par un autre compte (local ou non) n'y donne jamais accès.
+     *
+     * @param roles rôles donnés par ses groupes, appliqués à chaque connexion ; {@code null} : gérés dans Ksmc après la création
+     * @return nom du compte
+     * @throws IllegalStateException connexion refusée (aucun rôle, nom déjà pris)
+     */
+    public String ssoLogin(String subject, String wantedName, List<String> roles, String defaultRole) {
+        Data now = load().data();
+        String known = ssoName(now, subject);
+        List<String> wanted = ssoRoles(now, roles, defaultRole);
+        if (known != null && (roles == null || now.users.get(known).roles.equals(wanted)) && !now.users.get(known).roles.isEmpty()) {
+            return known;
+        }
+        String name = known != null ? known : ssoAccountName(wantedName);
+        boolean allowed = update(data -> {
+            List<String> granted = ssoRoles(data, roles, defaultRole);
+            String existing = ssoName(data, subject);
+            if (existing != null) {
+                User u = data.users.get(existing);
+                if (roles != null) {
+                    u.roles = granted; // vide : ses jetons d'API perdent aussi leurs droits
+                }
+                return !u.roles.isEmpty();
+            }
+            if (data.users.containsKey(name)) {
+                throw new IllegalStateException("le nom " + name + " appartient déjà à un autre compte");
+            }
+            if (granted.isEmpty()) {
+                return false;
+            }
+            User u = new User();
+            u.sso = subject;
+            u.roles = granted;
+            u.createdAt = clock.instant().toString();
+            data.users.put(name, u);
+            return true;
+        });
+        if (!allowed) {
+            throw new IllegalStateException("aucun de ses groupes ne donne de rôle");
+        }
+        return name;
+    }
+
+    private static String ssoName(Data data, String subject) {
+        return data.users.entrySet().stream().filter(e -> subject.equals(e.getValue().sso)).map(Map.Entry::getKey).findFirst().orElse(null);
+    }
+
+    private static List<String> ssoRoles(Data data, List<String> roles, String defaultRole) {
+        List<String> out = new ArrayList<>(roles == null ? List.of() : roles);
+        out.removeIf(r -> !data.roles.containsKey(r));
+        if (out.isEmpty() && data.roles.containsKey(defaultRole)) {
+            out.add(defaultRole);
+        }
+        return out;
+    }
+
+    /** Nom de compte valide : {@code Ana.Doe@exemple.fr} → {@code ana.doe-exemple.fr}. */
+    static String ssoAccountName(String wanted) {
+        String name = wanted.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9._-]+", "-").replaceAll("^[._-]+", "");
+        name = name.substring(0, Math.min(32, name.length()));
+        if (name.isEmpty()) {
+            throw new IllegalStateException("nom d'utilisateur inutilisable : " + wanted);
+        }
+        return name;
     }
 
     private void modifyUser(String name, Consumer<User> change) {
@@ -393,7 +466,7 @@ public final class AccountStore {
         return u == null ? Optional.empty() : Optional.of(account(data, t.user, u));
     }
 
-    static String random(int length) {
+    public static String random(int length) {
         StringBuilder sb = new StringBuilder(length);
         for (int i = 0; i < length; i++) {
             sb.append(ALPHABET.charAt(RANDOM.nextInt(ALPHABET.length())));

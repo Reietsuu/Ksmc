@@ -16,6 +16,7 @@ interface Account {
   name: string;
   roles: string[];
   mustChangePassword: boolean;
+  sso?: boolean;
   createdAt?: string;
 }
 
@@ -152,6 +153,7 @@ function Accounts() {
               <tr key={a.name}>
                 <td data-label={t('common.name')}>
                   {a.name} {a.mustChangePassword && <span className="badge warn">{t('accounts.mustChange')}</span>}
+                  {a.sso && <span className="badge">{t('accounts.sso')}</span>}
                 </td>
                 <td data-label={t('accounts.role')}>
                   <select aria-label={`${t('accounts.role')} ${a.name}`} value={a.roles[0] ?? ''} disabled={a.name === me?.name}
@@ -161,7 +163,7 @@ function Accounts() {
                 </td>
                 <td data-label={t('common.actions')}>
                   <div className="row">
-                    <button onClick={() => resetPassword(a.name)}>{t('accounts.resetPassword')}</button>
+                    {!a.sso && <button onClick={() => resetPassword(a.name)}>{t('accounts.resetPassword')}</button>}
                     {a.name !== me?.name && (
                       <ConfirmButton message={t('common.confirmDelete', { name: a.name })} onConfirm={() => call.mutate({ path: user(a.name), method: 'DELETE' })}>
                         {t('common.delete')}

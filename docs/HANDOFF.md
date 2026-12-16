@@ -1,6 +1,6 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-16 (p31)
+Dernière mise à jour : 2026-12-16 (p32)
 
 - **p25** (branche `feat/p25-offsite-backups`) : sauvegardes copiées vers S3 (`MirroredStorage`, `S3ArtifactStorage`, `backups.offsite`).
 - **p26** (branche `feat/p26-network-backups`, au-dessus de p25) : sauvegarde du réseau (`NetworkBackups`) ; restauration appliquée au
@@ -10,8 +10,8 @@ Dernière mise à jour : 2026-12-16 (p31)
 - **p29** (branche `feat/p29-reports-warnings`, au-dessus de p28) : `/report`, `/warn` et hiérarchie dans le module `sanctions`.
 - **p30** (branche `feat/p30-npc-vault`, au-dessus de p29) : PNJ (`BukkitNpcs`) et Vault (`VaultBridge`).
 - **p31** (branche `feat/p31-software-bedrock`, au-dessus de p30) : Purpur, Pufferfish, `expose.bedrock` (`GeyserPlugins`).
-- **Suite demandée par le propriétaire** (2026-12-16), une PR par sujet :
-  SSO,
+- **p32** (branche `feat/p32-sso`, au-dessus de p31) : connexion unique OpenID Connect (`OidcClient`, `OidcApi`).
+- **Suite demandée par le propriétaire** (2026-12-16), une PR par sujet : dashboard et CLI en
   anglais, tests de charge. Ses essais avec un vrai client sont reportés.
 - **v0.7.1** (2026-12-15) : corrige la v0.7.0, qui fait planter NeoForge 26.1 et 26.2 au démarrage (classe de configuration renommée en 26.3).
 - **p24** (PR #44) : `scripts/e2e-kind.sh` essaie les bridges Fabric et NeoForge dans de vrais serveurs (`:ksmc-e2e:moddedTest`). La CI peut

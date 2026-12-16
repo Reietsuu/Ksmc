@@ -31,6 +31,10 @@ lst = {"$ref": "#/components/schemas/ResourceList"}
 paths = {}
 paths["/api/v1/auth/login"] = {"post": op("Connexion (nom / mot de passe)", body={"type": "object", "required": ["username", "password"], "properties": {"username": {"type": "string"}, "password": {"type": "string"}}}, ok_schema={"$ref": "#/components/schemas/Session"}, tag="auth", public=True)}
 paths["/api/v1/auth/refresh"] = {"post": op("Renouveler la session", body={"type": "object", "required": ["refreshToken"], "properties": {"refreshToken": {"type": "string"}}}, ok_schema={"$ref": "#/components/schemas/Session"}, tag="auth", public=True)}
+paths["/api/v1/auth/methods"] = {"get": op("Moyens de connexion proposés", tag="auth", public=True)}
+paths["/api/v1/auth/oidc/start"] = {"get": op("Connexion unique : redirige vers le fournisseur", ok="302", desc="Redirection", tag="auth", public=True)}
+paths["/api/v1/auth/oidc/callback"] = {"get": op("Retour du fournisseur : redirige vers le dashboard", ok="302", desc="Redirection", params=[p("code", "query"), p("state", "query")], tag="auth", public=True)}
+paths["/api/v1/auth/oidc/session"] = {"post": op("Ouvrir la session après le retour du fournisseur (cookie du navigateur)", ok_schema={"$ref": "#/components/schemas/Session"}, tag="auth", public=True)}
 paths["/api/v1/auth/password"] = {"post": op("Changer son mot de passe (nouvelle session)", body={"type": "object", "required": ["currentPassword", "newPassword"], "properties": {"currentPassword": {"type": "string"}, "newPassword": {"type": "string", "minLength": 10}}}, ok_schema={"$ref": "#/components/schemas/Session"}, tag="auth")}
 paths["/api/v1/auth/me"] = {"get": op("Utilisateur courant et permissions", tag="auth")}
 paths["/api/v1/auth/tokens"] = {"get": op("Jetons d'API (les siens ; ?all=true : tous, ksmc.account.admin)", tag="auth", params=[p("all", "query")]),
@@ -67,6 +71,14 @@ paths["/api/v1/services/{name}/backups"] = {"get": op("Sauvegardes d'un service 
 paths["/api/v1/services/{name}/backups/{id}"] = {"get": op("Télécharger une sauvegarde (ZIP)", "ksmc.service.backup", params=[NAME, BID], tag="services"),
     "delete": op("Supprimer une sauvegarde", "ksmc.service.backup", ok="204", params=[NAME, BID], tag="services")}
 paths["/api/v1/services/{name}/backups/{id}/restore"] = {"post": op("Restaurer une sauvegarde : le service redémarre avec ses fichiers", "ksmc.service.backup", ok="202", params=[NAME, BID], tag="services")}
+NB = "ksmc.network.backup"
+paths["/api/v1/backups"] = {"get": op("Sauvegardes du réseau et opération en cours", NB, tag="backups"),
+    "post": op("Sauvegarder le réseau maintenant (asynchrone)", NB, ok="202", tag="backups")}
+paths["/api/v1/backups/upload"] = {"post": op("Ajouter une archive téléchargée auparavant", NB, body=obj, ok="201", tag="backups")}
+paths["/api/v1/backups/upload"]["post"]["requestBody"]["content"] = {"application/zip": {"schema": {"type": "string", "format": "binary"}}}
+paths["/api/v1/backups/{id}"] = {"get": op("Télécharger une sauvegarde du réseau (ZIP)", NB, params=[BID], tag="backups"),
+    "delete": op("Supprimer une sauvegarde du réseau", NB, ok="204", params=[BID], tag="backups")}
+paths["/api/v1/backups/{id}/restore"] = {"post": op("Restaurer : remplace templates, données des modules et ressources, puis redémarre le controller", NB, ok="202", params=[BID], tag="backups")}
 paths["/api/v1/services/{name}/console"] = {"get": op("Console (WebSocket) : 200 dernières lignes puis le direct ; messages texte = commandes", "ksmc.service.console (+ ksmc.service.command pour écrire)", params=[NAME, p("lines", "query"), p("access_token", "query")], ok="101", desc="Switching Protocols", tag="services")}
 paths["/api/v1/services/{name}/logs"] = {"get": op("Logs (texte) ; ?previous=true : démarrage précédent", "ksmc.service.read", params=[NAME, p("lines", "query"), p("previous", "query")], tag="services")}
 paths["/api/v1/services/{name}/lastlog"] = {"get": op("Extrait conservé du dernier échec", "ksmc.service.read", params=[NAME], tag="services")}

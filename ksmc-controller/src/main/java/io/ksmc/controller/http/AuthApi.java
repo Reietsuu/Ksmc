@@ -26,6 +26,8 @@ public final class AuthApi implements HttpRoutes {
 
     static final Duration ACCESS_TTL = Duration.ofMinutes(15);
     static final Duration REFRESH_TTL = Duration.ofDays(7);
+    /** Connexion unique : le fournisseur est consulté à nouveau après ce délai (compte fermé, groupes changés). */
+    static final Duration SSO_TTL = Duration.ofHours(12);
 
     private final AccountStore accounts;
     private final Jwt jwt;
@@ -69,13 +71,18 @@ public final class AuthApi implements HttpRoutes {
     /** Empreinte du hachage du mot de passe : un changement de mot de passe invalide les jetons de renouvellement. */
     private String passwordFingerprint(String user) {
         AccountStore.User u = accounts.snapshot().users.get(user);
-        return u == null ? "" : Digests.sha256(u.passwordHash).substring(0, 16);
+        return u == null ? "" : Digests.sha256(u.sso != null ? u.sso : u.passwordHash).substring(0, 16);
     }
 
-    private Map<String, Object> session(String user, boolean mustChangePassword) {
+    Map<String, Object> session(String user, boolean mustChangePassword) {
+        AccountStore.User u = accounts.snapshot().users.get(user);
+        return session(user, mustChangePassword, u != null && u.sso != null ? SSO_TTL : REFRESH_TTL);
+    }
+
+    private Map<String, Object> session(String user, boolean mustChangePassword, Duration refreshTtl) {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("accessToken", jwt.sign(user, "access", ACCESS_TTL, Map.of()));
-        out.put("refreshToken", jwt.sign(user, "refresh", REFRESH_TTL, Map.of("pwd", passwordFingerprint(user))));
+        out.put("refreshToken", jwt.sign(user, "refresh", refreshTtl, Map.of("pwd", passwordFingerprint(user))));
         out.put("tokenType", "Bearer");
         out.put("expiresIn", ACCESS_TTL.toSeconds());
         out.put("mustChangePassword", mustChangePassword);
@@ -114,6 +121,12 @@ public final class AuthApi implements HttpRoutes {
                 .orElseThrow(() -> new ApiException(401, "Unauthorized", "compte supprimé"));
         if (!passwordFingerprint(user).equals(claims.get("pwd"))) {
             throw new ApiException(401, "Unauthorized", "mot de passe changé depuis : reconnectez-vous");
+        }
+        AccountStore.User stored = accounts.snapshot().users.get(user);
+        if (stored != null && stored.sso != null) {
+            // Renouveler ne prolonge pas : la session s'arrête 12 h après la connexion chez le fournisseur.
+            ctx.json(session(user, false, jwt.remaining(claims)));
+            return;
         }
         ctx.json(session(user, account.mustChangePassword()));
     }
@@ -202,7 +215,7 @@ public final class AuthApi implements HttpRoutes {
         ApiSupport.require(ctx, Permissions.ACCOUNT_ADMIN);
         List<Map<String, Object>> out = new ArrayList<>();
         accounts.snapshot().users.forEach((name, u) -> out.add(Map.of("name", name, "roles", u.roles,
-                "mustChangePassword", u.mustChangePassword, "createdAt", String.valueOf(u.createdAt))));
+                "mustChangePassword", u.mustChangePassword, "createdAt", String.valueOf(u.createdAt), "sso", u.sso != null)));
         ctx.json(out);
     }
 

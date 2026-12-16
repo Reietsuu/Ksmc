@@ -79,6 +79,11 @@ public final class Jwt {
         }
     }
 
+    /** Durée de validité restante d'un jeton vérifié. */
+    public Duration remaining(Map<String, Object> claims) {
+        return Duration.ofSeconds(((Number) claims.get("exp")).longValue() - clock.instant().getEpochSecond());
+    }
+
     private byte[] mac(String input) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");

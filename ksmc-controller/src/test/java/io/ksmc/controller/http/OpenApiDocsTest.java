@@ -44,6 +44,7 @@ class OpenApiDocsTest {
                 new AuthApi(((SessionAuthenticator) auth).accounts(), jwt,
                         new LoginRateLimiter(10, Duration.ofMinutes(1), clock),
                         new LoginRateLimiter(50, Duration.ofMinutes(1), clock), extensions, audit),
+                new OidcApi(null, null, null, jwt, null, audit),
                 new ActionApi(client, "test", commands, players, audit),
                 new ResourceApi(client, "test", players, audit),
                 new TemplateFilesApi(storage, audit),

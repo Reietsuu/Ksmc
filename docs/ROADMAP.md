@@ -16,7 +16,6 @@ sont prévues ou ouvertes aux contributions ; la plupart s'appuient sur les poin
 
 | Piste | Idée | Point d'extension |
 |---|---|---|
-| OIDC / SSO | Connexion au dashboard et à l'API par un fournisseur d'identité | `ApiAuthenticator` |
 | Stockage S3, suite | Template Store et artefacts directement sur S3 (base : [copie des sauvegardes](USAGE.md#copie-des-sauvegardes-hors-du-cluster)) | `ArtifactStorage` |
 | Multi-cluster | Plusieurs clusters pour un même réseau (proxies et serveurs répartis) | messagerie NATS (leaf nodes), registre |
 | Controllers actifs en parallèle | Répartir API et réconciliations entre réplicas (aujourd'hui : [un actif, des remplaçants](HA.md)) | état partagé, JOSDK |

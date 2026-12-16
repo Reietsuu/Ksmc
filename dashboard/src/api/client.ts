@@ -77,6 +77,13 @@ export class ApiClient {
     return s;
   }
 
+  /** Session ouverte par le retour du fournisseur d'identité (cookie posé par le controller). */
+  async ssoSession(): Promise<Session> {
+    const s = (await this.json('/api/v1/auth/oidc/session', { method: 'POST', auth: false })) as Session;
+    this.setSession(s);
+    return s;
+  }
+
   logout() {
     this.setSession(null);
   }
