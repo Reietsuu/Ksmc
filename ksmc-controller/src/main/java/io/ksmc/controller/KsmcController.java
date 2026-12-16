@@ -23,6 +23,8 @@ import io.ksmc.controller.http.BackupApi;
 import io.ksmc.controller.auth.AccountStore;
 import io.ksmc.controller.auth.Jwt;
 import io.ksmc.controller.auth.LoginRateLimiter;
+import io.ksmc.controller.auth.OidcClient;
+import io.ksmc.controller.auth.OidcSettings;
 import io.ksmc.controller.bridge.BridgeHub;
 import io.ksmc.controller.bridge.PlayerService;
 import io.ksmc.controller.health.HealthRegistry;
@@ -40,6 +42,7 @@ import io.ksmc.controller.metrics.ControllerMetrics;
 import io.ksmc.controller.http.ModuleApi;
 import io.ksmc.controller.http.NetworkBackupApi;
 import io.ksmc.controller.http.ResourceApi;
+import io.ksmc.controller.http.OidcApi;
 import io.ksmc.controller.http.SessionAuthenticator;
 import io.ksmc.controller.http.TemplateFilesApi;
 import io.ksmc.controller.internal.InternalApi;
@@ -223,6 +226,8 @@ public final class KsmcController {
         AuditLog audit = new AuditLog(client, config.namespace(), clock, () -> extensions.all(AuditSink.class));
         AuthApi authApi = new AuthApi(accounts, jwt, new LoginRateLimiter(10, Duration.ofMinutes(1), clock),
                 new LoginRateLimiter(50, Duration.ofMinutes(1), clock), extensions, audit);
+        OidcApi oidcApi = new OidcApi(OidcSettings.fromEnv(System.getenv()).map(s -> new OidcClient(s, clock)).orElse(null), accounts, authApi,
+                jwt, new LoginRateLimiter(50, Duration.ofMinutes(1), clock), audit);
         ModuleApi moduleApi = new ModuleApi(extensions, sessions);
         PlayerService players = new PlayerService(nats::messaging);
         ResourceApi resourceApi = new ResourceApi(client, config.namespace(), players, audit);
@@ -232,7 +237,7 @@ public final class KsmcController {
         EventsApi eventsApi = new EventsApi(sessions, nats::messaging, audit);
         ConsoleApi consoleApi = new ConsoleApi(client, config.namespace(), sessions,
                 ConsoleApi.kubernetes(client, config.namespace()), nats::sendCommand, audit);
-        HttpServer http = new HttpServer(health, List.of(new ApiSupport(sessions), authApi, actionApi, resourceApi,
+        HttpServer http = new HttpServer(health, List.of(new ApiSupport(sessions), authApi, oidcApi, actionApi, resourceApi,
                 templateFiles, backupApi, new NetworkBackupApi(networkBackups, audit), eventsApi, consoleApi, new OpenApiDocs(), internal, moduleApi, new LogLevelApi(audit)), metrics)
                 .start(config.httpPort());
         LOG.info("HTTP prêt sur le port {}", http.port());

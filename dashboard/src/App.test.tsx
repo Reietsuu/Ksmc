@@ -21,6 +21,22 @@ describe('authentification', () => {
     expect(calls.find((c) => c.path === '/api/v1/auth/login')?.body).toEqual({ username: 'admin', password: 'secret' });
   });
 
+  it('propose la connexion unique et ouvre la session au retour', async () => {
+    mockApi({ 'GET /api/v1/auth/methods': { password: true, oidc: { name: 'Keycloak' } } });
+    const first = renderApp(<App />, { route: '/login?sso_error=denied', session: null });
+    expect(await screen.findByRole('link', { name: 'Se connecter avec Keycloak' })).toHaveAttribute('href', '/api/v1/auth/oidc/start');
+    expect(screen.getByRole('alert')).toHaveTextContent("n'a pas accès");
+    first.unmount();
+    const { calls } = mockApi({
+      'POST /api/v1/auth/oidc/session': SESSION,
+      'GET /api/v1/auth/me': me(),
+      'GET /api/v1/ui/modules': [],
+    });
+    renderApp(<App />, { route: '/login?sso=1', session: null });
+    expect(await screen.findByRole('link', { name: 'Tasks' })).toBeInTheDocument();
+    expect(calls.filter((c) => c.path === '/api/v1/auth/oidc/session')).toHaveLength(1);
+  });
+
   it('affiche une erreur pour des identifiants invalides', async () => {
     mockApi({ 'POST /api/v1/auth/login': new Response('{"code":"Unauthorized","message":"x"}', { status: 401 }) });
     renderApp(<App />, { session: null });

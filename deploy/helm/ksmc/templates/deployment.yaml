@@ -99,6 +99,32 @@ spec:
               valueFrom: {secretKeyRef: {name: {{ $secret }}, key: secret-key}}
             {{- end }}
             {{- end }}
+            {{- with (.Values.auth).oidc }}
+            {{- if .issuer }}
+            - name: KSMC_OIDC_ISSUER
+              value: {{ .issuer | quote }}
+            - name: KSMC_OIDC_NAME
+              value: {{ .name | quote }}
+            - name: KSMC_OIDC_CLIENT_ID
+              value: {{ required "auth.oidc.clientId est requis" .clientId | quote }}
+            {{- if .existingSecret }}
+            - name: KSMC_OIDC_CLIENT_SECRET
+              valueFrom: {secretKeyRef: {name: {{ .existingSecret }}, key: client-secret}}
+            {{- end }}
+            - name: KSMC_OIDC_PUBLIC_URL
+              value: {{ required "auth.oidc.publicUrl est requis (adresse https du dashboard)" .publicUrl | quote }}
+            - name: KSMC_OIDC_SCOPES
+              value: {{ .scopes | quote }}
+            - name: KSMC_OIDC_USERNAME_CLAIM
+              value: {{ .usernameClaim | quote }}
+            - name: KSMC_OIDC_GROUPS_CLAIM
+              value: {{ .groupsClaim | quote }}
+            - name: KSMC_OIDC_ROLES
+              value: {{ .roles | toJson | quote }}
+            - name: KSMC_OIDC_DEFAULT_ROLE
+              value: {{ .defaultRole | quote }}
+            {{- end }}
+            {{- end }}
             {{- with .Values.controller.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}

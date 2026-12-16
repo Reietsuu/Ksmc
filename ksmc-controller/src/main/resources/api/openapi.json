@@ -104,6 +104,99 @@
     "security": []
    }
   },
+  "/api/v1/auth/methods": {
+   "get": {
+    "summary": "Moyens de connexion proposés",
+    "tags": [
+     "auth"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    },
+    "security": []
+   }
+  },
+  "/api/v1/auth/oidc/start": {
+   "get": {
+    "summary": "Connexion unique : redirige vers le fournisseur",
+    "tags": [
+     "auth"
+    ],
+    "responses": {
+     "302": {
+      "description": "Redirection"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    },
+    "security": []
+   }
+  },
+  "/api/v1/auth/oidc/callback": {
+   "get": {
+    "summary": "Retour du fournisseur : redirige vers le dashboard",
+    "tags": [
+     "auth"
+    ],
+    "parameters": [
+     {
+      "name": "code",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "302": {
+      "description": "Redirection"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    },
+    "security": []
+   }
+  },
+  "/api/v1/auth/oidc/session": {
+   "post": {
+    "summary": "Ouvrir la session après le retour du fournisseur (cookie du navigateur)",
+    "tags": [
+     "auth"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Session"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    },
+    "security": []
+   }
+  },
   "/api/v1/auth/password": {
    "post": {
     "summary": "Changer son mot de passe (nouvelle session)",

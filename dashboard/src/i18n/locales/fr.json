@@ -36,6 +36,11 @@
     "password": "Mot de passe",
     "submit": "Se connecter",
     "invalid": "Identifiants invalides",
+    "ssoWith": "Se connecter avec {{name}}",
+    "ssoDenied": "Ce compte n'a pas accès à Ksmc. Demandez à un administrateur.",
+    "ssoRefused": "La connexion a été annulée ou refusée par le fournisseur.",
+    "ssoExpired": "La connexion a expiré, recommencez.",
+    "ssoFailed": "La connexion unique a échoué. Le journal du controller donne la raison.",
     "logout": "Déconnexion",
     "changePassword": "Changer le mot de passe",
     "mustChange": "Vous devez choisir un nouveau mot de passe avant de continuer.",
@@ -215,6 +220,7 @@
     "result": "Résultat"
   },
   "accounts": {
+    "sso": "connexion unique",
     "tokens": "Mes jetons d'API",
     "tokenName": "Nom du jeton",
     "expiresInDays": "Expire dans (jours)",

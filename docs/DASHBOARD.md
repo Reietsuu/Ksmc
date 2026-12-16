@@ -20,6 +20,38 @@ La session (jetons d'accès et de renouvellement) est conservée par le navigate
 Les actions que l'utilisateur n'a pas le droit de faire sont masquées ou désactivées (un `viewer` voit les services
 mais ne peut ni les arrêter ni taper dans la console).
 
+## Connexion unique
+
+Un fournisseur OpenID Connect (Keycloak, Authentik, Google, Microsoft Entra...) peut remplacer les mots de passe de l'équipe :
+
+1. Chez le fournisseur, créer une application web confidentielle avec l'adresse de retour
+   `https://ksmc.example.com/api/v1/auth/oidc/callback`.
+2. Ranger son secret : `kubectl -n ksmc create secret generic ksmc-sso --from-literal=client-secret=...`
+3. Compléter les valeurs du chart :
+
+```yaml
+auth:
+  oidc:
+    name: Keycloak                                   # texte du bouton
+    issuer: https://sso.example.com/realms/jeu       # exactement l'« issuer » annoncé par le fournisseur
+    clientId: ksmc
+    existingSecret: ksmc-sso
+    publicUrl: https://ksmc.example.com              # adresse du dashboard
+    groupsClaim: groups
+    roles: {ksmc-admins: admin, moderation: operator}
+```
+
+- **Rôles** : `roles` relie les groupes du fournisseur aux rôles Ksmc, relus à chaque connexion. Le fournisseur doit envoyer les groupes dans le
+  jeton d'identité. Sans `roles`, chacun reçoit `defaultRole` à sa première connexion, puis ses rôles se changent dans *Administration*.
+- **Attention à `defaultRole`** : il ouvre Ksmc à toute personne qui a un compte chez le fournisseur. Avec Google, ce serait n'importe qui,
+  sauf si l'application est réservée à votre organisation.
+- **Google** n'envoie ni groupes ni `preferred_username` : mettre `usernameClaim: email`, sans `roles`.
+- La session dure 12 h. Un compte fermé chez le fournisseur garde donc l'accès 12 h au plus, et **ses jetons d'API restent valables** : supprimer
+  aussi le compte dans *Administration*.
+- Un nom déjà pris par un compte local est refusé. Le compte `admin` et son mot de passe restent un accès de secours.
+- **CLI** : créer un jeton dans *Administration*, puis `ksmc login --api-token ksmc_...`.
+- Un refus est expliqué dans le journal du controller et dans l'audit (`auth.sso`).
+
 ## Vue d'ensemble
 
 Joueurs connectés, services par phase, état des tasks et derniers événements. Le dashboard garde une connexion

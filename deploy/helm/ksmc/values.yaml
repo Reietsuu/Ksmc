@@ -22,6 +22,26 @@ controller:
   affinity: {}
   podAnnotations: {}
 
+# Connexion au dashboard par un fournisseur OpenID Connect (Keycloak, Authentik, Google...). Voir docs/DASHBOARD.md#connexion-unique.
+auth:
+  oidc:
+    # Adresse https du fournisseur, telle qu'il l'annonce ; vide = désactivé.
+    issuer: ""
+    # Texte du bouton : « Se connecter avec <name> ».
+    name: SSO
+    clientId: ""
+    # Secret existant avec la clé client-secret ; vide pour un client public.
+    existingSecret: ""
+    # Adresse https du dashboard. Déclarer <publicUrl>/api/v1/auth/oidc/callback chez le fournisseur.
+    publicUrl: ""
+    scopes: openid profile email
+    usernameClaim: preferred_username
+    groupsClaim: groups
+    # Groupe du fournisseur -> rôle Ksmc, appliqué à chaque connexion. Vide : les rôles se gèrent dans Ksmc.
+    roles: {}
+    # Rôle sans groupe reconnu ; vide = connexion refusée.
+    defaultRole: ""
+
 # Stockage du controller : Template Store, cache des logiciels et des templates, sauvegardes.
 storage:
   size: 10Gi
