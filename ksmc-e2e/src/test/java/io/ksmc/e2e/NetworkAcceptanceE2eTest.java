@@ -247,9 +247,9 @@ class NetworkAcceptanceE2eTest {
         String count = "execute if entity @e[type=villager,x=0,y=199,z=0,dx=1,dy=2,dz=1]";
         await("villageois sur " + service, Duration.ofSeconds(40), () -> {
             command(service, count);
-            return logs(service).contains("Test passed, count: 1");
+            return logs(service).contains("Test passed. Count: 1");
         });
-        assertThat(logs(service)).doesNotContain("Test passed, count: 2");
+        assertThat(logs(service)).doesNotContain("Test passed. Count: 2");
         api.call("DELETE", "/api/v1/modules/signs/npcs/" + ApiClient.json(created).path("id").asText(), api.admin(), null);
         await("villageois retiré", Duration.ofSeconds(30), () -> {
             command(service, count);
