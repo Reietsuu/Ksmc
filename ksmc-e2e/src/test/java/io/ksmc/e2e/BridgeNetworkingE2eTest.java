@@ -91,7 +91,7 @@ class BridgeNetworkingE2eTest {
             if (s.getStatus().message != null && s.getStatus().message.contains("next attempt at")) {
                 // Construction (Spigot) en échec : le controller réessaie, l'attente aussi. Le journal du Job dit pourquoi.
                 if (REPORTED.add(s.getStatus().message)) {
-                    System.out.println(name + " : " + s.getStatus().message + "\n" + buildLogs());
+                    System.err.println(name + " : " + s.getStatus().message + "\n" + buildLogs());
                 }
                 return false;
             }
