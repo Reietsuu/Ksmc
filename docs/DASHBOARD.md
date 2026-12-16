@@ -117,9 +117,11 @@ horizontal. Le thème suit celui du système ; le bouton en bas du menu le force
 
 ## Langues
 
-Tous les textes sont dans `dashboard/src/i18n/locales/fr.json`. Pour une autre langue : copier ce fichier
-(ex. `en.json`) et l'ajouter aux `resources` de `dashboard/src/i18n/index.ts`. Un test vérifie que chaque clé
-utilisée existe.
+Le dashboard existe en français et en anglais. Il suit la langue du navigateur ; un bouton du menu la change, et le choix est conservé.
+Les messages d'erreur renvoyés par le controller restent en français.
+
+Les textes sont dans `dashboard/src/i18n/locales/fr.json` et `en.json` ; un test vérifie qu'ils ont les mêmes clés. Pour une autre langue,
+copier un de ces fichiers et compléter `dashboard/src/i18n/index.ts`.
 
 ## Développement
 

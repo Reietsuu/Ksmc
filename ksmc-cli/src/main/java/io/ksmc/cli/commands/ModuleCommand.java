@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.ksmc.cli.Api;
 import io.ksmc.cli.BaseCommand;
 import io.ksmc.cli.CliException;
+import io.ksmc.cli.Lang;
 import io.ksmc.cli.Output;
 import java.util.Map;
 import picocli.CommandLine.ArgGroup;
@@ -62,7 +63,7 @@ public final class ModuleCommand extends ResourceGroup {
 
     @Command(name = "install", description = "Installer un module (le nom est l'id du module)")
     public static final class Install extends BaseCommand {
-        @Parameters(paramLabel = "NOM")
+        @Parameters(paramLabel = "${bundle:NOM}")
         String name;
         @ArgGroup(exclusive = true, multiplicity = "1")
         Source source;
@@ -81,7 +82,7 @@ public final class ModuleCommand extends ResourceGroup {
             ObjectNode src = spec.putObject("source");
             if (source.url != null) {
                 if (sha256 == null) {
-                    throw CliException.usage("--sha256 obligatoire avec --url");
+                    throw CliException.usage(Lang.tr("--sha256 obligatoire avec --url", "--sha256 is required with --url"));
                 }
                 src.put("url", source.url).put("sha256", sha256);
             } else if (source.maven != null) {
@@ -98,15 +99,15 @@ public final class ModuleCommand extends ResourceGroup {
                 spec.set("config", ModuleCommand.config(config, Api.JSON.createObjectNode()));
             }
             api().post("/api/v1/modules", body);
-            out().println("modules/" + name + " installé (suivre : ksmc module list)");
+            out().println(Lang.tr("modules/" + name + " installé (suivre : ksmc module list)", "modules/" + name + " installed (follow: ksmc module list)"));
         }
     }
 
     @Command(name = "config", description = "Modifier la configuration (clé=valeur ; transmise sans rechargement)")
     public static final class ConfigCmd extends BaseCommand {
-        @Parameters(index = "0", paramLabel = "NOM")
+        @Parameters(index = "0", paramLabel = "${bundle:NOM}")
         String name;
-        @Parameters(index = "1..*", paramLabel = "CLÉ=VALEUR", arity = "1..*")
+        @Parameters(index = "1..*", paramLabel = "${bundle:CLÉ=VALEUR}", arity = "1..*")
         Map<String, String> values;
 
         @Override
@@ -114,19 +115,19 @@ public final class ModuleCommand extends ResourceGroup {
             ObjectNode patch = Api.JSON.createObjectNode();
             config(values, patch.putObject("spec").putObject("config"));
             api().call("PATCH", "/api/v1/modules/" + Api.encode(name), patch, Map.of());
-            out().println("configuration de " + name + " mise à jour");
+            out().println(Lang.tr("configuration de " + name + " mise à jour", "configuration of " + name + " updated"));
         }
     }
 
     abstract static class Toggle extends BaseCommand {
-        @Parameters(paramLabel = "NOM")
+        @Parameters(paramLabel = "${bundle:NOM}")
         String name;
 
         void set(boolean enabled) {
             ObjectNode patch = Api.JSON.createObjectNode();
             patch.putObject("spec").put("enabled", enabled);
             JsonNode r = api().call("PATCH", "/api/v1/modules/" + Api.encode(name), patch, Map.of());
-            out().println(name + (enabled ? " activé" : " désactivé") + " (phase : " + r.at("/status/phase").asText("?") + ")");
+            out().println(Lang.tr(name + (enabled ? " activé" : " désactivé") + " (phase : " + r.at("/status/phase").asText("?") + ")", name + (enabled ? " enabled" : " disabled") + " (phase: " + r.at("/status/phase").asText("?") + ")"));
         }
     }
 
@@ -148,13 +149,13 @@ public final class ModuleCommand extends ResourceGroup {
 
     @Command(name = "remove", aliases = {"rm", "delete"}, description = "Désinstaller")
     public static final class Remove extends BaseCommand {
-        @Parameters(paramLabel = "NOM")
+        @Parameters(paramLabel = "${bundle:NOM}")
         String name;
 
         @Override
         protected void run() {
             api().delete("/api/v1/modules/" + Api.encode(name));
-            out().println("modules/" + name + " supprimé");
+            out().println(Lang.tr("modules/" + name + " supprimé", "modules/" + name + " deleted"));
         }
     }
 }

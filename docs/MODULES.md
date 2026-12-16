@@ -158,6 +158,7 @@ ctx.dashboardPage(new DashboardPage("Hello", "hand", "web/hello.js"));
   `GET /api/v1/ui/modules` liste les pages, ajoutées au menu sans reconstruire le dashboard. `api.fetch(chemin, init)`
   appelle `/api/v1/modules/<id>/<chemin>` avec la session de l'utilisateur, `api.fetchApi('/api/v1/...')` le reste
   de l'API. `mount` peut renvoyer une fonction de nettoyage (ou le module exporter `unmount(element)`).
+  `api.lang` vaut `fr` ou `en`, la langue du dashboard ; la page est remontée quand elle change.
   Voir [DASHBOARD.md](DASHBOARD.md).
 
 ### 6. Construire et installer

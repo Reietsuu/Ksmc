@@ -2,6 +2,7 @@ package io.ksmc.cli.commands;
 
 import io.ksmc.cli.BaseCommand;
 import io.ksmc.cli.CliException;
+import io.ksmc.cli.Lang;
 import java.util.Map;
 import picocli.AutoComplete;
 import picocli.CommandLine;
@@ -15,7 +16,7 @@ import picocli.CommandLine.Parameters;
         "fish : ksmc completion fish | source"})
 public final class CompletionCommand extends BaseCommand {
 
-    @Parameters(paramLabel = "SHELL", description = "bash, zsh ou fish")
+    @Parameters(paramLabel = "${bundle:SHELL}", description = "bash, zsh ou fish")
     String shell;
 
     @Override
@@ -24,14 +25,14 @@ public final class CompletionCommand extends BaseCommand {
         switch (shell) {
             case "bash", "zsh" -> out().print(AutoComplete.bash("ksmc", root));
             case "fish" -> out().print(fish(root));
-            default -> throw CliException.usage("shell non pris en charge : " + shell + " (bash, zsh, fish)");
+            default -> throw CliException.usage(Lang.tr("shell non pris en charge : " + shell + " (bash, zsh, fish)", "unsupported shell: " + shell + " (bash, zsh, fish)"));
         }
         out().flush();
     }
 
     /** Complétion fish : sous-commandes (selon la commande déjà tapée) et options. */
     static String fish(CommandLine root) {
-        StringBuilder sb = new StringBuilder("# Complétion fish de ksmc\ncomplete -c ksmc -f\n");
+        StringBuilder sb = new StringBuilder("# ksmc fish completion\ncomplete -c ksmc -f\n");
         fish(sb, root.getCommandSpec(), "");
         return sb.toString();
     }

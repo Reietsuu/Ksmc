@@ -3,6 +3,7 @@ package io.ksmc.cli.commands;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.ksmc.cli.BaseCommand;
 import io.ksmc.cli.Config;
+import io.ksmc.cli.Lang;
 import java.util.Map;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
@@ -17,8 +18,8 @@ public final class PasswordCommand extends BaseCommand {
 
     @Override
     protected void run() throws Exception {
-        String cur = current != null ? current : LoginCommand.prompt("Mot de passe actuel", true);
-        String nw = next != null ? next : LoginCommand.prompt("Nouveau mot de passe", true);
+        String cur = current != null ? current : LoginCommand.prompt(Lang.tr("Mot de passe actuel", "Current password"), true);
+        String nw = next != null ? next : LoginCommand.prompt(Lang.tr("Nouveau mot de passe", "New password"), true);
         JsonNode session = api().post("/api/v1/auth/password", Map.of("currentPassword", cur, "newPassword", nw));
         Config config = main().config();
         String name = config.contextName(main().contextName());
@@ -28,6 +29,6 @@ public final class PasswordCommand extends BaseCommand {
             ctx.refreshToken = session.path("refreshToken").asText();
             config.save();
         }
-        out().println("mot de passe changé");
+        out().println(Lang.tr("mot de passe changé", "password changed"));
     }
 }

@@ -9,14 +9,17 @@ import { ErrorBox, Loading } from '../components/ui';
 /** API passée au bundle du module : fetch authentifié relatif à /api/v1/modules/<id>/. */
 export interface ModuleApi {
   module: string;
+  /** Langue du dashboard : {@code fr} ou {@code en}. Un changement de langue remonte la page. */
+  lang: string;
   fetch: (path: string, init?: RequestInit) => Promise<Response>;
   /** fetch authentifié sur un chemin absolu de l'API (/api/v1/...). */
   fetchApi: (path: string, init?: RequestInit) => Promise<Response>;
 }
 
-export function moduleApi(api: ApiClient, module: string): ModuleApi {
+export function moduleApi(api: ApiClient, module: string, lang: string): ModuleApi {
   return {
     module,
+    lang,
     fetch: (path, init) => api.fetch(`/api/v1/modules/${encodeURIComponent(module)}/${path.replace(/^\/+/, '')}`, init),
     fetchApi: (path, init) => api.fetch(path, init),
   };
@@ -30,7 +33,8 @@ export const loader = { load: (url: string): Promise<Bundle> => import(/* @vite-
 /** Page déclarée par un module : charge /modules/<id>/ui.js et appelle mount(élément, api). */
 export default function ModuleUiPage() {
   const { module } = useParams();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
   const { api } = useSession();
   const pages = useModulePages();
   const el = useRef<HTMLDivElement>(null);
@@ -47,7 +51,7 @@ export default function ModuleUiPage() {
       .load(page.bundle)
       .then((b) => {
         if (cancelled) return;
-        const r = b.mount(target, moduleApi(api, page.module));
+        const r = b.mount(target, moduleApi(api, page.module, lang));
         cleanup = typeof r === 'function' ? r : b.unmount ? () => b.unmount!(target) : undefined;
       })
       .catch((e) => !cancelled && setError(e));
@@ -56,7 +60,7 @@ export default function ModuleUiPage() {
       cleanup?.();
       target.innerHTML = '';
     };
-  }, [page, api]);
+  }, [page, api, lang]);
 
   if (!page) return <Loading when={pages.isLoading}><p>{t('modules.noPage', { module })}</p></Loading>;
   return (

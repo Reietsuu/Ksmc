@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.ksmc.cli.Api;
 import io.ksmc.cli.BaseCommand;
 import io.ksmc.cli.CliException;
+import io.ksmc.cli.Lang;
 import io.ksmc.cli.Output;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -75,7 +76,7 @@ public abstract class ResourceGroup extends BaseCommand {
             }
         }
         if (docs.isEmpty()) {
-            throw CliException.usage("aucune ressource dans " + file);
+            throw CliException.usage(Lang.tr("aucune ressource dans " + file, "no resource in " + file));
         }
         return docs;
     }
@@ -104,7 +105,7 @@ public abstract class ResourceGroup extends BaseCommand {
         ResourceGroup parent;
         @Option(names = {"-o", "--output"}, description = "yaml (défaut), json, table, name", defaultValue = "yaml")
         Output.Format format;
-        @Parameters(paramLabel = "NOM")
+        @Parameters(paramLabel = "${bundle:NOM}")
         String name;
 
         @Override
@@ -119,7 +120,7 @@ public abstract class ResourceGroup extends BaseCommand {
     public static final class ApplyCmd extends BaseCommand {
         @ParentCommand
         ResourceGroup parent;
-        @Option(names = {"-f", "--file"}, required = true, paramLabel = "FICHIER")
+        @Option(names = {"-f", "--file"}, required = true, paramLabel = "${bundle:FICHIER}")
         String file;
 
         @Override
@@ -127,19 +128,19 @@ public abstract class ResourceGroup extends BaseCommand {
             for (JsonNode doc : readDocuments(file)) {
                 String name = doc.at("/metadata/name").asText(null);
                 if (name == null) {
-                    throw CliException.usage("metadata.name manquant dans " + file);
+                    throw CliException.usage(Lang.tr("metadata.name manquant dans " + file, "metadata.name missing in " + file));
                 }
                 ((ObjectNode) doc).remove("status");
                 String base = "/api/v1/" + parent.path();
                 try {
                     api().post(base, doc);
-                    out().println(parent.path() + "/" + name + " créé");
+                    out().println(Lang.tr(parent.path() + "/" + name + " créé", parent.path() + "/" + name + " created"));
                 } catch (CliException e) {
                     if (!e.getMessage().startsWith("Conflict")) {
                         throw e;
                     }
                     api().put(base + "/" + Api.encode(name), doc);
-                    out().println(parent.path() + "/" + name + " mis à jour");
+                    out().println(Lang.tr(parent.path() + "/" + name + " mis à jour", parent.path() + "/" + name + " updated"));
                 }
             }
         }
@@ -149,7 +150,7 @@ public abstract class ResourceGroup extends BaseCommand {
     public static final class EditCmd extends BaseCommand {
         @ParentCommand
         ResourceGroup parent;
-        @Parameters(paramLabel = "NOM")
+        @Parameters(paramLabel = "${bundle:NOM}")
         String name;
 
         @Override
@@ -166,16 +167,16 @@ public abstract class ResourceGroup extends BaseCommand {
                 int code = new ProcessBuilder("sh", "-c", editor + " \"$1\"", "editor", tmp.toString()).inheritIO()
                         .start().waitFor();
                 if (code != 0) {
-                    throw CliException.usage("éditeur terminé avec le code " + code);
+                    throw CliException.usage(Lang.tr("éditeur terminé avec le code " + code, "editor exited with code " + code));
                 }
                 String after = Files.readString(tmp);
                 if (after.equals(before)) {
-                    out().println("aucune modification");
+                    out().println(Lang.tr("aucune modification", "no change"));
                     return;
                 }
                 JsonNode edited = io.ksmc.cli.Config.YAML.readTree(after);
                 api().call("PUT", url, edited, Map.of("If-Match", "\"" + version + "\""));
-                out().println(parent.path() + "/" + name + " modifié");
+                out().println(Lang.tr(parent.path() + "/" + name + " modifié", parent.path() + "/" + name + " changed"));
             } finally {
                 Files.deleteIfExists(tmp);
             }
@@ -186,14 +187,14 @@ public abstract class ResourceGroup extends BaseCommand {
     public static final class DeleteCmd extends BaseCommand {
         @ParentCommand
         ResourceGroup parent;
-        @Parameters(paramLabel = "NOM", arity = "1..*")
+        @Parameters(paramLabel = "${bundle:NOM}", arity = "1..*")
         List<String> names;
 
         @Override
         protected void run() {
             for (String n : names) {
                 api().delete("/api/v1/" + parent.path() + "/" + Api.encode(n));
-                out().println(parent.path() + "/" + n + " supprimé");
+                out().println(Lang.tr(parent.path() + "/" + n + " supprimé", parent.path() + "/" + n + " deleted"));
             }
         }
     }

@@ -1,4 +1,12 @@
+import en from './locales/en.json';
 import fr from './locales/fr.json';
+
+/** Clés et variables {{...}} de chaque texte. */
+function shape(node: object, path = ''): string[] {
+  return Object.entries(node).flatMap(([k, v]) =>
+    typeof v === 'object' ? shape(v, `${path}${k}.`) : [`${path}${k} ${(v.match(/\{\{\w+\}\}/g) ?? []).sort().join()}`],
+  );
+}
 
 // Sources du dashboard (hors tests), chargées en texte par Vite.
 const sources = import.meta.glob(['../**/*.ts', '../**/*.tsx', '!../**/*.test.*', '!../**/*.d.ts'], {
@@ -17,6 +25,10 @@ function has(key: string): boolean {
 }
 
 describe('traductions', () => {
+  it('le français et l\'anglais ont les mêmes textes et les mêmes variables', () => {
+    expect(shape(en).sort()).toEqual(shape(fr).sort());
+  });
+
   it('chaque clé littérale utilisée existe en français', () => {
     const missing: string[] = [];
     let checked = 0;

@@ -76,11 +76,11 @@ public final class Config {
     public Context context(String name) {
         String n = name != null ? name : current;
         if (n == null) {
-            throw new CliException(1, "aucun contexte : connectez-vous avec « ksmc login <url> »");
+            throw new CliException(1, Lang.tr("aucun contexte : connectez-vous avec « ksmc login <url> »", "no context: sign in with \"ksmc login <url>\""));
         }
         Context c = contexts.get(n);
         if (c == null) {
-            throw new CliException(1, "contexte inconnu : " + n);
+            throw new CliException(1, Lang.tr("contexte inconnu : " + n, "unknown context: " + n));
         }
         return c;
     }

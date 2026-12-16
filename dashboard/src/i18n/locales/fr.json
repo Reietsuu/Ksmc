@@ -28,7 +28,13 @@
     "accounts": "Utilisateurs et jetons",
     "audit": "Audit",
     "backups": "Sauvegardes",
-    "modulePages": "Modules"
+    "modulePages": "Modules",
+    "page": {
+      "permissions": "Permissions",
+      "signs": "Panneaux",
+      "sanctions": "Sanctions",
+      "queue": "File d'attente"
+    }
   },
   "auth": {
     "title": "Connexion à Ksmc",
@@ -46,6 +52,9 @@
     "mustChange": "Vous devez choisir un nouveau mot de passe avant de continuer.",
     "currentPassword": "Mot de passe actuel",
     "newPassword": "Nouveau mot de passe"
+  },
+  "language": {
+    "other": "English"
   },
   "theme": {
     "dark": "Thème sombre",

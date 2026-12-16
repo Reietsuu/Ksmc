@@ -37,6 +37,17 @@ describe('authentification', () => {
     expect(calls.filter((c) => c.path === '/api/v1/auth/oidc/session')).toHaveLength(1);
   });
 
+  it('change de langue et garde le choix', async () => {
+    mockApi({ 'GET /api/v1/auth/me': me(), 'GET /api/v1/ui/modules': [] });
+    renderApp(<App />, { session: SESSION });
+    await userEvent.click(await screen.findByRole('button', { name: 'English' }));
+    expect(await screen.findByRole('link', { name: 'Overview' })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('en');
+    expect(localStorage.getItem('ksmc.language')).toBe('en');
+    await userEvent.click(screen.getByRole('button', { name: 'Français' }));
+    expect(await screen.findByRole('link', { name: "Vue d'ensemble" })).toBeInTheDocument();
+  });
+
   it('affiche une erreur pour des identifiants invalides', async () => {
     mockApi({ 'POST /api/v1/auth/login': new Response('{"code":"Unauthorized","message":"x"}', { status: 401 }) });
     renderApp(<App />, { session: null });

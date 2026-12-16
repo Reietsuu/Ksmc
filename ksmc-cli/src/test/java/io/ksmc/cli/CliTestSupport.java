@@ -19,6 +19,7 @@ abstract class CliTestSupport {
 
     @BeforeEach
     void startApi() throws Exception {
+        System.setProperty("ksmc.lang", "fr");
         System.setProperty("ksmc.config", home.resolve("config.yaml").toString());
         api = new FakeApi();
     }
@@ -27,6 +28,7 @@ abstract class CliTestSupport {
     void stopApi() {
         api.close();
         System.clearProperty("ksmc.config");
+        System.clearProperty("ksmc.lang");
     }
 
     Result run(String... args) {

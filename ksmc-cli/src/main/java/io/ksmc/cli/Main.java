@@ -53,7 +53,7 @@ public final class Main implements Runnable {
             try {
                 config = Config.load();
             } catch (IOException e) {
-                throw CliException.usage("configuration illisible (" + Config.path() + ") : " + e.getMessage());
+                throw CliException.usage(Lang.tr("configuration illisible (" + Config.path() + ") : " + e.getMessage(), "unreadable configuration (" + Config.path() + "): " + e.getMessage()));
             }
         }
         return config;
@@ -101,18 +101,18 @@ public final class Main implements Runnable {
         CommandLine cl = new CommandLine(main);
         cl.setExecutionExceptionHandler((e, cmd, parsed) -> {
             if (e instanceof CliException ce) {
-                cmd.getErr().println("erreur : " + ce.getMessage());
+                cmd.getErr().println(Lang.tr("erreur : " + ce.getMessage(), "error: " + ce.getMessage()));
                 cmd.getErr().flush();
                 return ce.exitCode();
             }
-            cmd.getErr().println("erreur : " + e);
+            cmd.getErr().println(Lang.tr("erreur : ", "error: ") + e);
             cmd.getErr().flush();
             return 2;
         });
         cl.setParameterExceptionHandler((e, unmatched) -> {
             CommandLine cmd = e.getCommandLine();
-            cmd.getErr().println("erreur : " + e.getMessage());
-            cmd.getErr().println("voir « " + cmd.getCommandSpec().qualifiedName() + " --help »");
+            cmd.getErr().println(Lang.tr("erreur : " + e.getMessage(), "error: " + e.getMessage()));
+            cmd.getErr().println(Lang.tr("voir « " + cmd.getCommandSpec().qualifiedName() + " --help »", "see \"" + cmd.getCommandSpec().qualifiedName() + " --help\""));
             cmd.getErr().flush();
             return 1;
         });
@@ -124,6 +124,7 @@ public final class Main implements Runnable {
         }
         ModuleCommands.register(cl, main, args);
         withHelp(cl);
+        Lang.apply(cl);
         return cl;
     }
 

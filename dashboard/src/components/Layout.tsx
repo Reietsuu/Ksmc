@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useSession } from '../auth/session';
 import { P } from '../auth/permissions';
 import { useEvents } from '../events/EventStream';
+import { setLanguage } from '../i18n';
 import { applyTheme, initialTheme, type Theme } from '../theme/theme';
 
 /** Page de module déclarée par GET /api/v1/ui/modules. */
@@ -39,7 +40,7 @@ export function useModulePages() {
 }
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { me, can, logout } = useSession();
   const { connected } = useEvents();
   const [open, setOpen] = useState(false);
@@ -72,7 +73,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {pages.data && pages.data.length > 0 && <div className="section">{t('nav.modulePages')}</div>}
         {pages.data?.map((p) => (
           <NavLink key={p.module} to={`/ui/${p.module}`}>
-            {p.title}
+            {t(`nav.page.${p.module}`, { defaultValue: p.title })}
           </NavLink>
         ))}
         <div className="spacer" />
@@ -81,6 +82,7 @@ export function Layout({ children }: { children: ReactNode }) {
             {me?.name} · <span title={t(connected ? 'events.connected' : 'events.disconnected')}>{connected ? '●' : '○'}</span>
           </span>
           <div className="row">
+            <button lang={i18n.language === 'fr' ? 'en' : 'fr'} onClick={() => setLanguage(i18n.language === 'fr' ? 'en' : 'fr')}>{t('language.other')}</button>
             <button onClick={toggleTheme}>{t(theme === 'dark' ? 'theme.light' : 'theme.dark')}</button>
             <button onClick={logout}>{t('auth.logout')}</button>
           </div>

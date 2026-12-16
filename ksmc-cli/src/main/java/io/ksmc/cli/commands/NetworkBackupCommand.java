@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import io.ksmc.cli.Api;
 import io.ksmc.cli.BaseCommand;
 import io.ksmc.cli.CliException;
+import io.ksmc.cli.Lang;
 import io.ksmc.cli.Output;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -25,7 +26,7 @@ public final class NetworkBackupCommand extends BaseCommand {
     }
 
     abstract static class OneBackup extends BaseCommand {
-        @Parameters(index = "0", paramLabel = "SAUVEGARDE", description = "Identifiant donné par « list », ex. 20261214-030000")
+        @Parameters(index = "0", paramLabel = "${bundle:SAUVEGARDE}", description = "Identifiant donné par « list », ex. 20261214-030000")
         String id;
 
         String path() {
@@ -44,9 +45,9 @@ public final class NetworkBackupCommand extends BaseCommand {
             output.list(out(), items(r.path("backups")), BackupCommand.columns());
             JsonNode op = r.path("operation");
             if (op.path("running").asBoolean()) {
-                err().println("en cours : " + op.path("type").asText() + " " + op.path("id").asText());
+                err().println(Lang.tr("en cours : ", "running: ") + op.path("type").asText() + " " + op.path("id").asText());
             } else if (op.hasNonNull("error")) {
-                err().println("dernière opération en échec (" + op.path("id").asText() + ") : " + op.path("error").asText());
+                err().println(Lang.tr("dernière opération en échec (" + op.path("id").asText() + ") : " + op.path("error").asText(), "last operation failed (" + op.path("id").asText() + "): " + op.path("error").asText()));
             }
         }
     }
@@ -55,13 +56,14 @@ public final class NetworkBackupCommand extends BaseCommand {
     public static final class Create extends BaseCommand {
         @Override
         protected void run() {
-            out().println("sauvegarde " + api().post(PATH, null).path("id").asText() + " lancée");
+            String id = api().post(PATH, null).path("id").asText();
+            out().println(Lang.tr("sauvegarde " + id + " lancée", "backup " + id + " started"));
         }
     }
 
     @Command(name = "download", description = "Télécharger l'archive ZIP d'une sauvegarde (contient des secrets)")
     public static final class Download extends OneBackup {
-        @Parameters(index = "1", paramLabel = "FICHIER", arity = "0..1", description = "Défaut : ksmc-<sauvegarde>.zip")
+        @Parameters(index = "1", paramLabel = "${bundle:FICHIER}", arity = "0..1", description = "Défaut : ksmc-<sauvegarde>.zip")
         Path dest;
 
         @Override
@@ -74,15 +76,16 @@ public final class NetworkBackupCommand extends BaseCommand {
 
     @Command(name = "upload", description = "Envoyer une archive téléchargée auparavant, pour la restaurer")
     public static final class Upload extends BaseCommand {
-        @Parameters(index = "0", paramLabel = "FICHIER")
+        @Parameters(index = "0", paramLabel = "${bundle:FICHIER}")
         Path file;
 
         @Override
         protected void run() {
             if (!Files.isRegularFile(file)) {
-                throw CliException.usage("fichier introuvable : " + file);
+                throw CliException.usage(Lang.tr("fichier introuvable : " + file, "file not found: " + file));
             }
-            out().println("sauvegarde " + api().upload("POST", PATH + "/upload", file).path("id").asText() + " ajoutée");
+            String id = api().upload("POST", PATH + "/upload", file).path("id").asText();
+            out().println(Lang.tr("sauvegarde " + id + " ajoutée", "backup " + id + " added"));
         }
     }
 
@@ -94,10 +97,10 @@ public final class NetworkBackupCommand extends BaseCommand {
         @Override
         protected void run() {
             if (!yes) {
-                throw CliException.usage("tous les templates et données des modules seront remplacés ; confirmer avec --yes");
+                throw CliException.usage(Lang.tr("tous les templates et données des modules seront remplacés ; confirmer avec --yes", "all templates and module data will be replaced; confirm with --yes"));
             }
             api().post(path() + "/restore", null);
-            out().println("restauration de " + id + " lancée : l'état actuel est sauvegardé, puis le controller redémarre");
+            out().println(Lang.tr("restauration de " + id + " lancée : l'état actuel est sauvegardé, puis le controller redémarre", "restore of " + id + " started: the current state is backed up, then the controller restarts"));
         }
     }
 
@@ -106,7 +109,7 @@ public final class NetworkBackupCommand extends BaseCommand {
         @Override
         protected void run() {
             api().delete(path());
-            out().println("sauvegarde " + id + " supprimée");
+            out().println(Lang.tr("sauvegarde " + id + " supprimée", "backup " + id + " deleted"));
         }
     }
 }

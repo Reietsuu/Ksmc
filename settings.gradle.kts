@@ -28,8 +28,10 @@ dependencyResolutionManagement {
                 includeGroup("org.bukkit")
             }
         }
-        maven("https://jitpack.io") {
-            content { includeGroup("com.github.MilkBowl") }
+        // Seulement là : chercher Vault sur Maven Central d'abord échoue quand il limite les requêtes (429).
+        exclusiveContent {
+            forRepository { maven("https://jitpack.io") }
+            filter { includeGroup("com.github.MilkBowl") }
         }
         maven("https://libraries.minecraft.net/") {
             content { includeGroup("com.mojang") }

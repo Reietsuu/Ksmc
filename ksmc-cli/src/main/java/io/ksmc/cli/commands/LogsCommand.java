@@ -3,6 +3,7 @@ package io.ksmc.cli.commands;
 import io.ksmc.cli.Api;
 import io.ksmc.cli.ApiErrors;
 import io.ksmc.cli.BaseCommand;
+import io.ksmc.cli.Lang;
 import java.io.InputStream;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
@@ -14,7 +15,7 @@ import picocli.CommandLine.Parameters;
 @Command(name = "logs", description = "Logs d'un service (-f : suivre en direct)")
 public final class LogsCommand extends BaseCommand {
 
-    @Parameters(paramLabel = "SERVICE")
+    @Parameters(paramLabel = "${bundle:SERVICE}")
     String name;
     @Option(names = {"-n", "--lines"}, description = "Nombre de lignes (défaut 200)", defaultValue = "200")
     int lines;
@@ -30,7 +31,7 @@ public final class LogsCommand extends BaseCommand {
         String base = "/api/v1/services/" + Api.encode(name);
         if (lastFailure) {
             var last = api().get(base + "/lastlog");
-            err().println("échec « " + last.path("reason").asText() + " » du " + last.path("capturedAt").asText());
+            err().println(Lang.tr("échec « " + last.path("reason").asText() + " » du " + last.path("capturedAt").asText(), "failure \"" + last.path("reason").asText() + "\" at " + last.path("capturedAt").asText()));
             out().print(last.path("log").asText());
             out().flush();
             return;
