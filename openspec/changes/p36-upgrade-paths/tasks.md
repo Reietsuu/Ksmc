@@ -5,7 +5,7 @@
 - [x] 1.2 Workflow `upgrades.yml` : une tâche par version mineure, déduite des tags
 
 ## 2. Résultats
-- [ ] 2.1 Corriger ou documenter les mises à jour qui échouent
+- [x] 2.1 Corriger ou documenter les mises à jour qui échouent
 
 ## 3. Docs
 - [ ] 3.1 `docs/INSTALL.md`, feuille de route, CI verte

@@ -90,8 +90,12 @@ k exec deploy/ksmc-controller -- sh -c 'echo "données du controller" > /data/ma
 step "Build des images courantes"
 ./gradlew -q :ksmc-controller:installDist :ksmc-wrapper:jar
 docker build -q -f docker/controller.Dockerfile -t "ghcr.io/reietsuu/ksmc-controller:$TAG" . >/dev/null
-docker build -q -f docker/runtime.Dockerfile --build-arg JAVA_VERSION=21 -t "ghcr.io/reietsuu/ksmc-runtime:$TAG-java21" . >/dev/null
-kind load docker-image --name "$CLUSTER" "ghcr.io/reietsuu/ksmc-controller:$TAG" "ghcr.io/reietsuu/ksmc-runtime:$TAG-java21"
+images=("ghcr.io/reietsuu/ksmc-controller:$TAG")
+for java in 21 25; do # selon la version de Velocity du jour
+  docker build -q -f docker/runtime.Dockerfile --build-arg JAVA_VERSION=$java -t "ghcr.io/reietsuu/ksmc-runtime:$TAG-java$java" . >/dev/null
+  images+=("ghcr.io/reietsuu/ksmc-runtime:$TAG-java$java")
+done
+kind load docker-image --name "$CLUSTER" "${images[@]}"
 
 step "Mise à jour vers la version courante"
 helm dependency update deploy/helm/ksmc >/dev/null
