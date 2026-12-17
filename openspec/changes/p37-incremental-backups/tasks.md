@@ -5,8 +5,8 @@
 - [x] 1.2 `fullEvery`, rotation, suppression, copie S3 + tests
 
 ## 2. Interfaces
-- [ ] 2.1 API (champ `base`), CLI et dashboard (type « incrémentale »)
-- [ ] 2.2 E2E : restaurer une incrémentale
+- [x] 2.1 API (champ `base`), CLI et dashboard (type « incrémentale »)
+- [x] 2.2 E2E : restaurer une incrémentale
 
 ## 3. Docs
-- [ ] 3.1 `docs/USAGE.md`, feuille de route, CI verte
+- [x] 3.1 `docs/USAGE.md`, feuille de route, CI verte
