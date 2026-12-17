@@ -67,6 +67,22 @@ monde, préfixes propres à un joueur, métadonnées, expressions régulières, 
 - un droit limité à un serveur LuckPerms est limité à la **task** du même nom ;
 - entre groupes, seule la priorité compte : un groupe hérité plus prioritaire l'emporte sur celui qui en hérite (signalé).
 
+## Venir de CloudNet (CloudPerms)
+
+> **Expérimental** : écrit d'après le code de CloudNet 3.4.5 et 4.0.0-RC10, pas encore essayé avec les données d'un vrai réseau.
+
+1. **Groupes** : `ksmc permissions import-cloudperms permissions.json true` pour l'aperçu, puis sans `true`. Le fichier est dans le dossier
+   `local/` de CloudNet.
+2. **Joueurs** : exporter en JSON la table `cloudnet_permission_users` de la base de CloudNet avec l'outil de cette base, puis importer ce
+   fichier de la même façon. Un tableau, un joueur par ligne ou la colonne `Document` telle quelle conviennent.
+
+Le dashboard le propose aussi. Comme pour LuckPerms, rien n'est supprimé et le compte rendu liste ce qui est ignoré (`color`, `display`). Les
+mots de passe du fichier ne sont pas lus ; supprimer l'export après l'import. À vérifier :
+
+- les permissions propres à un groupe CloudNet valent pour la **task** du même nom ;
+- le groupe par défaut vaut pour tous les joueurs, alors que CloudNet le réserve à ceux qui n'ont pas de groupe ;
+- une `potency` négative devient une interdiction, et c'est l'entrée la plus précise qui l'emporte, pas la plus forte `potency`.
+
 ## Qui peut les modifier ?
 
 | Permission de l'API | Effet |
@@ -99,4 +115,4 @@ de les lire.
   connexion) ne les voit pas encore.
 - Une permission « parente » déclarée par un plugin n'accorde pas ses enfants : accorder un joker ou chaque permission.
 - Avec le plugin Vault, les autres plugins du serveur voient les groupes, préfixes et suffixes du réseau, en lecture seule : leurs commandes
-  pour changer un groupe restent sans effet. Pas d'import CloudPerms.
+  pour changer un groupe restent sans effet.

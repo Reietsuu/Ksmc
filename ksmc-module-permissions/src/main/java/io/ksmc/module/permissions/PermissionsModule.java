@@ -139,6 +139,8 @@ public final class PermissionsModule implements KsmcModule {
         route(rest, Method.GET, "players/{player}/check", READ, this::check);
         route(rest, Method.POST, "import/luckperms", WRITE, r -> LuckPermsImport.run(store, r.body(), System.currentTimeMillis(),
                 r.queryParam("preview") != null && bool(r.queryParam("preview"))));
+        route(rest, Method.POST, "import/cloudperms", WRITE, r -> CloudPermsImport.run(store, r.body(), System.currentTimeMillis(),
+                r.queryParam("preview") != null && bool(r.queryParam("preview"))));
     }
 
     private interface Action {
@@ -261,6 +263,9 @@ public final class PermissionsModule implements KsmcModule {
         command("check", "Explique la réponse pour une permission", "GET", "players/{player}/check", player, permission, task);
         command("import-luckperms", "Importe un fichier « /lp export » (groupes et joueurs) ; fusionne avec l'existant", "POST",
                 "import/luckperms", Argument.file("file", "fichier .json.gz ou .json"),
+                new Argument("preview", "true : compte rendu seulement, sans rien écrire", false));
+        command("import-cloudperms", "Importe les permissions de CloudNet 3 ou 4 ; fusionne avec l'existant", "POST",
+                "import/cloudperms", Argument.file("file", "permissions.json, ou export JSON de cloudnet_permission_users"),
                 new Argument("preview", "true : compte rendu seulement, sans rien écrire", false));
     }
 

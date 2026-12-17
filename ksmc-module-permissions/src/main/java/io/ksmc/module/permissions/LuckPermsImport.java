@@ -19,32 +19,8 @@ import java.util.UUID;
  * Import d'un fichier {@code /lp export} (décompressé). Fusionne avec l'existant, ne supprime rien. Ce qui n'a pas d'équivalent
  * (droit limité à un monde, métadonnées…) est ignoré et signalé, jamais élargi.
  */
-final class LuckPermsImport {
+final class LuckPermsImport extends PermissionImport {
     private static final String DEFAULT = "default";
-    private static final int EXAMPLES = 5;
-
-    /** Compte rendu ; {@code preview} : rien n'a été écrit. */
-    record Report(boolean preview, int groups, int players, int permissions, List<Ignored> ignored, List<String> warnings) {
-    }
-
-    record Ignored(String reason, int count, List<String> examples) {
-    }
-
-    private static final class Group {
-        int priority;
-        String prefix;
-        String suffix;
-        int prefixWeight = Integer.MIN_VALUE;
-        int suffixWeight = Integer.MIN_VALUE;
-        final List<String> parents = new ArrayList<>();
-        final List<PermissionEntry> permissions = new ArrayList<>();
-    }
-
-    private static final class Player {
-        String name;
-        final List<PermissionPlayer.Membership> groups = new ArrayList<>();
-        final List<PermissionEntry> permissions = new ArrayList<>();
-    }
 
     /** Nœud LuckPerms : clé, valeur, échéance (epoch ms, 0 : aucune), tasks ({@code null} seul : partout). */
     private record Node(String key, boolean value, long expiresAt, List<String> tasks) {
@@ -53,16 +29,8 @@ final class LuckPermsImport {
         }
     }
 
-    private final PermissionStore store;
-    private final long now;
-    private final Map<String, Group> groups = new TreeMap<>();
-    private final Map<UUID, Player> players = new LinkedHashMap<>();
-    private final Map<String, List<String>> ignored = new LinkedHashMap<>();
-    private final List<String> warnings = new ArrayList<>();
-
     private LuckPermsImport(PermissionStore store, long now) {
-        this.store = store;
-        this.now = now;
+        super(store, now);
     }
 
     static Report run(PermissionStore store, String json, long now, boolean preview) {
@@ -89,7 +57,9 @@ final class LuckPermsImport {
         for (String name : lpGroups.keySet()) {
             String valid = groupName(name);
             if (valid != null) {
-                groups.put(valid, new Group());
+                Group g = new Group();
+                g.isDefault = valid.equals(DEFAULT);
+                groups.put(valid, g);
             }
         }
         lpGroups.entrySet().forEach(e -> {
@@ -116,12 +86,7 @@ final class LuckPermsImport {
             }
         });
         object(root, "tracks").keySet().forEach(t -> ignore("parcours de promotion (tracks)", t));
-        groups.forEach((name, g) -> g.parents.forEach(parent -> {
-            if (groups.get(parent).priority >= g.priority) {
-                warnings.add("le groupe " + parent + " (priorité " + groups.get(parent).priority + ") l'emporte sur " + name
-                        + " (priorité " + g.priority + ") qui en hérite : vérifier les priorités");
-            }
-        }));
+        checkPriorities();
     }
 
     private static JsonObject object(JsonObject root, String name) {
@@ -275,52 +240,5 @@ final class LuckPermsImport {
             return;
         }
         n.tasks.forEach(task -> PermissionStore.set(entries, new PermissionEntry(permission, n.value, task, n.expiresAt)));
-    }
-
-    private String groupName(String name) {
-        try {
-            return PermissionStore.groupName(name);
-        } catch (IllegalArgumentException invalid) {
-            ignore("nom de groupe non pris en charge (groupe entier ignoré)", name);
-            return null;
-        }
-    }
-
-    private void ignore(String reason, String example) {
-        ignored.computeIfAbsent(reason, r -> new ArrayList<>()).add(example);
-    }
-
-    // ---- Écriture --------------------------------------------------------------------------------
-
-    private void write() {
-        groups.forEach((name, g) -> store.updateGroup(name, x -> {
-            x.priority = g.priority;
-            x.prefix = g.prefix == null ? x.prefix : g.prefix;
-            x.suffix = g.suffix == null ? x.suffix : g.suffix;
-            x.isDefault |= name.equals(DEFAULT);
-            g.permissions.forEach(p -> PermissionStore.set(x.permissions, p));
-        }));
-        groups.forEach((name, g) -> g.parents.forEach(parent -> {
-            try {
-                store.addParent(name, parent);
-            } catch (IllegalArgumentException loop) {
-                ignore("héritage en boucle", name + " : " + parent);
-            }
-        }));
-        players.forEach((uuid, p) -> store.updatePlayer(uuid, p.name, x -> {
-            for (PermissionPlayer.Membership m : p.groups) {
-                x.groups.removeIf(old -> old.group.equals(m.group));
-                x.groups.add(m);
-            }
-            p.permissions.forEach(e -> PermissionStore.set(x.permissions, e));
-        }));
-    }
-
-    private Report report(boolean preview) {
-        int permissions = groups.values().stream().mapToInt(g -> g.permissions.size()).sum()
-                + players.values().stream().mapToInt(p -> p.permissions.size()).sum();
-        return new Report(preview, groups.size(), players.size(), permissions, ignored.entrySet().stream()
-                .map(e -> new Ignored(e.getKey(), e.getValue().size(), e.getValue().stream().limit(EXAMPLES).toList())).toList(),
-                warnings);
     }
 }
