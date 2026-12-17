@@ -179,7 +179,10 @@ public final class InternalApi implements HttpRoutes {
         if (in.isEmpty()) {
             throw new NotFoundResponse();
         }
-        ctx.header("Content-Length", String.valueOf(backups.size(ns, name, id)));
+        long size = backups.size(ns, name, id);
+        if (size >= 0) {
+            ctx.header("Content-Length", String.valueOf(size));
+        }
         ctx.contentType("application/zip").result(in.get());
     }
 

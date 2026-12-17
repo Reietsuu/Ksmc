@@ -108,6 +108,9 @@ public final class BackupApi implements HttpRoutes {
         m.put("created", b.created().toString());
         m.put("size", b.size());
         m.put("type", b.manual() ? "manual" : "scheduled");
+        if (b.base() != null) {
+            m.put("base", b.base());
+        }
         if (b.offsite() != null) {
             m.put("offsite", b.offsite());
         }
@@ -130,7 +133,10 @@ public final class BackupApi implements HttpRoutes {
         InputStream in = backups.open(namespace, name, id)
                 .orElseThrow(() -> ApiException.notFound("sauvegarde introuvable : " + name + "/" + id));
         audit.record(p.name(), "services.backup.download", name + "/" + id, "ok", null);
-        ctx.header("Content-Length", String.valueOf(backups.size(namespace, name, id)));
+        long size = backups.size(namespace, name, id);
+        if (size >= 0) {
+            ctx.header("Content-Length", String.valueOf(size));
+        }
         ctx.header("Content-Disposition", "attachment; filename=\"" + name + "-" + id + ".zip\"");
         ctx.contentType("application/zip").result(in);
     }

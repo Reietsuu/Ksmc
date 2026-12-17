@@ -95,6 +95,10 @@ spec:
                     items:
                       type: "string"
                     type: "array"
+                  fullEvery:
+                    default: 1
+                    minimum: 1.0
+                    type: "integer"
                   keep:
                     default: 7
                     minimum: 1.0

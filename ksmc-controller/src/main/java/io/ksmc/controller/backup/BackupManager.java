@@ -15,6 +15,7 @@ import io.ksmc.controller.storage.MirroredStorage;
 import io.ksmc.wire.Wire;
 import io.ksmc.wire.manifest.BackupRequest;
 import io.ksmc.wire.manifest.ServiceManifest;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.Clock;
@@ -26,6 +27,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -33,12 +35,15 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
  * Sauvegardes des services statiques : demande au wrapper, réception de l'archive, rétention et restauration. Les
- * archives sont dans le stockage du controller ({@code backups/<ns>/<service>/<id>.zip}), seule source de la liste.
+ * archives sont dans le stockage du controller ({@code backups/<ns>/<service>/}), seule source de la liste :
+ * {@code <id>.zip} pour une complète, {@code <id>.<n>-<id de la complète>.zip} pour une incrémentale.
  */
 public final class BackupManager {
     private static final Logger LOG = LoggerFactory.getLogger(BackupManager.class);
@@ -49,8 +54,15 @@ public final class BackupManager {
         String send(String service, String command);
     }
 
-    /** Sauvegarde enregistrée. {@code offsite} : copiée hors du cluster ; {@code null} si aucune copie n'est configurée. */
-    public record Info(String id, Instant created, long size, boolean manual, Boolean offsite) {
+    /**
+     * Sauvegarde enregistrée. {@code size} : place occupée. {@code base} : complète dont dépend une incrémentale, sinon {@code null}.
+     * {@code offsite} : copiée hors du cluster ; {@code null} si aucune copie n'est configurée.
+     */
+    public record Info(String id, Instant created, long size, boolean manual, String base, Boolean offsite) {
+    }
+
+    /** Fichier d'une sauvegarde ; {@code rank} : rang d'une incrémentale depuis sa complète. */
+    private record Stored(String key, String id, String base, int rank) {
     }
 
     static final String PREFIX = "backups/";
@@ -58,10 +70,13 @@ public final class BackupManager {
     /** Délai pour commencer l'envoi (le wrapper attend au plus 60 s la fin des écritures). */
     static final Duration START_TIMEOUT = Duration.ofMinutes(5);
     static final Duration TOTAL_TIMEOUT = Duration.ofHours(2);
+    private static final Pattern FILE = Pattern.compile(
+            "(" + BackupRequest.ID_PATTERN + ")(?:\\.(\\d{1,6})-(" + BackupRequest.ID_PATTERN + "))?\\.zip");
     private static final DateTimeFormatter ID_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 
     /** Sauvegarde demandée au wrapper et pas encore terminée. */
-    private record Pending(CloudService service, String id, int keep, Instant since, AtomicBoolean receiving) {
+    private record Pending(CloudService service, String id, int keep, int fullEvery, Instant since,
+            AtomicBoolean receiving) {
         boolean manual() {
             return id.endsWith(MANUAL_SUFFIX);
         }
@@ -99,11 +114,43 @@ public final class BackupManager {
         return PREFIX + key(ns, service) + "/";
     }
 
-    private static String file(String ns, String service, String id) {
+    private static String checked(String id) {
         if (!id.matches(BackupRequest.ID_PATTERN)) {
             throw new IllegalArgumentException("invalid backup id: " + id);
         }
-        return folder(ns, service) + id + ".zip";
+        return id;
+    }
+
+    private static String file(String ns, String service, String id) {
+        return folder(ns, service) + checked(id) + ".zip";
+    }
+
+    /** Empreintes des fichiers d'une complète, pour les incrémentales suivantes. */
+    private static String sums(String ns, String service, String id) {
+        return folder(ns, service) + checked(id) + ".sums.json";
+    }
+
+    /** Sauvegardes présentes, de la plus récente à la plus ancienne. */
+    private List<Stored> stored(String ns, String service) throws IOException {
+        String folder = folder(ns, service);
+        List<Stored> out = new ArrayList<>();
+        for (String key : storage.list(folder)) {
+            Matcher m = key.startsWith(folder) ? FILE.matcher(key.substring(folder.length())) : null;
+            if (m != null && m.matches()) {
+                out.add(new Stored(key, m.group(1), m.group(4), m.group(3) == null ? 0 : Integer.parseInt(m.group(3))));
+            }
+        }
+        out.sort(Comparator.comparing((Stored s) -> created(s.id())).reversed());
+        return out;
+    }
+
+    private Optional<Stored> find(String ns, String service, String id) throws IOException {
+        checked(id);
+        return stored(ns, service).stream().filter(s -> s.id().equals(id)).findFirst();
+    }
+
+    private static Instant created(String id) {
+        return LocalDateTime.parse(id.substring(0, 15), ID_FORMAT).toInstant(ZoneOffset.UTC);
     }
 
     // ---- Sauvegarde ----------------------------------------------------------------------------
@@ -124,9 +171,10 @@ public final class BackupManager {
         do {
             request.id = ID_FORMAT.format(LocalDateTime.ofInstant(stamp, ZoneOffset.UTC)) + (manual ? MANUAL_SUFFIX : "");
             stamp = stamp.plusSeconds(1);
-        } while (storage.exists(file(ns, name, request.id)));
+        } while (find(ns, name, request.id).isPresent());
 
-        Pending p = new Pending(svc, request.id, config.map(c -> c.keep).orElse(Integer.MAX_VALUE), now, new AtomicBoolean());
+        Pending p = new Pending(svc, request.id, config.map(c -> c.keep).orElse(Integer.MAX_VALUE),
+                manual ? 1 : config.map(c -> c.fullEvery).orElse(1), now, new AtomicBoolean());
         if (pending.putIfAbsent(key(ns, name), p) != null) {
             throw new BackupException(409, "BackupRunning", "une sauvegarde de " + name + " est déjà en cours");
         }
@@ -156,9 +204,12 @@ public final class BackupManager {
         if (p == null || !p.id().equals(id) || !p.receiving().compareAndSet(false, true)) {
             return false;
         }
-        String file = file(ns, name, id);
+        boolean full;
         try {
-            storage.write(file, content);
+            full = !writeIncremental(p, ns, name, content);
+            if (full) {
+                storage.write(file(ns, name, id), content);
+            }
         } catch (IOException | RuntimeException e) {
             finish(p, "envoi interrompu ou stockage en erreur : " + e.getMessage());
             throw e;
@@ -171,7 +222,59 @@ public final class BackupManager {
                 LOG.warn("Anciennes sauvegardes de {} non supprimées : {}", name, e.toString());
             }
         }
+        if (full && p.fullEvery() > 1) {
+            // après la réponse : le serveur reprend ses écritures sans attendre
+            Thread.ofVirtual().name("ksmc-backup-sums").start(() -> writeSums(ns, name, id));
+        }
         return true;
+    }
+
+    /** Enregistre seulement ce qui a changé depuis la dernière complète ; {@code false}, sans rien lire, si une complète est due. */
+    private boolean writeIncremental(Pending p, String ns, String name, InputStream content) throws IOException {
+        if (p.fullEvery() <= 1) {
+            return false;
+        }
+        List<Stored> all = stored(ns, name);
+        Stored base = all.stream().filter(s -> s.base() == null && !s.id().endsWith(MANUAL_SUFFIX)).findFirst().orElse(null);
+        if (base == null) {
+            return false;
+        }
+        int rank = 1 + all.stream().filter(s -> base.id().equals(s.base())).mapToInt(Stored::rank).max().orElse(0);
+        if (rank >= p.fullEvery()) {
+            return false;
+        }
+        Map<String, String> sums;
+        try {
+            Optional<InputStream> in = storage.open(sums(ns, name, base.id()));
+            if (in.isEmpty()) {
+                return false;
+            }
+            sums = IncrementalArchives.readSums(in.get());
+        } catch (IOException e) {
+            LOG.warn("Empreintes de {}/{} illisibles, sauvegarde complète : {}", name, base.id(), e.toString());
+            return false;
+        }
+        try (InputStream reduced = IncrementalArchives.reduce(content, sums)) {
+            storage.write(folder(ns, name) + p.id() + "." + rank + "-" + base.id() + ".zip", reduced);
+        }
+        return true;
+    }
+
+    private void writeSums(String ns, String name, String id) {
+        String file = file(ns, name, id);
+        String target = sums(ns, name, id);
+        try {
+            Optional<InputStream> in = storage.open(file);
+            if (in.isEmpty()) {
+                return;
+            }
+            storage.write(target, new ByteArrayInputStream(IncrementalArchives.sums(in.get())));
+            if (!storage.exists(file)) { // supprimée entre-temps
+                storage.delete(target);
+            }
+        } catch (IOException | RuntimeException e) {
+            LOG.warn("Empreintes de {}/{} non calculées, la prochaine sauvegarde sera complète : {}", name, id, e.toString());
+        }
     }
 
     /** Échec signalé par le wrapper. */
@@ -225,12 +328,26 @@ public final class BackupManager {
     }
 
     private void prune(String ns, String name, int keep) throws IOException {
-        List<Info> scheduled = list(ns, name).stream().filter(b -> !b.manual()).toList();
+        List<Stored> scheduled = stored(ns, name).stream().filter(b -> !b.id().endsWith(MANUAL_SUFFIX)).toList();
         String restoring = restoringId(ns, name);
-        for (Info old : scheduled.subList(Math.min(keep, scheduled.size()), scheduled.size())) {
-            if (!old.id().equals(restoring)) {
-                storage.delete(file(ns, name, old.id()));
+        Set<String> needed = new HashSet<>();
+        // De la plus récente à la plus ancienne : une complète est toujours vue après les incrémentales qui en dépendent.
+        for (int i = 0; i < scheduled.size(); i++) {
+            Stored b = scheduled.get(i);
+            if (i < keep || b.id().equals(restoring) || needed.contains(b.id())) {
+                if (b.base() != null) {
+                    needed.add(b.base());
+                }
+            } else {
+                remove(ns, name, b);
             }
+        }
+    }
+
+    private void remove(String ns, String name, Stored b) throws IOException {
+        storage.delete(b.key());
+        if (b.base() == null && !b.id().endsWith(MANUAL_SUFFIX)) {
+            storage.delete(sums(ns, name, b.id()));
         }
     }
 
@@ -238,38 +355,47 @@ public final class BackupManager {
 
     /** Sauvegardes d'un service, de la plus récente à la plus ancienne. */
     public List<Info> list(String ns, String name) throws IOException {
-        String folder = folder(ns, name);
         List<Info> out = new ArrayList<>();
-        for (String key : storage.list(folder)) {
-            if (!key.startsWith(folder) || !key.endsWith(".zip")) {
-                continue;
-            }
-            String id = key.substring(folder.length(), key.length() - ".zip".length());
-            if (id.matches(BackupRequest.ID_PATTERN)) {
-                Instant created = LocalDateTime.parse(id.substring(0, 15), ID_FORMAT).toInstant(ZoneOffset.UTC);
-                out.add(new Info(id, created, storage.size(key), id.endsWith(MANUAL_SUFFIX),
-                        storage instanceof MirroredStorage m ? m.isCopied(key) : null));
-            }
+        for (Stored b : stored(ns, name)) {
+            out.add(new Info(b.id(), created(b.id()), storage.size(b.key()), b.id().endsWith(MANUAL_SUFFIX), b.base(),
+                    storage instanceof MirroredStorage m ? m.isCopied(b.key()) : null));
         }
-        out.sort(Comparator.comparing(Info::created).reversed());
         return Collections.unmodifiableList(out);
     }
 
+    /** Taille de l'archive rendue par {@link #open}, ou -1 si elle n'est pas connue d'avance (incrémentale). */
     public long size(String ns, String name, String id) throws IOException {
-        return storage.size(file(ns, name, id));
+        Optional<Stored> b = find(ns, name, id);
+        return b.isEmpty() || b.get().base() != null ? -1 : storage.size(b.get().key());
     }
 
+    /** Archive entière d'une sauvegarde, recréée en flux si elle est incrémentale. */
     public Optional<InputStream> open(String ns, String name, String id) throws IOException {
-        return storage.open(file(ns, name, id));
+        Optional<Stored> b = find(ns, name, id);
+        if (b.isEmpty()) {
+            return Optional.empty();
+        }
+        Optional<InputStream> in = storage.open(b.get().key());
+        if (in.isEmpty() || b.get().base() == null) {
+            return in;
+        }
+        return Optional.of(IncrementalArchives.merge(in.get(), () -> storage.open(file(ns, name, b.get().base()))));
     }
 
     public void delete(String ns, String name, String id) throws BackupException, IOException {
-        requireExisting(ns, name, id);
-        if (id.equals(restoringId(ns, name))) {
+        Stored b = requireExisting(ns, name, id);
+        List<Stored> dependents = stored(ns, name).stream().filter(s -> id.equals(s.base())).toList();
+        String restoring = restoringId(ns, name);
+        if (id.equals(restoring)) {
             throw new BackupException(409, "RestorePending", "restauration de " + id + " en attente");
         }
+        if (!dependents.isEmpty()) {
+            throw new BackupException(409, "BackupInUse", id + " est nécessaire à " + dependents.size()
+                    + " sauvegarde(s) incrémentale(s), à supprimer d'abord : "
+                    + String.join(", ", dependents.stream().map(Stored::id).toList()));
+        }
         try {
-            storage.delete(file(ns, name, id));
+            remove(ns, name, b);
         } catch (IOException e) {
             throw new BackupException(503, "StorageUnavailable", "suppression incomplète, à refaire : " + e.getMessage());
         }
@@ -278,7 +404,7 @@ public final class BackupManager {
     /** Fin d'une copie hors du cluster. */
     public void copied(String key, String error) {
         String[] parts = key.split("/"); // backups/<ns>/<service>/<id>.zip
-        if (parts.length != 4) {
+        if (parts.length != 4 || !parts[3].endsWith(".zip")) {
             return;
         }
         boolean report = error == null ? failedCopies.remove(key) : failedCopies.add(key);
@@ -289,7 +415,7 @@ public final class BackupManager {
         if (svc == null) {
             return;
         }
-        String id = parts[3].replace(".zip", "");
+        String id = parts[3].substring(0, parts[3].indexOf('.'));
         if (error == null) {
             events.normal(svc, "BackupCopied", id);
         } else {
@@ -297,10 +423,9 @@ public final class BackupManager {
         }
     }
 
-    private void requireExisting(String ns, String name, String id) throws BackupException, IOException {
-        if (!storage.exists(file(ns, name, id))) {
-            throw new BackupException(404, "NotFound", "sauvegarde introuvable : " + name + "/" + id);
-        }
+    private Stored requireExisting(String ns, String name, String id) throws BackupException, IOException {
+        return find(ns, name, id).orElseThrow(
+                () -> new BackupException(404, "NotFound", "sauvegarde introuvable : " + name + "/" + id));
     }
 
     // ---- Restauration --------------------------------------------------------------------------

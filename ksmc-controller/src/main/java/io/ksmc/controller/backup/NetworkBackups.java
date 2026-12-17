@@ -254,7 +254,7 @@ public final class NetworkBackups {
             String id = key.endsWith(".zip") ? key.substring(FOLDER.length(), key.length() - ".zip".length()) : "";
             if (id.matches(BackupRequest.ID_PATTERN)) {
                 Instant created = LocalDateTime.parse(id.substring(0, 15), ID_FORMAT).toInstant(ZoneOffset.UTC);
-                out.add(new BackupManager.Info(id, created, f.getValue(), id.endsWith(BackupManager.MANUAL_SUFFIX),
+                out.add(new BackupManager.Info(id, created, f.getValue(), id.endsWith(BackupManager.MANUAL_SUFFIX), null,
                         storage instanceof MirroredStorage m ? m.isCopied(key) : null));
             }
         }
