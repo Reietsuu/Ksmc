@@ -84,7 +84,7 @@ class OpenApiDocsTest {
     void everyDocumentedOperationIsARealRoute() {
         JsonNode paths = json(api.call("GET", "/api/v1/openapi.json", null, null)).get("paths");
         Map<String, String> samples = Map.of("{name}", "lobby", "{id}", "hello", "{player}", "Steve",
-                "{template}", "lobby/default", "{file}", "server.properties");
+                "{template}", "lobby/default", "{file}", "server.properties", "{snapshot}", "lobby-20261217-030000");
         List<String> missing = new ArrayList<>();
         int checked = 0;
         for (var path = paths.fields(); path.hasNext(); ) {
