@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 class ModelSerializationTest {
 
     private static final String TASK = """
-            apiVersion: ksmc.io/v1alpha1
+            apiVersion: ksmc.io/v1
             kind: ServiceTask
             metadata:
               name: lobby
@@ -74,7 +74,7 @@ class ModelSerializationTest {
     @Test
     void allResourcesHaveExpectedApiVersion() {
         assertThat(Ksmc.RESOURCE_TYPES).hasSize(6);
-        assertThat(new ServiceTask().getApiVersion()).isEqualTo("ksmc.io/v1alpha1");
+        assertThat(new ServiceTask().getApiVersion()).isEqualTo("ksmc.io/v1");
         assertThat(new KsmcModule().getKind()).isEqualTo("KsmcModule");
     }
 }

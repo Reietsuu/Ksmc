@@ -75,7 +75,7 @@ class InternalApiTest {
         ManifestProvider manifests = (ns, name) -> name.equals("lobby-1")
                 ? Optional.of(Map.of("service", name)) : Optional.empty();
         // Aucune demande en cours ni restauration en attente.
-        server.expect().get().withPath("/apis/ksmc.io/v1alpha1/namespaces/test/cloudservices/lobby-1")
+        server.expect().get().withPath("/apis/ksmc.io/v1/namespaces/test/cloudservices/lobby-1")
                 .andReturn(404, null).always();
         storage.write("backups/test/lobby-1/20261201-030000.zip", in("ancienne"));
         BackupManager backups = new BackupManager(client, storage, (s, c) -> "ok", new EventRecorder(client), ok -> { },

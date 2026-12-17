@@ -158,7 +158,7 @@ class TemplateSourcesTest {
 
     private static ServiceTemplate template(String name, String specYaml) {
         return Serialization.unmarshal("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTemplate
                 metadata: {name: %s, namespace: test}
                 spec: {%s}

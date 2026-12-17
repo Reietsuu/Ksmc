@@ -6,7 +6,9 @@ import java.util.List;
 /** Constantes partagées (groupe d'API, labels, annotations). */
 public final class Ksmc {
     public static final String GROUP = "ksmc.io";
-    public static final String VERSION = "v1alpha1";
+    public static final String VERSION = "v1";
+    /** Ancienne version, toujours servie (même schéma, convertie par l'API Kubernetes) mais dépréciée. */
+    public static final String LEGACY_VERSION = "v1alpha1";
     public static final String API_VERSION = GROUP + "/" + VERSION;
 
     public static final String LABEL_TASK = GROUP + "/task";

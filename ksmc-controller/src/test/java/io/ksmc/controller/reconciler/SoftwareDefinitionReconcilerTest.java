@@ -26,7 +26,7 @@ class SoftwareDefinitionReconcilerTest {
 
     static SoftwareDefinition paper() {
         return Serialization.unmarshal("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: SoftwareDefinition
                 metadata: {name: paper, uid: u1, resourceVersion: "1", generation: 3}
                 spec:

@@ -337,7 +337,7 @@ public final class LoadTest {
 
     private void task(String name, String environment, String software, int count, String extra) {
         k8s.resource("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: %s, namespace: %s}
                 spec:

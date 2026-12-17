@@ -1,6 +1,6 @@
 # Réseau à plusieurs proxies : deux tasks proxy (une par région) devant les mêmes serveurs.
 # Chaque task a son exposition, sa maintenance et son compteur ; un joueur n'a qu'une session sur le réseau.
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: ServiceTask
 metadata:
   name: proxy-eu
@@ -18,7 +18,7 @@ spec:
     ksmc.duplicate-login: replace          # la nouvelle connexion expulse l'ancienne
     ksmc.transfer.address: eu.example.com:30566
 ---
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: ServiceTask
 metadata:
   name: proxy-us

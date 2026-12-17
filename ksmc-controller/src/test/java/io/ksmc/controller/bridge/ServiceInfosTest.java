@@ -16,7 +16,7 @@ class ServiceInfosTest {
     @Test
     void taskRoutingSettingsReachTheBridgesThroughServiceProperties() throws Exception {
         ServiceTask task = Serialization.unmarshal("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: lobby}
                 spec:
@@ -64,7 +64,7 @@ class ServiceInfosTest {
     @Test
     void proxyForcedHostsAreLowercased() throws Exception {
         ServiceTask task = Serialization.unmarshal("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: proxy}
                 spec:

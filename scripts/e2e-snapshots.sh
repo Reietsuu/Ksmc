@@ -33,7 +33,7 @@ pod() { kubectl -n "$NAMESPACE" get mcsvc e2es-survie-1 -o jsonpath='{.status.po
 marker() { kubectl -n "$NAMESPACE" exec "$(pod)" -c server -- cat /server/marqueur.txt; }
 
 kubectl apply -f - >/dev/null <<YAML
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: ServiceTask
 metadata: {name: e2es-survie, namespace: $NAMESPACE}
 spec:

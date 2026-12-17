@@ -28,7 +28,7 @@ traduisant en primitives Kubernetes.
                       │                    │              │
                       ▼                    ▼              ▼
               ┌─────────────── API Kubernetes ◄──── ksmc-controller ───────────────┐
-              │  CRDs ksmc.io/v1alpha1          │  • reconcilers (JOSDK)           │
+              │  CRDs ksmc.io/v1          │  • reconcilers (JOSDK)           │
               │                                 │  • API REST /api/v1 + WebSocket  │
               │                                 │  • hôte de modules (SPI)         │
               │                                 │  • Template Store (PVC)          │
@@ -75,7 +75,7 @@ de services et aux joueurs — c'est la « communication simple » entre service
 
 ## Conventions
 
-- Groupe API `ksmc.io`, version `v1alpha1`. Noms de ressources courts : `mctask`, `mcgroup`,
+- Groupe API `ksmc.io`, version `v1` (`v1alpha1`, même schéma, reste acceptée mais dépréciée). Noms de ressources courts : `mctask`, `mcgroup`,
   `mctpl`, `mcsvc`, `mcsw`, `mcmod`.
 - Labels posés sur chaque objet géré : `ksmc.io/task`, `ksmc.io/service`, `ksmc.io/environment`
   (`proxy` | `server`), `app.kubernetes.io/managed-by=ksmc`.

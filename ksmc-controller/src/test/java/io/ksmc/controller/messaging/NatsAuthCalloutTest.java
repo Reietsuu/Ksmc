@@ -509,7 +509,7 @@ class NatsAuthCalloutTest {
     void theControllerTrustsTheSubjectNotTheContentOfAReport() throws Exception {
         for (String name : List.of("lobby-1", "game-1")) {
             client.resource(Serialization.unmarshal("""
-                    apiVersion: ksmc.io/v1alpha1
+                    apiVersion: ksmc.io/v1
                     kind: CloudService
                     metadata: {name: %s, namespace: prod}
                     spec: {environment: server, software: {name: paper}}

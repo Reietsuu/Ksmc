@@ -44,7 +44,7 @@ class DashboardE2eTest {
         Files.writeString(props, "motd=Ksmc e2e\n");
         ModuleSystemE2eTest.upload(TEMPLATE_FILE, props);
         ModuleSystemE2eTest.apply("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTemplate
                 metadata: {name: e2ed-tpl}
                 spec: {storage: {path: e2ed/tpl}}

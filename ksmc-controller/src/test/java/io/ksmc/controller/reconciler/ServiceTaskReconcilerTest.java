@@ -52,7 +52,7 @@ class ServiceTaskReconcilerTest {
 
     ServiceTask task(String name, String spec) {
         return client.resource(Serialization.unmarshal("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: %s, namespace: test}
                 spec:
@@ -259,7 +259,7 @@ class ServiceTaskReconcilerTest {
         assertThat(t.getStatus().conditions).anyMatch(c -> c.getReason().equals("GroupNotFound"));
 
         client.resource(Serialization.unmarshal("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceGroup
                 metadata: {name: absent, namespace: test}
                 spec: {env: {X: y}}

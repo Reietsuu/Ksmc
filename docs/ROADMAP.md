@@ -28,7 +28,7 @@ Un correctif urgent (sécurité, panne) sort tout de suite, dans une version `0.
 Aucune grande nouveauté : cette version fige ce qui existe.
 
 - [ ] **Imports validés** avec un vrai export LuckPerms et de vraies données CloudNet, donc plus « expérimentaux ».
-- [ ] **Ressources Kubernetes en `ksmc.io/v1`**, avec conversion automatique depuis `v1alpha1`.
+- [x] **Ressources Kubernetes en `ksmc.io/v1`** ; `v1alpha1`, même schéma, reste acceptée mais dépréciée.
 - [ ] **API REST, API des modules et des plugins figées** : plus de rupture avant une v2.
 - [ ] **Essais réels terminés** : client Java récent, client Bedrock, connexion unique dans un navigateur, sauvegarde vers un vrai
   compte S3.

@@ -37,7 +37,7 @@ class ActionApiTest {
         api = new ApiTestServer(client, List.of(new ActionApi(client, "test", commands, new PlayerService(() -> null),
                 audit)), audit);
         client.resource(Serialization.unmarshal("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: game, namespace: test}
                 spec: {environment: server, software: {name: paper}, minServiceCount: 1, maxServiceCount: 4}

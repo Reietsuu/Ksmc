@@ -32,7 +32,7 @@ class NetworkBackupE2eTest {
         try (ApiClient api = new ApiClient()) {
             assertThat(api.call("PUT", FILE, api.admin(), "avant").statusCode()).isLessThan(300);
             CLIENT.resource(Serialization.unmarshal("""
-                    apiVersion: ksmc.io/v1alpha1
+                    apiVersion: ksmc.io/v1
                     kind: ServiceTask
                     metadata: {name: %s}
                     spec:

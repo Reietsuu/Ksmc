@@ -50,21 +50,21 @@ class FoundationE2eTest {
     @Test
     void invalidTaskIsRejected() {
         assertThatThrownBy(() -> create("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: bad-count, labels: {e2e: foundation}}
                 spec: {environment: server, software: {name: paper}, minServiceCount: -2}
                 """)).isInstanceOf(KubernetesClientException.class).hasMessageContaining("minServiceCount");
 
         assertThatThrownBy(() -> create("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: bad-env, labels: {e2e: foundation}}
                 spec: {environment: database, software: {name: paper}}
                 """)).isInstanceOf(KubernetesClientException.class).hasMessageContaining("environment");
 
         assertThatThrownBy(() -> create("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: bad-max, labels: {e2e: foundation}}
                 spec: {environment: server, software: {name: paper}, minServiceCount: 3, maxServiceCount: 2}
@@ -74,7 +74,7 @@ class FoundationE2eTest {
     @Test
     void kubectlScaleChangesMinServiceCount() {
         create("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: scaled, labels: {e2e: foundation}}
                 spec: {environment: server, software: {name: paper}, minServiceCount: 1}
@@ -89,7 +89,7 @@ class FoundationE2eTest {
     @Test
     void extensionsArePreserved() {
         create("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: extended, labels: {e2e: foundation}}
                 spec:

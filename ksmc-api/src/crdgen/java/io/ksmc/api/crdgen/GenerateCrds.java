@@ -28,6 +28,7 @@ public final class GenerateCrds {
                     public io.fabric8.kubernetes.api.model.HasMetadata process(
                             io.fabric8.kubernetes.api.model.HasMetadata crd, String version) {
                         orderColumns((CustomResourceDefinition) crd);
+                        addLegacyVersion((CustomResourceDefinition) crd);
                         return crd;
                     }
                 })
@@ -36,6 +37,22 @@ public final class GenerateCrds {
         if (count != types.size()) {
             throw new IllegalStateException("expected " + types.size() + " CRDs, generated " + count);
         }
+    }
+
+    /**
+     * {@code v1alpha1} reste servie avec le même schéma : l'API Kubernetes convertit sans webhook (stratégie {@code None}).
+     * {@code v1} est la version stockée.
+     */
+    static void addLegacyVersion(CustomResourceDefinition crd) {
+        var versions = crd.getSpec().getVersions();
+        var current = versions.getFirst();
+        current.setStorage(true);
+        var legacy = new io.fabric8.kubernetes.api.model.apiextensions.v1.CustomResourceDefinitionVersionBuilder(current)
+                .withName(Ksmc.LEGACY_VERSION).withStorage(false).withDeprecated(true)
+                .withDeprecationWarning(Ksmc.GROUP + "/" + Ksmc.LEGACY_VERSION + " " + crd.getSpec().getNames().getKind()
+                        + " is deprecated; use " + Ksmc.API_VERSION)
+                .build();
+        versions.add(legacy);
     }
 
     /** Le générateur trie les colonnes par nom : on rétablit l'ordre de déclaration des annotations. */

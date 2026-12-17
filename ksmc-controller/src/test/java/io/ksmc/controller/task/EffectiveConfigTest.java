@@ -15,7 +15,7 @@ class EffectiveConfigTest {
 
     static ServiceGroup group(String name, String spec) {
         return Serialization.unmarshal("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceGroup
                 metadata: {name: %s}
                 spec:
@@ -25,7 +25,7 @@ class EffectiveConfigTest {
 
     static ServiceTask task(String spec) {
         return Serialization.unmarshal("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: lobby}
                 spec:

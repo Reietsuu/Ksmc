@@ -29,7 +29,7 @@ class ServiceRuntimeE2eTest {
 
     static CloudService create(String name, String spec) {
         return CLIENT.resource(Serialization.unmarshal("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: CloudService
                 metadata: {name: %s, labels: {e2e: runtime}}
                 spec:

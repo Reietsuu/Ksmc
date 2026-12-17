@@ -39,7 +39,7 @@ class WatchdogE2eTest {
         controller = NatsMessaging.connect(Identity.controller(NAMESPACE), "nats://127.0.0.1:" + natsForward.getLocalPort(),
                 "controller", secret("controller-password"));
         task("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: e2ew-proxy, labels: {e2e: watchdog}}
                 spec:
@@ -56,7 +56,7 @@ class WatchdogE2eTest {
                   expose: {type: ClusterIP}
                 """);
         task("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: e2ew-lobby, labels: {e2e: watchdog}}
                 spec:

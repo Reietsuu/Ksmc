@@ -1,5 +1,5 @@
 # Groupe appliqué automatiquement à tous les serveurs de jeu.
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: ServiceGroup
 metadata:
   name: all-servers

@@ -119,7 +119,7 @@ Créer un fichier `mon-reseau.yaml` :
 
 ```yaml
 # Le proxy : l'adresse où les joueurs se connectent.
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: ServiceTask
 metadata: {name: proxy}
 spec:
@@ -132,7 +132,7 @@ spec:
     ksmc.motd: "&6Mon réseau"
 ---
 # Le lobby : les joueurs y arrivent en se connectant (fallback).
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: ServiceTask
 metadata: {name: lobby}
 spec:
@@ -249,7 +249,7 @@ Mettre les fichiers dans un dossier, l'envoyer comme template, puis le rattacher
 mkdir -p mon-lobby/plugins         # y copier les .jar des plugins
 ksmc template push lobby/default ./mon-lobby
 kubectl -n ksmc apply -f - <<'EOF'
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: ServiceTemplate
 metadata: {name: lobby-default}
 spec: {storage: {path: lobby/default}}

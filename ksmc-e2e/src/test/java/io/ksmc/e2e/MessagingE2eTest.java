@@ -66,7 +66,7 @@ class MessagingE2eTest {
                 }
             });
             CLIENT.resource(Serialization.unmarshal("""
-                    apiVersion: ksmc.io/v1alpha1
+                    apiVersion: ksmc.io/v1
                     kind: CloudService
                     metadata: {name: e2e-msg, labels: {e2e: messaging}}
                     spec: {environment: proxy, software: {name: velocity}, memoryMb: 256}
