@@ -8,4 +8,4 @@
 - [x] 2.2 E2E multi-proxy adapté
 
 ## 3. Docs
-- [ ] 3.1 `docs/MESSAGING.md`, feuille de route, CI verte
+- [x] 3.1 `docs/MESSAGING.md`, feuille de route, CI verte
