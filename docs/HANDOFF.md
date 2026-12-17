@@ -4,7 +4,7 @@ Dernière mise à jour : 2026-12-17
 
 ## Où en est le projet
 
-- **v0.8.0** publiée le 2026-12-16. Les changes p01 à p35 sont mergés et archivés ; p35 n'est pas encore publié. L'historique est dans les
+- **v0.9.0** publiée le 2026-12-17. Les changes p01 à p35 sont mergés et archivés. L'historique est dans les
   notes de version et dans `openspec/changes/archive/`.
 - **À essayer par le propriétaire** (il préviendra ; ne pas relancer) :
   - client Java récent : clic sur un panneau, permissions et mute sur Paper, transfert de joueurs entre proxies (1.20.5+) ;
