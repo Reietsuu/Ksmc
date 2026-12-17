@@ -96,8 +96,8 @@ public final class KsmcBridge implements AutoCloseable {
         this.sanctions = new NetworkSanctions(this, env);
         this.queue = new NetworkQueue(this, env, platform);
         this.tablist = new NetworkTablist(this, env, platform, new NetworkTablist.Players() {
-            public java.util.Set<String> uuids() {
-                return networkPlayerIds();
+            public List<PlayerInfo> all() {
+                return networkPlayerList();
             }
         });
         this.party = new NetworkParty(this, env, platform, scheduler);
@@ -889,14 +889,6 @@ public final class KsmcBridge implements AutoCloseable {
             }
         }
         out.addAll(players.values());
-        return out;
-    }
-
-    private java.util.Set<String> networkPlayerIds() {
-        java.util.Set<String> out = new java.util.HashSet<String>();
-        for (PlayerInfo p : networkPlayerList()) {
-            out.add(p.uuid);
-        }
         return out;
     }
 

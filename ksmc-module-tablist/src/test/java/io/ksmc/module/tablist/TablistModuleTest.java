@@ -15,6 +15,8 @@ class TablistModuleTest {
     @Test
     void readsTheConfigurationAndKeepsDefaults() throws Exception {
         assertThat(settings("{}").header).isNotEmpty();
+        assertThat(settings("{}").otherServersFormat).isEmpty();
+        assertThat(settings("{\"otherServersFormat\": \"{player} {server}\"}").otherServersFormat).isEqualTo("{player} {server}");
         TablistSettings s = settings("{\"header\": [], \"footer\": [\"a\", \"b\"], \"playerFormat\": \"\", \"sortByGroup\": false}");
         assertThat(s.header).isEmpty();
         assertThat(s.footer).containsExactly("a", "b");
@@ -25,7 +27,8 @@ class TablistModuleTest {
 
     @Test
     void refusesMistakes() {
-        for (String bad : new String[] {"{\"header\": \"texte\"}", "{\"playerFormat\": \"{prefix}\"}", "{\"refreshSeconds\": 0}"}) {
+        for (String bad : new String[] {"{\"header\": \"texte\"}", "{\"playerFormat\": \"{prefix}\"}", "{\"refreshSeconds\": 0}",
+                "{\"otherServersFormat\": \"{server}\"}"}) {
             assertThatThrownBy(() -> settings(bad)).as(bad).isInstanceOf(IllegalArgumentException.class);
         }
     }

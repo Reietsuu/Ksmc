@@ -43,6 +43,10 @@ public final class TablistModule implements KsmcModule {
         if (!s.playerFormat.isEmpty() && !s.playerFormat.contains("{player}")) {
             throw new IllegalArgumentException("playerFormat : {player} est obligatoire (ou vide pour ne pas changer les noms)");
         }
+        s.otherServersFormat = config.path("otherServersFormat").asText(s.otherServersFormat);
+        if (!s.otherServersFormat.isEmpty() && !s.otherServersFormat.contains("{player}")) {
+            throw new IllegalArgumentException("otherServersFormat : {player} est obligatoire (ou vide pour ne montrer que le serveur du joueur)");
+        }
         s.sortByGroup = config.path("sortByGroup").asBoolean(s.sortByGroup);
         s.refreshSeconds = config.path("refreshSeconds").asInt(s.refreshSeconds);
         if (s.refreshSeconds < 1 || s.refreshSeconds > 60) {
