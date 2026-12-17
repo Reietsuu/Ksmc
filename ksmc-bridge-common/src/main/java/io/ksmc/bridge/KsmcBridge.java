@@ -18,6 +18,11 @@ import io.ksmc.wire.messaging.Subscription;
 import io.nats.client.Connection;
 import io.nats.client.Dispatcher;
 import java.nio.charset.Charset;
+import java.security.GeneralSecurityException;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.PublicKey;
+import java.security.spec.ECGenParameterSpec;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -62,6 +67,8 @@ public final class KsmcBridge implements AutoCloseable {
             return t;
         }
     });
+    /** {@code null} : ce service ne signe pas de joueurs. */
+    private volatile String publicPlayerKey;
     private volatile NatsMessaging messaging;
     private volatile String state;
     private volatile String motdOverride;
@@ -149,7 +156,14 @@ public final class KsmcBridge implements AutoCloseable {
                         ? NatsMessaging.connectWithTokenFile(id, env.natsUrl, env.natsTokenFile)
                         : NatsMessaging.connect(id, env.natsUrl, env.natsUser, env.natsPassword);
                 // Un Pod créé avant la v0.5 n'a pas la clé : il garde les entrées non vérifiées.
-                messaging = env.signingKey == null ? m : m.withVerification(SignedValue.publicKey(env.signingKey));
+                if (env.signingKey != null) {
+                    PublicKey controllerKey = SignedValue.publicKey(env.signingKey);
+                    m.withVerification(controllerKey);
+                    if (env.isProxy()) {
+                        m.withPlayerKey(playerKey(), controllerKey);
+                    }
+                }
+                messaging = m;
             } catch (Exception e) {
                 platform.log("[ksmc] cloud injoignable (" + e.getMessage() + "), nouvel essai dans 5 s");
                 sleep(5000);
@@ -242,6 +256,15 @@ public final class KsmcBridge implements AutoCloseable {
             api.connected(messaging);
         }
         platform.log("[ksmc] connecté au cloud (" + env.namespace + "/" + env.service + ")");
+    }
+
+    /** Clé de ce proxy, créée à sa première connexion et jamais enregistrée ; le controller la publie d'après les rapports. */
+    private KeyPair playerKey() throws GeneralSecurityException {
+        KeyPairGenerator g = KeyPairGenerator.getInstance("EC");
+        g.initialize(new ECGenParameterSpec("secp256r1"));
+        KeyPair pair = g.generateKeyPair();
+        publicPlayerKey = java.util.Base64.getEncoder().encodeToString(pair.getPublic().getEncoded());
+        return pair;
     }
 
     /** Suit un bucket signé. Ces fonctions annexes n'empêchent jamais le bridge de démarrer : un échec est journalisé. */
@@ -691,6 +714,7 @@ public final class KsmcBridge implements AutoCloseable {
             jvm(r);
             r.state = state;
             r.frozen = frozenReason;
+            r.playerKey = publicPlayerKey;
             metrics(r, metrics.samples(), MAX_METRIC_SERIES);
             r.properties = new LinkedHashMap<String, String>(customProperties);
             m.connection().publish(BridgeSubjects.report(env.namespace, env.service), Wire.toJson(r).getBytes(UTF8));

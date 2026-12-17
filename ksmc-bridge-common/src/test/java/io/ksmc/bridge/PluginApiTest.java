@@ -132,6 +132,28 @@ class PluginApiTest {
     }
 
     @Test
+    void aProxySignsItsPlayersWithTheKeyItReports() throws Exception {
+        List<io.ksmc.wire.bridge.ServiceReport> reports = new CopyOnWriteArrayList<>();
+        controller.connection().createDispatcher(m -> reports.add(Wire.fromJson(new String(m.getData(), StandardCharsets.UTF_8),
+                io.ksmc.wire.bridge.ServiceReport.class))).subscribe(BridgeSubjects.reports("prod"));
+        controller.connection().flush(Duration.ofSeconds(2));
+        startBridge("gate-7", "proxy", new FakePlatform());
+        await(() -> !reports.isEmpty());
+        bridge.playerLogin("uuid-signed", "Steve", 770);
+        assertThat(controller.keyValue(BridgeSubjects.PLAYERS_BUCKET).get("uuid-signed")).as("clé pas encore publiée").isNull();
+
+        ServiceInfo gate = svc("gate-7", "gate", null);
+        gate.environment = "proxy";
+        gate.playerKey = reports.get(0).playerKey;
+        controller.keyValue(BridgeSubjects.SERVICES_BUCKET).put("gate-7", Wire.toJson(gate).getBytes(StandardCharsets.UTF_8));
+        await(() -> controller.keyValue(BridgeSubjects.PLAYERS_BUCKET).get("uuid-signed") != null);
+        assertThat(bridge.networkPlayerList()).extracting(x -> x.name).contains("Steve");
+        bridge.playerDisconnect("uuid-signed");
+        assertThat(controller.keyValue(BridgeSubjects.PLAYERS_BUCKET).get("uuid-signed")).isNull();
+        controller.keyValue(BridgeSubjects.SERVICES_BUCKET).delete("gate-7");
+    }
+
+    @Test
     void signsFollowServicesAndAskTheProxyOfThePlayer() throws Exception {
         io.ksmc.wire.signs.SignInfo sign = new io.ksmc.wire.signs.SignInfo("bedwars", "world", 1, 2, 3, "signhub");
         putSigned("signs", "sign." + sign.id, Wire.toJson(sign), 10);

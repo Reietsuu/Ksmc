@@ -35,6 +35,8 @@ public class ServiceInfo {
     public boolean maintenance;
     public Map<String, String> properties = new LinkedHashMap<String, String>();
     public long updatedAt;
+    /** Proxy : clé publique (X.509, base64) qui signe ses entrées du bucket {@code players} ; {@code null} pour un bridge plus ancien. */
+    public String playerKey;
 
     public boolean isRunning() {
         return "Running".equals(phase) && host != null;

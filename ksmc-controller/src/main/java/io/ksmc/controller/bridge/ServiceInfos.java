@@ -52,6 +52,7 @@ public final class ServiceInfos {
             i.tps = report.tps;
             i.heapUsedBytes = report.heapUsedBytes;
             i.heapMaxBytes = report.heapMaxBytes;
+            i.playerKey = "proxy".equals(i.environment) ? report.playerKey : null;
             i.gcCount = report.gcCount;
             i.gcTimeMillis = report.gcTimeMillis;
             i.properties.putAll(report.properties);
