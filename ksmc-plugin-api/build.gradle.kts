@@ -2,6 +2,7 @@
 plugins {
     id("ksmc.java8")
     id("ksmc.publish")
+    id("ksmc.api-signatures")
 }
 
 description = "API Ksmc pour les plugins et mods des services (Java 8)"

@@ -29,7 +29,7 @@ Aucune grande nouveauté : cette version fige ce qui existe.
 
 - [ ] **Imports validés** avec un vrai export LuckPerms et de vraies données CloudNet, donc plus « expérimentaux ».
 - [x] **Ressources Kubernetes en `ksmc.io/v1`** ; `v1alpha1`, même schéma, reste acceptée mais dépréciée.
-- [ ] **API REST, API des modules et des plugins figées** : plus de rupture avant une v2.
+- [x] **API REST, API des modules et des plugins figées** : plus de rupture avant une v2 ([règles](COMPATIBILITY.md)).
 - [ ] **Essais réels terminés** : client Java récent, client Bedrock, connexion unique dans un navigateur, sauvegarde vers un vrai
   compte S3.
 - [ ] **Mise à jour documentée et testée** depuis la dernière v0.x.

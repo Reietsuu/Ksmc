@@ -46,6 +46,7 @@ rootProject.name = "ksmc"
 
 include(
     "ksmc-api",
+    "ksmc-apicheck",
     "ksmc-wire",
     "ksmc-wrapper",
     "ksmc-messaging-nats",
