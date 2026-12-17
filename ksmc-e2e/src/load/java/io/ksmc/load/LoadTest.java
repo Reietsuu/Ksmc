@@ -197,13 +197,22 @@ public final class LoadTest {
         System.out.printf("# Essai de charge : %d serveurs, %d proxies, %d joueurs%n%n", SERVERS, PROXIES, PLAYERS);
 
         long start = System.nanoTime();
-        task("load-proxy", "proxy", "velocity", PROXIES);
+        // Joueurs Bedrock sur tous les proxies : un Service UDP par proxy (v0.12.0).
+        task("load-proxy", "proxy", "velocity", PROXIES, """
+                maxServiceCount: %d
+                expose:
+                  type: NodePort
+                  bedrock: {advertiseAddresses: [203.0.113.10]}
+                """.formatted(PROXIES));
         for (int i = 0; i < TASKS; i++) {
             task("load-" + i, "server", "paper", SERVERS / TASKS + (i < SERVERS % TASKS ? 1 : 0));
         }
         await("services Running", 900, () -> running() == total);
         measure("Démarrage de tous les services", start);
         await("serveurs vus par chaque proxy", 120, () -> allSeen(SERVERS));
+        await("un Service UDP Bedrock par proxy", 60, () -> k8s.services().inNamespace(NS).list().getItems().stream()
+                .filter(s -> s.getMetadata().getName().startsWith("load-proxy-") && s.getMetadata().getName().endsWith("-bedrock"))
+                .map(s -> s.getSpec().getPorts().get(0).getNodePort()).distinct().count() == PROXIES);
         measure("… et tous vus par chaque proxy", start);
         usage("au repos");
 
@@ -323,6 +332,10 @@ public final class LoadTest {
     }
 
     private void task(String name, String environment, String software, int count) {
+        task(name, environment, software, count, "");
+    }
+
+    private void task(String name, String environment, String software, int count, String extra) {
         k8s.resource("""
                 apiVersion: ksmc.io/v1alpha1
                 kind: ServiceTask
@@ -336,7 +349,7 @@ public final class LoadTest {
                     spec:
                       nodeSelector: {type: kwok}
                       tolerations: [{key: kwok.x-k8s.io/node, operator: Exists}]
-                """.formatted(name, NS, environment, software, count)).createOr(r -> r.update());
+                %s""".formatted(name, NS, environment, software, count, extra.indent(2))).createOr(r -> r.update());
     }
 
     private long running() {
