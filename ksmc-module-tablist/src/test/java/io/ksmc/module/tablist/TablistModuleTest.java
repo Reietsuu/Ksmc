@@ -16,6 +16,8 @@ class TablistModuleTest {
     void readsTheConfigurationAndKeepsDefaults() throws Exception {
         assertThat(settings("{}").header).isNotEmpty();
         assertThat(settings("{}").otherServersFormat).isEmpty();
+        assertThat(settings("{}").sidebar).isEmpty();
+        assertThat(settings("{\"sidebar\": [\"a\"], \"sidebarTasks\": [\"lobby\"]}").sidebarTasks).containsExactly("lobby");
         assertThat(settings("{\"otherServersFormat\": \"{player} {server}\"}").otherServersFormat).isEqualTo("{player} {server}");
         TablistSettings s = settings("{\"header\": [], \"footer\": [\"a\", \"b\"], \"playerFormat\": \"\", \"sortByGroup\": false}");
         assertThat(s.header).isEmpty();
@@ -28,7 +30,8 @@ class TablistModuleTest {
     @Test
     void refusesMistakes() {
         for (String bad : new String[] {"{\"header\": \"texte\"}", "{\"playerFormat\": \"{prefix}\"}", "{\"refreshSeconds\": 0}",
-                "{\"otherServersFormat\": \"{server}\"}"}) {
+                "{\"otherServersFormat\": \"{server}\"}",
+                "{\"sidebar\": [" + "\"x\",".repeat(15) + "\"x\"]}"}) {
             assertThatThrownBy(() -> settings(bad)).as(bad).isInstanceOf(IllegalArgumentException.class);
         }
     }

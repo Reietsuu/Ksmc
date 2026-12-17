@@ -367,6 +367,33 @@ class PluginApiTest {
         }
     }
 
+    @Test
+    void serversOfTheChosenTasksShowTheSidebar() throws Exception {
+        FakePlatform platform = new FakePlatform();
+        platform.players.add(new Platform.OnlinePlayer("side-1", "Alice", null, 0));
+        startBridge("sidegame-1", "server", platform);
+        publish(svc("sidegame-1", "sidegame", null));
+        ServiceInfo gate = svc("sidegate-1", "sidegate", null);
+        gate.environment = "proxy";
+        gate.maxPlayers = 700;
+        publish(gate);
+        io.ksmc.wire.tablist.TablistSettings s = new io.ksmc.wire.tablist.TablistSettings();
+        s.sidebarTitle = "&b{task}";
+        s.sidebar = List.of("{player} {server}", "", "{max} {online:sidegame} {ping}");
+        s.sidebarTasks = List.of("sidegame");
+        s.refreshSeconds = 1;
+        putSigned("tablist", "settings", Wire.toJson(s), 50);
+        await(() -> platform.calls.contains("sidebar side-1 &bsidegame[Alice sidegame-1, , 700 3 {ping}]"));
+        assertThat(platform.calls).as("la liste reste aux proxies").noneMatch(c -> c.startsWith("tab ") || c.startsWith("names "));
+
+        s.sidebarTasks = List.of("lobby");
+        putSigned("tablist", "settings", Wire.toJson(s), 51);
+        await(() -> platform.calls.contains("sidebar side-1 null[]"));
+        controller.keyValue("tablist").delete("settings");
+        controller.keyValue("services").delete("sidegame-1");
+        controller.keyValue("services").delete("sidegate-1");
+    }
+
     private void onServer(String uuid, String name, String server) {
         io.ksmc.wire.bridge.PlayerInfo p = new io.ksmc.wire.bridge.PlayerInfo();
         p.uuid = uuid;

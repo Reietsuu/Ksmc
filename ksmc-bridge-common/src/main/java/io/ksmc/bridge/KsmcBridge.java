@@ -200,6 +200,11 @@ public final class KsmcBridge implements AutoCloseable {
                 }
             }
         });
+        follow(tablist.entries, new Consumer<String>() {
+            public void accept(String key) {
+                // lus au prochain rafraîchissement
+            }
+        });
         subscribePlayerActions();
         if (env.isProxy()) {
             subscriptions.add(messaging.keyValue(BridgeSubjects.PLAYERS_BUCKET).watchWithCurrent(">", new KeyValueApi.Watcher() {
@@ -212,11 +217,6 @@ public final class KsmcBridge implements AutoCloseable {
                     if (io.ksmc.wire.party.Party.SETTINGS_KEY.equals(key)) {
                         platform.moduleCommands(NetworkParty.COMMANDS, party.enabled());
                     }
-                }
-            });
-            follow(tablist.entries, new Consumer<String>() {
-                public void accept(String key) {
-                    // lus au prochain rafraîchissement
                 }
             });
             subscribeBroadcasts();
@@ -241,16 +241,16 @@ public final class KsmcBridge implements AutoCloseable {
                     }
                 }
             }, NetworkQueue.POLL_SECONDS, NetworkQueue.POLL_SECONDS, TimeUnit.SECONDS);
-            scheduler.scheduleAtFixedRate(new Runnable() {
-                public void run() {
-                    try {
-                        tablist.tick(System.currentTimeMillis());
-                    } catch (RuntimeException e) {
-                        platform.log("[ksmc] tablist : " + e);
-                    }
-                }
-            }, 1, 1, TimeUnit.SECONDS);
         }
+        scheduler.scheduleAtFixedRate(new Runnable() {
+            public void run() {
+                try {
+                    tablist.tick(System.currentTimeMillis());
+                } catch (RuntimeException e) {
+                    platform.log("[ksmc] tablist : " + e);
+                }
+            }
+        }, 1, 1, TimeUnit.SECONDS);
         PluginApi api = pluginApi;
         if (api != null) {
             api.connected(messaging);
