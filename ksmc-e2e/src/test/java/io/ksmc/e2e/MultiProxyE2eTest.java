@@ -246,4 +246,42 @@ class MultiProxyE2eTest {
             assertThat(bot.disconnectReason()).contains("e2e-reconnecte-toi");
         }
     }
+
+    /** Répartiteur Ksmc : deux joueurs connectés en même temps arrivent sur deux proxies différents. */
+    @Test
+    @org.junit.jupiter.api.Order(Integer.MAX_VALUE)
+    void gatewaySpreadsPlayersOverTheProxies() throws Exception {
+        task("""
+                apiVersion: ksmc.io/v1
+                kind: ServiceTask
+                metadata: {name: e2em-gw, labels: {e2e: multiproxy}}
+                spec:
+                  environment: proxy
+                  software: {name: velocity, version: latest}
+                  memoryMb: 512
+                  minServiceCount: 2
+                  bridge: {forwarding: legacy}
+                  properties: {ksmc.online-mode: "false"}
+                  expose: {type: ClusterIP, gateway: {replicas: 1}}
+                """);
+        await("proxies du répartiteur Running", TIMEOUT, () -> running("e2em-gw-1") && running("e2em-gw-2"));
+        await("répartiteur prêt", Duration.ofMinutes(3), () -> {
+            var d = CLIENT.apps().deployments().inNamespace(NAMESPACE).withName("e2em-gw-gateway").get();
+            return d != null && d.getStatus() != null && Integer.valueOf(1).equals(d.getStatus().getReadyReplicas());
+        });
+        try (LocalPortForward a = CLIENT.services().inNamespace(NAMESPACE).withName("e2em-gw").portForward(25565);
+                BotClient ivy = BotClient.connect("127.0.0.1", a.getLocalPort(), "Ivy")) {
+            await("Ivy en jeu", Duration.ofSeconds(90), () -> ivy.playing() || ivy.disconnectReason() != null);
+            assertThat(ivy.disconnectReason()).isNull();
+            try (BotClient jack = BotClient.connect("127.0.0.1", a.getLocalPort(), "Jack")) {
+                await("Jack en jeu", Duration.ofSeconds(90), () -> jack.playing() || jack.disconnectReason() != null);
+                assertThat(jack.disconnectReason()).isNull();
+                String one = logs("e2em-gw-1");
+                String two = logs("e2em-gw-2");
+                assertThat((one.contains("Ivy") && two.contains("Jack")) || (one.contains("Jack") && two.contains("Ivy")))
+                        .as("un joueur par proxy").isTrue();
+            }
+        }
+        CLIENT.resources(ServiceTask.class).inNamespace(NAMESPACE).withName("e2em-gw").delete();
+    }
 }

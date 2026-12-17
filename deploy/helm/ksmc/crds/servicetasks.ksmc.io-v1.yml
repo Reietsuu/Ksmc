@@ -180,6 +180,40 @@ spec:
                     type: "object"
                   externalTrafficPolicy:
                     type: "string"
+                  gateway:
+                    properties:
+                      replicas:
+                        default: 2
+                        maximum: 20.0
+                        minimum: 1.0
+                        type: "integer"
+                      resources:
+                        properties:
+                          claims:
+                            items:
+                              properties:
+                                name:
+                                  type: "string"
+                                request:
+                                  type: "string"
+                              type: "object"
+                            type: "array"
+                          limits:
+                            additionalProperties:
+                              anyOf:
+                              - type: "integer"
+                              - type: "string"
+                              x-kubernetes-int-or-string: true
+                            type: "object"
+                          requests:
+                            additionalProperties:
+                              anyOf:
+                              - type: "integer"
+                              - type: "string"
+                              x-kubernetes-int-or-string: true
+                            type: "object"
+                        type: "object"
+                    type: "object"
                   labels:
                     additionalProperties:
                       type: "string"
@@ -356,6 +390,10 @@ spec:
               rule: "self.maxServiceCount == -1 || self.maxServiceCount >= self.minServiceCount"
             - message: "backup requires static: true"
               rule: "!has(self.backup) || (has(self.static) && self.static)"
+            - message: "expose.gateway requires a proxy task without expose.bedrock\
+                \ (Bedrock players connect to the proxies directly)"
+              rule: "!has(self.expose) || !has(self.expose.gateway) || (self.environment\
+                \ == 'proxy' && !has(self.expose.bedrock))"
             - message: "expose.bedrock requires a proxy task"
               rule: "!has(self.expose) || !has(self.expose.bedrock) || self.environment\
                 \ == 'proxy'"
@@ -623,6 +661,40 @@ spec:
                     type: "object"
                   externalTrafficPolicy:
                     type: "string"
+                  gateway:
+                    properties:
+                      replicas:
+                        default: 2
+                        maximum: 20.0
+                        minimum: 1.0
+                        type: "integer"
+                      resources:
+                        properties:
+                          claims:
+                            items:
+                              properties:
+                                name:
+                                  type: "string"
+                                request:
+                                  type: "string"
+                              type: "object"
+                            type: "array"
+                          limits:
+                            additionalProperties:
+                              anyOf:
+                              - type: "integer"
+                              - type: "string"
+                              x-kubernetes-int-or-string: true
+                            type: "object"
+                          requests:
+                            additionalProperties:
+                              anyOf:
+                              - type: "integer"
+                              - type: "string"
+                              x-kubernetes-int-or-string: true
+                            type: "object"
+                        type: "object"
+                    type: "object"
                   labels:
                     additionalProperties:
                       type: "string"
@@ -799,6 +871,10 @@ spec:
               rule: "self.maxServiceCount == -1 || self.maxServiceCount >= self.minServiceCount"
             - message: "backup requires static: true"
               rule: "!has(self.backup) || (has(self.static) && self.static)"
+            - message: "expose.gateway requires a proxy task without expose.bedrock\
+                \ (Bedrock players connect to the proxies directly)"
+              rule: "!has(self.expose) || !has(self.expose.gateway) || (self.environment\
+                \ == 'proxy' && !has(self.expose.bedrock))"
             - message: "expose.bedrock requires a proxy task"
               rule: "!has(self.expose) || !has(self.expose.bedrock) || self.environment\
                 \ == 'proxy'"

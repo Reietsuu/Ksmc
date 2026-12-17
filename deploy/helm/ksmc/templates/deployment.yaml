@@ -95,6 +95,8 @@ spec:
             {{- end }}
             - name: KSMC_DATA_DIR
               value: /data
+            - name: KSMC_CONTROLLER_IMAGE
+              value: "{{ .Values.controller.image.repository }}:{{ .Values.controller.image.tag | default .Chart.AppVersion }}"
             - name: KSMC_RUNTIME_IMAGE
               value: {{ .Values.runtime.image.repository | quote }}
             - name: KSMC_RUNTIME_TAG

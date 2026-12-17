@@ -11,6 +11,10 @@ rules:
   - apiGroups: [""]
     resources: [pods, pods/log, persistentvolumeclaims, services, secrets, configmaps, serviceaccounts]
     verbs: [get, list, watch, create, update, patch, delete]
+  # Répartiteurs des proxies (expose.gateway)
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, list, watch, create, update, patch, delete]
   # Snapshots CSI des volumes (spec.backup.volumeSnapshots) ; sans le CRD installé, la règle ne sert à rien.
   - apiGroups: [snapshot.storage.k8s.io]
     resources: [volumesnapshots]
@@ -71,4 +75,29 @@ roleRef:
 subjects:
   - kind: ServiceAccount
     name: {{ include "ksmc.fullname" . }}-controller
+    namespace: {{ .Release.Namespace }}
+---
+# Répartiteurs des proxies (expose.gateway) : lisent l'état des services pour choisir un proxy.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ksmc-gateway
+  labels: {{- include "ksmc.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [ksmc.io]
+    resources: [cloudservices]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ksmc-gateway
+  labels: {{- include "ksmc.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ksmc-gateway
+subjects:
+  - kind: ServiceAccount
+    name: ksmc-gateway
     namespace: {{ .Release.Namespace }}

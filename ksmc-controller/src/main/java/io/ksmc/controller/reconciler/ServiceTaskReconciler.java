@@ -266,6 +266,25 @@ public final class ServiceTaskReconciler implements Reconciler<ServiceTask> {
         } catch (KubernetesClientException e) {
             events.warning(task, "ExposeFailed", e.getMessage());
         }
+        String ns = task.getMetadata().getNamespace();
+        String gateway = io.ksmc.controller.task.GatewayDeployment.name(task.getMetadata().getName());
+        try {
+            if (io.ksmc.controller.task.GatewayDeployment.enabled(task)) {
+                var deployment = io.ksmc.controller.task.GatewayDeployment.build(task,
+                        io.ksmc.controller.task.GatewayDeployment.image(System.getenv()));
+                deployment.getMetadata().setOwnerReferences(List.of(CloudServiceReconciler.ownerReference(task)));
+                client.apps().deployments().inNamespace(ns).resource(deployment)
+                        .fieldManager("ksmc-controller").forceConflicts().serverSideApply();
+            } else {
+                var existing = client.apps().deployments().inNamespace(ns).withName(gateway).get();
+                if (existing != null && existing.getMetadata().getLabels() != null
+                        && existing.getMetadata().getLabels().containsKey(io.ksmc.controller.task.GatewayDeployment.LABEL_GATEWAY)) {
+                    client.apps().deployments().inNamespace(ns).withName(gateway).delete();
+                }
+            }
+        } catch (KubernetesClientException e) {
+            events.warning(task, "GatewayFailed", e.getMessage());
+        }
     }
 
     // ---- Demandes manuelles ----------------------------------------------------------------------

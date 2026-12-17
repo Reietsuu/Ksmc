@@ -19,6 +19,8 @@ import java.util.Map;
         message = "maxServiceCount must be -1 or >= minServiceCount")
 @ValidationRule(value = "!has(self.backup) || (has(self.static) && self.static)",
         message = "backup requires static: true")
+@ValidationRule(value = "!has(self.expose) || !has(self.expose.gateway) || (self.environment == 'proxy' && !has(self.expose.bedrock))",
+        message = "expose.gateway requires a proxy task without expose.bedrock (Bedrock players connect to the proxies directly)")
 @ValidationRule(value = "!has(self.expose) || !has(self.expose.bedrock) || self.environment == 'proxy'",
         message = "expose.bedrock requires a proxy task")
 @ValidationRule(value = "!has(self.expose) || !has(self.expose.bedrock) || self.maxServiceCount == 1"
@@ -174,6 +176,21 @@ public class ServiceTaskSpec extends RuntimeConfig {
         public Integer maxPlayers;
         /** Joueurs Minecraft Bedrock : Geyser et Floodgate sont installés sur le proxy. */
         public Bedrock bedrock;
+        /**
+         * Répartiteur Ksmc devant les proxies : chaque connexion va au proxy le moins rempli, jamais à un proxy qui s'arrête,
+         * avec l'adresse réelle du joueur (PROXY protocol).
+         */
+        public Gateway gateway;
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    public static class Gateway {
+        @Min(1)
+        @Max(20)
+        @Default("2")
+        public int replicas = 2;
+        /** Ressources du répartiteur ; défaut : 100m et 192Mi demandés, 384Mi au plus. */
+        public ResourceRequirements resources;
     }
 
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
