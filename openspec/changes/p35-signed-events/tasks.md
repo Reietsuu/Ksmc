@@ -8,4 +8,4 @@
 - [x] 2.1 Controller, modules et bridges utilisent la clé ; test des relais contre un vrai serveur NATS
 
 ## 3. Vérification et docs
-- [ ] 3.1 `docs/MESSAGING.md`, feuille de route, CI verte
+- [x] 3.1 `docs/MESSAGING.md`, feuille de route, CI verte
