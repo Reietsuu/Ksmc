@@ -405,7 +405,7 @@ Les proxies tiennent le registre des joueurs connectés (bucket `players`) et pu
 
 ## Logiciels (`SoftwareDefinition`, `mcsw`)
 
-Le chart installe onze définitions : `paper`, `folia`, `purpur`, `pufferfish`, `spigot`, `fabric`, `forge`, `neoforge`
+Le chart installe douze définitions : `paper`, `folia`, `purpur`, `pufferfish`, `spigot`, `fabric`, `forge`, `neoforge`, `sponge`
 (serveurs) et `velocity`, `waterfall`, `bungeecord` (proxies).
 
 ```bash
@@ -417,6 +417,7 @@ kubectl get mcsw paper -o jsonpath='{.status.versions}'
 |---|---|---|
 | `papermc` | Paper, Folia, Velocity, Waterfall | `latest`, `1.21.4`, `1.21.4@232` (build) |
 | `purpur` | Purpur | `latest`, `1.21.11`, `1.21.11@2568` (build) |
+| `sponge` | SpongeVanilla (paramètre `artifact` pour un autre artefact de SpongePowered) | `latest` (recommandée), `1.21.10`, `1.21.10@1.21.10-17.0.0` (build) |
 | `buildtools` | Spigot / CraftBukkit (construit une fois par un Job) | `latest`, `1.8.8`… |
 | `fabric-meta` | Fabric | `latest`, `1.21.4`, `1.21.4@0.16.10` (loader) |
 | `forge-installer` | Forge (installé une fois par un Job) | `1.20.1` (recommended), `1.20.1@47.3.0` |

@@ -30,7 +30,7 @@ public final class ServiceManifestBuilder implements ManifestProvider {
     public static final String FORWARDING_SECRET_FILE = "/var/run/ksmc/forwarding/secret";
     /** Dossier des templates de type image copiés par les initContainers. */
     public static final String IMAGE_TEMPLATES_DIR = "/ksmc/image-templates";
-    private static final Set<String> NOGUI_FAMILIES = Set.of("paper", "spigot", "fabric", "generic");
+    private static final Set<String> NOGUI_FAMILIES = Set.of("paper", "spigot", "fabric", "sponge", "generic");
 
     private final KubernetesClient client;
     private final ServiceSoftware software;

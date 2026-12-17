@@ -16,7 +16,7 @@ Un correctif urgent (sécurité, panne) sort tout de suite, dans une version `0.
 - [x] **Plusieurs proxies pour les joueurs Bedrock**, chacun avec son adresse UDP ([réglages](USAGE.md#joueurs-bedrock-téléphone-console-windows)).
 - [ ] **Autoscaling sur des métriques externes** (KEDA).
 - [ ] **Traçage** OpenTelemetry des réconciliations et de l'API.
-- [ ] **Sponge** dans le catalogue des logiciels.
+- [x] **Sponge** (SpongeVanilla) dans le catalogue des logiciels, forwarding Velocity et BungeeCord compris ; pas encore de bridge.
 - [ ] **Snapshots de volumes** (CSI), quand le stockage du cluster les permet.
 - [ ] **Templates et artefacts directement sur S3**, sans volume partagé (base :
   [copie des sauvegardes](USAGE.md#copie-des-sauvegardes-hors-du-cluster)).

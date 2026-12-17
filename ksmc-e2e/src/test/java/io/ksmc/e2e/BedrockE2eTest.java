@@ -118,4 +118,20 @@ class BedrockE2eTest {
         await("Purpur Running", Duration.ofMinutes(10), () -> running("e2eg-purpur-1"));
         assertThat(logs("e2eg-purpur-1")).contains("Purpur");
     }
+
+    @Test
+    void spongeVanillaReachesRunning() {
+        task("""
+                apiVersion: ksmc.io/v1alpha1
+                kind: ServiceTask
+                metadata: {name: e2eg-sponge, labels: {e2e: bedrock}}
+                spec:
+                  environment: server
+                  software: {name: sponge, version: latest}
+                  memoryMb: 1536
+                  minServiceCount: 1
+                """);
+        await("SpongeVanilla Running", Duration.ofMinutes(12), () -> running("e2eg-sponge-1"));
+        assertThat(logs("e2eg-sponge-1")).containsIgnoringCase("sponge");
+    }
 }

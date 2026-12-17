@@ -84,7 +84,7 @@ minecraft:
   acceptEula: false
 
 # Définitions de logiciels installées par défaut (paper, folia, purpur, pufferfish, spigot, velocity, bungeecord, waterfall,
-# fabric, forge, neoforge). Mettre à false pour gérer soi-même les SoftwareDefinition.
+# fabric, forge, neoforge, sponge). Mettre à false pour gérer soi-même les SoftwareDefinition.
 softwareDefinitions:
   install: true
 

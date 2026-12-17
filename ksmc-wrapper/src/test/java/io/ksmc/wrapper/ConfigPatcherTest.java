@@ -77,6 +77,33 @@ class ConfigPatcherTest {
     }
 
     @Test
+    void spongeGetsForwardingAtTheEndOfItsHoconFile() throws Exception {
+        Path s = server();
+        Files.createDirectories(s.resolve("config/sponge"));
+        Files.writeString(s.resolve("config/sponge/sponge.conf"), "ip-forwarding {\n    mode=NONE\n}\n");
+        new ConfigPatcher().apply(m("sponge", "1.21.10", "modern"), s.toFile());
+        new ConfigPatcher().apply(m("sponge", "1.21.10", "modern"), s.toFile());
+        assertThat(read(s, "config/sponge/sponge.conf")).isEqualTo("""
+                ip-forwarding {
+                    mode=NONE
+                }
+                # Ksmc : forwarding des proxies
+                modules.ip-forwarding = true
+                ip-forwarding.mode = MODERN
+                ip-forwarding.online-mode = true
+                ip-forwarding.secret = "s3cr3t"
+                """);
+        assertThat(read(s, "server.properties")).contains("online-mode=false");
+
+        Path old = Files.createDirectories(dir.resolve("old"));
+        new ConfigPatcher().apply(m("sponge", "1.12.2", "modern"), old.toFile());
+        assertThat(read(old, "config/sponge/global.conf")).contains("sponge.bungeecord.ip-forwarding = true");
+        Path none = Files.createDirectories(dir.resolve("none"));
+        new ConfigPatcher().apply(m("sponge", "1.21.10", "none"), none.toFile());
+        assertThat(none.resolve("config/sponge/sponge.conf")).doesNotExist();
+    }
+
+    @Test
     void legacySpigotEnablesBungeecord() throws Exception {
         Path s = server();
         Files.writeString(s.resolve("spigot.yml"), "settings:\n  debug: false\n  bungeecord: false\n");
