@@ -41,8 +41,8 @@ Idées non planifiées, ouvertes aux contributions.
 
 | Version | Date | Apports principaux |
 |---|---|---|
-| v0.11.0 | 2026-12-17 | Liste Tab et tableau des scores du réseau, blocs colorés, skin des PNJ, import CloudPerms |
 | v0.12.0 | 2026-12-17 | Plusieurs proxies Bedrock, Sponge, KEDA, traçage OpenTelemetry, snapshots CSI, stockage S3 |
+| v0.11.0 | 2026-12-17 | Liste Tab et tableau des scores du réseau, blocs colorés, skin des PNJ, import CloudPerms |
 | v0.10.0 | 2026-12-17 | Mise à jour directe depuis toute version, sauvegardes incrémentales, registre des joueurs signé |
 | v0.9.1 | 2026-12-17 | Connexion `admin` : NATS externe sans authentification, mot de passe perdu |
 | v0.9.0 | 2026-12-17 | Événements et registre des services signés |
