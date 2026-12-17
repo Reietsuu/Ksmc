@@ -24,5 +24,7 @@ public class ServiceReport {
     /** Séries de plugins écartées de ce rapport au-delà de la limite. */
     public int metricsDropped;
     public Map<String, String> properties = new LinkedHashMap<String, String>();
+    /** Proxy : voir {@link ServiceInfo#playerKey}. */
+    public String playerKey;
     public long timestamp = System.currentTimeMillis();
 }

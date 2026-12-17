@@ -9,8 +9,10 @@ import io.ksmc.wire.messaging.SignedValue;
 import io.ksmc.wire.messaging.Subscription;
 import java.security.PrivateKey;
 import java.security.PublicKey;
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -100,6 +102,18 @@ final class Signatures {
         } catch (JsonParseException e1) {
             return null;
         }
+    }
+
+    /** Entrées authentiques parmi {@code raw}. */
+    List<KeyValueApi.Entry> verified(List<KeyValueApi.Entry> raw, String bucket) {
+        List<KeyValueApi.Entry> out = new ArrayList<KeyValueApi.Entry>();
+        for (KeyValueApi.Entry e : raw) {
+            SignedValue v = open(e, bucket);
+            if (v != null && v.payload != null) {
+                out.add(new KeyValueApi.Entry(e.key, v.payload.getBytes(NatsMessaging.UTF8), e.revision));
+            }
+        }
+        return out;
     }
 
     KeyValueApi bucket(KeyValueApi raw, String bucket) {

@@ -34,6 +34,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
+import java.security.KeyPair;
 import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.time.Duration;
@@ -61,6 +62,8 @@ public final class NatsMessaging implements MessagingTransport {
     private volatile int replicas = 1;
     /** {@code null} : ni signature ni vérification. */
     private volatile Signatures signatures;
+    /** {@code null} : bucket {@code players} ni signé ni vérifié. */
+    private volatile SignedPlayers players;
 
     private NatsMessaging(Identity identity, Connection connection) {
         this.identity = identity;
@@ -112,6 +115,13 @@ public final class NatsMessaging implements MessagingTransport {
     /** Controller : signe les événements et le bucket {@code services}, et vérifie ce qu'il relit. */
     public NatsMessaging withSigning(PrivateKey privateKey, PublicKey publicKey) {
         signatures = new Signatures(privateKey, publicKey);
+        players = new SignedPlayers(this, privateKey, null, publicKey);
+        return this;
+    }
+
+    /** Proxy, après {@link #withVerification} : signe les entrées de ses joueurs avec sa propre clé. */
+    public NatsMessaging withPlayerKey(KeyPair key, PublicKey controllerKey) {
+        players = new SignedPlayers(this, key.getPrivate(), key.getPublic(), controllerKey);
         return this;
     }
 
@@ -141,7 +151,11 @@ public final class NatsMessaging implements MessagingTransport {
 
     @Override
     public KeyValueApi keyValue(String bucket) {
-        KeyValueApi kv = new NatsKeyValue(keyValueOf(bucket));
+        NatsKeyValue kv = new NatsKeyValue(keyValueOf(bucket));
+        SignedPlayers p = players;
+        if (p != null && BridgeSubjects.PLAYERS_BUCKET.equals(bucket)) {
+            return p.bucket(kv);
+        }
         Signatures s = signatures;
         return s != null && BridgeSubjects.SERVICES_BUCKET.equals(bucket) ? s.bucket(kv, bucket) : kv;
     }
@@ -156,7 +170,13 @@ public final class NatsMessaging implements MessagingTransport {
 
     /** Toutes les entrées d'un bucket, lues en un seul passage (et non une requête par clé). */
     public java.util.List<KeyValueApi.Entry> entries(String bucket) {
-        return new NatsKeyValue(keyValueOf(bucket)).entries();
+        NatsKeyValue kv = new NatsKeyValue(keyValueOf(bucket));
+        SignedPlayers p = players;
+        if (p != null && BridgeSubjects.PLAYERS_BUCKET.equals(bucket)) {
+            return p.entries(kv);
+        }
+        Signatures s = signatures;
+        return s != null && BridgeSubjects.SERVICES_BUCKET.equals(bucket) ? s.verified(kv.entries(), bucket) : kv.entries();
     }
 
     @Override

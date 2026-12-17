@@ -20,8 +20,7 @@ Un correctif urgent (sécurité, panne) sort tout de suite, dans une version `0.
 - [ ] **Snapshots de volumes** (CSI), quand le stockage du cluster les permet.
 - [ ] **Templates et artefacts directement sur S3**, sans volume partagé (base :
   [copie des sauvegardes](USAGE.md#copie-des-sauvegardes-hors-du-cluster)).
-- [ ] **Registre des joueurs protégé** : dernière donnée encore falsifiable par un plugin malveillant
-  ([limites connues](MESSAGING.md#sécurité)).
+- [x] **Registre des joueurs protégé** contre un plugin malveillant ([sécurité](MESSAGING.md#sécurité)).
 
 **Terminé quand** : la CI met à jour un réseau depuis chaque version prise en charge, et restaure une sauvegarde incrémentale.
 

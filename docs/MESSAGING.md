@@ -136,12 +136,14 @@ isolation entre eux.
 - NATS limite qui publie, mais un plugin malveillant peut faire relayer un message par JetStream ou par un composant
   qui répond à une requête. Les commandes console, rapports, annonces et actions joueurs écartent ces messages. Les
   événements cloud et les buckets `services`, `permissions`, `signs`, `sanctions`, `queue`, `tablist` et `party` sont signés
-  par le controller : ce qui est faux, altéré ou rejoué est ignoré. Seul le bucket `players` reste exposé.
+  par le controller : ce qui est faux, altéré ou rejoué est ignoré. Le bucket `players` est signé par chaque proxy, avec une clé créée à son
+  démarrage et publiée dans `services`.
+- **Proxies démarrés avant la v0.10** : ils ne signent pas, et leurs entrées sont acceptées telles quelles. Les redémarrer après la mise à jour.
 - Un client NATS externe à Ksmc lit les événements sans vérifier leur signature (en-tête `Ksmc-Signature`).
-- Les horloges du controller et de NATS doivent concorder à 2 minutes près, sinon les événements sont ignorés (un
-  avertissement `event ignored` apparaît dans le journal).
+- Les horloges du controller, des proxies et de NATS doivent concorder à 2 minutes près, sinon les événements ou les joueurs sont ignorés
+  (avertissement `event ignored` ou `player entry ignored` dans le journal).
 - Le champ `sender` d'un message de channel est déclaré par l'émetteur : ne pas s'y fier pour accorder un droit.
-- Un proxy peut écrire toutes les entrées du bucket `players`.
+- Un proxy peut écrire toutes les entrées du bucket `players`, mais seulement en son propre nom.
 
 - L'isolation entre namespaces repose sur les sujets ; pour des locataires mutuellement
 hostiles, utiliser des installations NATS séparées (`nats.enabled=false`, `nats.externalUrl`).

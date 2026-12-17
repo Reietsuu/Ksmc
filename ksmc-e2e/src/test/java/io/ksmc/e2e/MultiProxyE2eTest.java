@@ -15,6 +15,7 @@ import io.ksmc.messaging.nats.NatsMessaging;
 import io.ksmc.wire.Wire;
 import io.ksmc.wire.bridge.BridgeSubjects;
 import io.ksmc.wire.bridge.PlayerInfo;
+import io.ksmc.wire.messaging.SignedValue;
 import io.ksmc.wire.messaging.Identity;
 import java.nio.charset.StandardCharsets;
 import java.net.http.HttpResponse;
@@ -38,6 +39,11 @@ class MultiProxyE2eTest {
         natsForward = CLIENT.services().inNamespace(NAMESPACE).withName("ksmc-nats").portForward(4222);
         controller = NatsMessaging.connect(Identity.controller(NAMESPACE), "nats://127.0.0.1:" + natsForward.getLocalPort(),
                 "controller", secret("controller-password"));
+        // Les proxies ignorent une entrée de joueur non signée : signer comme le controller.
+        var signing = CLIENT.secrets().inNamespace(NAMESPACE).withName("ksmc-signing-key").require().getData();
+        controller.withSigning(java.security.KeyFactory.getInstance("EC").generatePrivate(
+                new java.security.spec.PKCS8EncodedKeySpec(decodeTwice(signing.get("key")))),
+                SignedValue.publicKey(new String(java.util.Base64.getDecoder().decode(signing.get("public")), StandardCharsets.UTF_8)));
         task("""
                 apiVersion: ksmc.io/v1alpha1
                 kind: ServiceTask
@@ -77,6 +83,11 @@ class MultiProxyE2eTest {
                 .stream().noneMatch(p -> p.getMetadata().getName().startsWith("e2em-")));
         controller.close();
         natsForward.close();
+    }
+
+    /** La clé est en base64 dans la donnée, elle-même en base64, du Secret. */
+    static byte[] decodeTwice(String data) {
+        return java.util.Base64.getDecoder().decode(java.util.Base64.getDecoder().decode(data));
     }
 
     /** UUID d'un joueur hors ligne (identique sur tous les proxies). */
