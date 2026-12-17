@@ -70,6 +70,13 @@ final class Runner {
             public void send(String command) throws IOException {
                 if (command.startsWith(DEPLOY_COMMAND)) {
                     deployNow(command.substring(DEPLOY_COMMAND.length()).trim());
+                } else if (command.startsWith(BackupRequest.FREEZE)) {
+                    backup.freeze(Integer.parseInt(command.substring(BackupRequest.FREEZE.length()).trim()),
+                            "server".equals(manifest.environment));
+                } else if (command.equals(BackupRequest.FREEZE_READY)) {
+                    backup.requireFrozen();
+                } else if (command.equals(BackupRequest.THAW)) {
+                    backup.thaw();
                 } else if (command.startsWith(BackupRequest.COMMAND)) {
                     backup.start(Wire.fromJson(command.substring(BackupRequest.COMMAND.length()), BackupRequest.class),
                             "server".equals(manifest.environment));

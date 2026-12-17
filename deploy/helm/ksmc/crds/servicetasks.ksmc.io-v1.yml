@@ -91,6 +91,9 @@ spec:
                 type: "object"
               backup:
                 properties:
+                  archives:
+                    default: true
+                    type: "boolean"
                   excludes:
                     items:
                       type: "string"
@@ -108,9 +111,20 @@ spec:
                   timeZone:
                     default: "UTC"
                     type: "string"
+                  volumeSnapshots:
+                    properties:
+                      className:
+                        type: "string"
+                      keep:
+                        minimum: 1.0
+                        type: "integer"
+                    type: "object"
                 required:
                 - "schedule"
                 type: "object"
+                x-kubernetes-validations:
+                - message: "archives: false requires volumeSnapshots"
+                  rule: "!has(self.archives) || self.archives || has(self.volumeSnapshots)"
               bridge:
                 properties:
                   enabled:

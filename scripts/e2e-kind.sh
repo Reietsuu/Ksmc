@@ -141,6 +141,9 @@ KSMC_PASSWORD=e2e-admin-password scripts/testing-md.sh
 step "Autoscaling avec KEDA"
 NAMESPACE="$NAMESPACE" KSMC_PASSWORD=e2e-admin-password scripts/e2e-keda.sh
 
+step "Snapshots CSI"
+NAMESPACE="$NAMESPACE" KSMC_PASSWORD=e2e-admin-password scripts/e2e-snapshots.sh
+
 step "Haute disponibilité"
 # Place libérée avant d'installer la seconde instance (les CRDs, hors release, restent).
 kubectl -n "$NAMESPACE" delete mctask,mcsvc --all --timeout=180s >/dev/null

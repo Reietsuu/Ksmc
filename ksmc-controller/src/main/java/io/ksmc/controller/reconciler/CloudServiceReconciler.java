@@ -150,6 +150,11 @@ public final class CloudServiceReconciler implements Reconciler<CloudService> {
             }
             return null;
         }
+        String snapshotRestore = svc.getMetadata().getAnnotations() == null ? null
+                : svc.getMetadata().getAnnotations().get(Ksmc.ANNOTATION_RESTORE_SNAPSHOT);
+        if (snapshotRestore != null && spec.staticService) {
+            return restoreSnapshot(svc, pod, status, snapshotRestore);
+        }
         if (pod == null) {
             return createPodIfAllowed(svc, status);
         }
@@ -269,6 +274,65 @@ public final class CloudServiceReconciler implements Reconciler<CloudService> {
             }
         }
         return out;
+    }
+
+    /**
+     * Restauration d'un snapshot CSI ({@code ksmc.io/restore-snapshot = <snapshot>@<millis>}) : arrêt du Pod, suppression du volume,
+     * nouveau volume créé depuis le snapshot (il porte la même valeur), puis démarrage normal.
+     */
+    private Duration restoreSnapshot(CloudService svc, Pod pod, CloudServiceStatus status, String request) {
+        String ns = svc.getMetadata().getNamespace();
+        String snapshot = request.substring(0, request.lastIndexOf('@') < 0 ? request.length() : request.lastIndexOf('@'));
+        set(status, Phase.Preparing, "RestoringSnapshot", snapshot);
+        if (pod != null) {
+            if (pod.getMetadata().getDeletionTimestamp() == null) {
+                client.pods().inNamespace(ns).withName(pod.getMetadata().getName()).delete();
+            }
+            return Duration.ofSeconds(3);
+        }
+        String pvcName = PodFactory.pvcName(svc);
+        var pvc = client.persistentVolumeClaims().inNamespace(ns).withName(pvcName).get();
+        String marker = "ksmc.io/restored-from";
+        if (pvc != null && pvc.getMetadata().getAnnotations() != null && request.equals(pvc.getMetadata().getAnnotations().get(marker))) {
+            client.resources(CloudService.class).inNamespace(ns).withName(svc.getMetadata().getName()).edit(s -> {
+                s.getMetadata().getAnnotations().remove(Ksmc.ANNOTATION_RESTORE_SNAPSHOT);
+                return s;
+            });
+            svc.getMetadata().getAnnotations().remove(Ksmc.ANNOTATION_RESTORE_SNAPSHOT);
+            events.normal(svc, "SnapshotRestored", snapshot);
+            return Duration.ofSeconds(1);
+        }
+        if (pvc != null) {
+            if (pvc.getMetadata().getDeletionTimestamp() == null) {
+                client.persistentVolumeClaims().inNamespace(ns).withName(pvcName).delete();
+            }
+            return Duration.ofSeconds(3);
+        }
+        var info = io.ksmc.controller.backup.VolumeSnapshots.info(client.genericKubernetesResources(
+                io.ksmc.controller.backup.VolumeSnapshots.CONTEXT).inNamespace(ns).withName(snapshot).get());
+        if (info == null || !info.ready()) {
+            set(status, Phase.Preparing, "RestoringSnapshot", "waiting for volume snapshot " + snapshot);
+            return Duration.ofSeconds(10);
+        }
+        var storage = svc.getSpec().storage;
+        Quantity size = new Quantity(storage == null ? "2Gi" : storage.size);
+        if (info.restoreSize() != null && Quantity.getAmountInBytes(new Quantity(info.restoreSize()))
+                .compareTo(Quantity.getAmountInBytes(size)) > 0) {
+            size = new Quantity(info.restoreSize());
+        }
+        var restored = new PersistentVolumeClaimBuilder()
+                .withNewMetadata().withName(pvcName)
+                    .addToLabels(Ksmc.LABEL_SERVICE, svc.getMetadata().getName())
+                    .addToLabels(Ksmc.LABEL_MANAGED_BY, Ksmc.MANAGED_BY)
+                    .addToAnnotations(marker, request)
+                .endMetadata()
+                .withNewSpec().withAccessModes("ReadWriteOnce")
+                    .withStorageClassName(storage == null ? null : storage.storageClassName)
+                    .withNewDataSource().withApiGroup("snapshot.storage.k8s.io").withKind("VolumeSnapshot").withName(snapshot).endDataSource()
+                    .withNewResources().addToRequests("storage", size).endResources()
+                .endSpec().build();
+        client.persistentVolumeClaims().inNamespace(ns).resource(restored).create();
+        return Duration.ofSeconds(2);
     }
 
     /** Proxy Bedrock parmi plusieurs : son Service UDP, supprimé avec lui. */

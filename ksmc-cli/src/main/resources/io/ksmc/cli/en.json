@@ -178,5 +178,13 @@
   "UUID": "UUID",
   "VERSION": "VERSION",
   "ÂGE": "AGE",
-  "ÉTAT": "STATE"
+  "ÉTAT": "STATE",
+  "Snapshots CSI du volume des services statiques": "CSI volume snapshots of static services",
+  "Nom donné par « list »": "Name given by \"list\"",
+  "Lister, du plus récent au plus ancien": "List, newest first",
+  "Prendre un snapshot maintenant (les écritures du serveur sont suspendues le temps de le prendre)": "Take a snapshot now (server writes are suspended while it is taken)",
+  "Restaurer : le service s'arrête, son volume est recréé depuis le snapshot, puis il redémarre": "Restore: the service stops, its volume is recreated from the snapshot, then it restarts",
+  "Supprimer un snapshot": "Delete a snapshot",
+  "SNAPSHOT": "SNAPSHOT",
+  "PRÊT": "READY"
 }

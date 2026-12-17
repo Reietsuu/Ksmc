@@ -56,6 +56,31 @@ class BackupTest {
     }
 
     @Test
+    void freezeSuspendsWritesUntilThawOrTimeout() throws Exception {
+        Backup b = backup("http://localhost:1");
+        b.freeze(30, true);
+        RunnerTest.await(() -> {
+            try {
+                b.requireFrozen();
+                return true;
+            } catch (IOException e) {
+                return false;
+            }
+        });
+        assertThat(console).containsExactly("save-off", "save-all flush");
+        assertThatThrownBy(() -> b.start(request("20261214-030000"), true)).hasMessageContaining("already running");
+        b.thaw();
+        RunnerTest.await(() -> console.contains(Backup.SAVE_ON));
+        assertThatThrownBy(b::requireFrozen).isInstanceOf(IOException.class);
+
+        console.clear();
+        b.freeze(1, true);
+        RunnerTest.await(() -> console.contains(Backup.SAVE_ON));
+        assertThat(console).as("reprise seule").containsExactly("save-off", "save-all flush", "save-on");
+        assertThatThrownBy(() -> b.freeze(0, true)).isInstanceOf(IOException.class);
+    }
+
+    @Test
     void archivesWithSavesPausedThenResumesThem() throws Exception {
         try (FakeControllerServer controller = new FakeControllerServer()) {
             Backup b = backup(controller.url());

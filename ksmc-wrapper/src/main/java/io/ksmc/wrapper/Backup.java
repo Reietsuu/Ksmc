@@ -108,6 +108,79 @@ final class Backup {
         }
     }
 
+    private volatile boolean frozen;
+    private final Object thawed = new Object();
+    private volatile boolean thawRequested;
+
+    /**
+     * Suspend les écritures pour un snapshot du volume, en arrière-plan. Les écritures reprennent à {@link #thaw()} ou après
+     * {@code seconds} au plus : un controller qui disparaît ne laisse pas le serveur sans sauvegarde.
+     */
+    void freeze(final int seconds, final boolean minecraftServer) throws IOException {
+        if (seconds < 1 || seconds > 600) {
+            throw new IOException("invalid freeze duration");
+        }
+        if (!running.compareAndSet(false, true)) {
+            throw new IOException("a backup is already running");
+        }
+        thawRequested = false;
+        frozen = false;
+        Thread t = new Thread(new Runnable() {
+            public void run() {
+                long deadline = System.currentTimeMillis() + seconds * 1000L;
+                try {
+                    if (minecraftServer) {
+                        savesPaused = true;
+                        console.send(SAVE_OFF);
+                        console.send(SAVE_ALL);
+                        settle(excludes(null));
+                    }
+                    frozen = true;
+                    synchronized (thawed) {
+                        while (!thawRequested && System.currentTimeMillis() < deadline) {
+                            thawed.wait(Math.max(1, deadline - System.currentTimeMillis()));
+                        }
+                    }
+                    if (!thawRequested) {
+                        Log.warn("snapshot : reprise des écritures après " + seconds + " s sans réponse du controller");
+                    }
+                } catch (Exception e) {
+                    Log.warn("snapshot : " + e);
+                } finally {
+                    frozen = false;
+                    resumeSaves();
+                    running.set(false);
+                }
+            }
+        }, "ksmc-freeze");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    void requireFrozen() throws IOException {
+        if (!frozen) {
+            throw new IOException("writes are not suspended yet");
+        }
+    }
+
+    void thaw() {
+        synchronized (thawed) {
+            thawRequested = true;
+            thawed.notifyAll();
+        }
+    }
+
+    private void resumeSaves() {
+        if (savesPaused) {
+            savesPaused = false;
+            try {
+                console.send(SAVE_ON);
+            } catch (IOException ignored) {
+                // serveur arrêté
+            }
+        }
+    }
+
     /** Attend que le serveur ait fini d'écrire : le wrapper ne lit pas la console, il observe les fichiers. */
     private void settle(List<String> excludes) throws InterruptedException {
         long last = IoUtil.fingerprint(env.serverDir, excludes);

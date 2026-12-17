@@ -11,6 +11,10 @@ rules:
   - apiGroups: [""]
     resources: [pods, pods/log, persistentvolumeclaims, services, secrets, configmaps, serviceaccounts]
     verbs: [get, list, watch, create, update, patch, delete]
+  # Snapshots CSI des volumes (spec.backup.volumeSnapshots) ; sans le CRD installé, la règle ne sert à rien.
+  - apiGroups: [snapshot.storage.k8s.io]
+    resources: [volumesnapshots]
+    verbs: [get, list, watch, create, delete]
   - apiGroups: [""]
     resources: [pods/attach]
     verbs: [create, get]
