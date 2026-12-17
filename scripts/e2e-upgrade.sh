@@ -82,6 +82,10 @@ POD=$(k get mcsvc keep-1 -o jsonpath='{.status.podName}')
 k exec "$POD" -c server -- sh -c 'echo "données d avant la mise à jour" > /server/marker.txt'
 UID_BEFORE=$(k get mcsvc keep-1 -o jsonpath='{.metadata.uid}')
 PVC_BEFORE=$(k get pvc -o name | sort)
+# Compte admin (empreinte du mot de passe) et données du controller.
+admin_hash() { k get secret ksmc-accounts -o jsonpath='{.data.accounts\.json}' | base64 -d | jq -er .users.admin.passwordHash; }
+ADMIN_BEFORE=$(admin_hash)
+k exec deploy/ksmc-controller -- sh -c 'echo "données du controller" > /data/marker.txt'
 
 step "Build des images courantes"
 ./gradlew -q :ksmc-controller:installDist :ksmc-wrapper:jar
@@ -92,19 +96,24 @@ kind load docker-image --name "$CLUSTER" "ghcr.io/reietsuu/ksmc-controller:$TAG"
 step "Mise à jour vers la version courante"
 helm dependency update deploy/helm/ksmc >/dev/null
 kubectl apply --server-side --force-conflicts -f deploy/helm/ksmc/crds/ >/dev/null
-helm upgrade ksmc deploy/helm/ksmc -n "$NAMESPACE" --skip-crds \
+# Comme dans la documentation : les réglages de l'installation sont gardés.
+helm upgrade ksmc deploy/helm/ksmc -n "$NAMESPACE" --skip-crds --reset-then-reuse-values \
   --set controller.image.tag="$TAG" --set controller.image.pullPolicy=Never \
-  --set runtime.image.tag="$TAG" --set minecraft.acceptEula=true --wait --timeout 8m
+  --set runtime.image.tag="$TAG" --wait --timeout 8m
 k rollout status deployment/ksmc-controller --timeout=180s >/dev/null
 
 step "Vérifications"
 [[ "$(k get mcsvc keep-1 -o jsonpath='{.metadata.uid}')" == "$UID_BEFORE" ]] || fail "keep-1 a été recréé"
 [[ "$(k get pvc -o name | sort)" == "$PVC_BEFORE" ]] || fail "volumes modifiés"
+[[ "$(admin_hash)" == "$ADMIN_BEFORE" ]] || fail "compte admin modifié"
+k exec deploy/ksmc-controller -- grep -q "données du controller" /data/marker.txt || fail "données du controller perdues"
 # Le nouveau controller reprend le service ; si le Pod est recréé (nouvelle image), les données restent.
 sleep 20
 wait_running
-POD=$(k get mcsvc keep-1 -o jsonpath='{.status.podName}')
-k exec "$POD" -c server -- cat /server/marker.txt | grep -q "données d avant" || fail "fichier du service statique perdu"
+marker_ok() {
+  k exec "$(k get mcsvc keep-1 -o jsonpath='{.status.podName}')" -c server -- cat /server/marker.txt | grep "données d avant" >/dev/null
+}
+marker_ok || fail "fichier du service statique perdu"
 # Fonctionnalité de la version courante : métriques du controller (calculées peu après son démarrage).
 metrics_ok() {
   k exec deploy/ksmc-controller -- bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080; printf "GET /metrics HTTP/1.0\r\n\r\n" >&3; cat <&3' \
@@ -112,4 +121,12 @@ metrics_ok() {
 }
 for _ in $(seq 1 12); do metrics_ok && break; sleep 5; done
 metrics_ok || fail "métriques absentes après mise à jour"
-echo "service statique conservé (uid, volume, fichier), controller à jour"
+
+step "Redémarrage du service avec la version courante"
+k delete mcsvc keep-1 --timeout=180s >/dev/null
+for _ in $(seq 1 60); do k get mcsvc keep-1 >/dev/null 2>&1 && break; sleep 2; done
+wait_running
+image=$(k get pod "$(k get mcsvc keep-1 -o jsonpath='{.status.podName}')" -o jsonpath='{.spec.containers[?(@.name=="server")].image}')
+[[ "$image" == *":$TAG-java"* ]] || fail "service relancé avec une ancienne image : $image"
+marker_ok || fail "fichier du service statique perdu au redémarrage"
+echo "depuis $FROM : service statique, volumes, comptes et données du controller conservés"
