@@ -8,4 +8,4 @@
 - [x] 2.1 Corriger ou documenter les mises à jour qui échouent
 
 ## 3. Docs
-- [ ] 3.1 `docs/INSTALL.md`, feuille de route, CI verte
+- [x] 3.1 `docs/INSTALL.md`, feuille de route, CI verte
