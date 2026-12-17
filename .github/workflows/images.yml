@@ -16,37 +16,37 @@ jobs:
   programs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with: {distribution: temurin, java-version: "25"}
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
         with: {cache-read-only: true}
       - run: ./gradlew :ksmc-controller:installDist :ksmc-cli:installDist :ksmc-wrapper:jar
       # Archive tar : un artefact ne garde pas les droits d'exécution.
       - run: tar -cf programmes.tar ksmc-controller/build/install ksmc-cli/build/install ksmc-wrapper/build/libs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: {name: programmes, path: programmes.tar, retention-days: 3, if-no-files-found: error}
 
   controller:
     needs: programs
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with: {name: programmes}
       - run: tar -xf programmes.tar
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with: {registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}"}
       - id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/reietsuu/ksmc-controller
           tags: |
             type=sha
             type=edge,branch=main
             type=semver,pattern={{version}}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           file: docker/controller.Dockerfile
@@ -60,22 +60,22 @@ jobs:
     needs: programs
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with: {name: programmes}
       - run: tar -xf programmes.tar
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with: {registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}"}
       - id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/reietsuu/ksmc-cli
           tags: |
             type=sha
             type=edge,branch=main
             type=semver,pattern={{version}}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           file: docker/cli.Dockerfile
@@ -91,15 +91,15 @@ jobs:
         java: ["8", "17", "21", "25"]
         flavor: ["jre", "jdk"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with: {name: programmes}
       - run: tar -xf programmes.tar
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with: {registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}"}
       - id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/reietsuu/ksmc-runtime
           flavor: suffix=-java${{ matrix.java }}${{ matrix.flavor == 'jdk' && '-jdk' || '' }}
@@ -107,7 +107,7 @@ jobs:
             type=sha
             type=edge,branch=main
             type=semver,pattern={{version}}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           file: docker/runtime.Dockerfile

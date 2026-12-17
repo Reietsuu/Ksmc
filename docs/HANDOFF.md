@@ -21,6 +21,7 @@ Dernière mise à jour : 2026-12-17
 - Cache GitHub limité à 10 Go ; plein, il perd les dépendances et Maven Central répond 429. Seuls `build` et `E2E (scenarios)` y écrivent
   leur copie. Si un 429 persiste : `gh run rerun <id> --failed`.
 - La partie `modded` essaie les dernières versions de Minecraft : elle peut devenir rouge à la sortie d'une version, sans changement du code.
+- `gradle/actions` reste en v5 : le cache de la v6 est un composant propriétaire soumis aux conditions de Gradle.
 - GitHub Packages refuse de remplacer un fichier. `publishToGitHubPackages` reprend un envoi coupé : `gh run rerun <id> --failed` suffit.
 - La v0.6.0 est incomplète (pas de Maven) et la v0.7.0 fait planter NeoForge 26.1 et 26.2 : utiliser la v0.6.1 et la v0.7.1.
 
