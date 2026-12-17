@@ -30,4 +30,6 @@ lecture directe (`DIRECT.GET`), la réponse restant dans le compte du demandeur.
 - **Mise à jour** : les événements publiés avant elle (1 h au plus) ne sont plus rejouables.
 - **Rejeu pour un nouveau proxy** : l'entrée d'un service supprimé peut être recopiée pour un proxy qui démarre ensuite. Elle pointe vers
   l'ancienne adresse du service, jamais vers une adresse choisie.
+- **Rejeu pour un nouvel abonné** : un abonné connecté entre un événement et sa copie accepte la copie, pendant 2 min au plus. Le contenu
+  reste celui signé par le controller.
 - **Déni de service** : une entrée écrasée revient au rapport suivant (5 s) ; les bridges déjà connectés gardent la bonne entre-temps.
