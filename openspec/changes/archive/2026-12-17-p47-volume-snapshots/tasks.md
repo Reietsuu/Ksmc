@@ -4,4 +4,4 @@
 - [x] 1.2 Prise, rétention et restauration dans le controller + tests
 - [x] 1.3 API, CLI `ksmc service snapshot`, RBAC
 - [x] 1.4 `scripts/e2e-snapshots.sh` (csi-driver-host-path), docs
-- [ ] 1.5 CI verte
+- [x] 1.5 CI verte
