@@ -58,7 +58,7 @@ export function mount(root, api) {
       remove.addEventListener('click', () => run(() => call('DELETE', `npcs/${encodeURIComponent(n.id)}`)));
       const actions = document.createElement('td');
       actions.append(remove);
-      rows.insertRow().append(cell(n.task), cell(n.target), cell(n.type), cell(n.world), cell(`${n.x} ${n.y} ${n.z}`), actions);
+      rows.insertRow().append(cell(n.task), cell(n.target), cell(n.skin ? `${n.type} (${n.skin})` : n.type), cell(n.world), cell(`${n.x} ${n.y} ${n.z}`), actions);
     }
     npcs.replaceChildren(table);
   }

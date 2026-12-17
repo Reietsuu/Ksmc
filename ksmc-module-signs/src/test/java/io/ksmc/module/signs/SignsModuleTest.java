@@ -135,6 +135,14 @@ class SignsModuleTest {
         Map<String, String> query = new HashMap<>(Map.of("task", "lobby", "target", "bedwars", "world", "world", "x", "8.5", "y", "64",
                 "z", "0", "type", "iron_golem"));
         assertThat(call(Method.POST, "npcs", Map.of(), query).status()).isEqualTo(200);
+        query.put("skin", "Notch");
+        assertThat(call(Method.POST, "npcs", Map.of(), query).status()).as("skin sans mannequin").isEqualTo(400);
+        query.put("type", "mannequin");
+        assertThat(call(Method.POST, "npcs", Map.of(), query).status()).isEqualTo(200);
+        await(() -> bucket.values().stream().anyMatch(v -> v.contains("Notch")));
+        query.put("skin", "pas un pseudo");
+        assertThat(call(Method.POST, "npcs", Map.of(), query).status()).isEqualTo(400);
+        query.remove("skin");
         query.put("type", "x; y");
         assertThat(call(Method.POST, "npcs", Map.of(), query).status()).isEqualTo(400);
         query.put("x", "NaN");
@@ -205,6 +213,11 @@ class SignsModuleTest {
         module.onConfigChanged(json("{\"layouts\": {\"online\": [\"{name}\"]}, \"hiddenStates\": [\"END\"]}"));
         await(() -> bucket.getOrDefault("settings", "").contains("END"));
         assertThat(bucket.get("settings")).contains("{name}").doesNotContain("INGAME");
+        module.onConfigChanged(json("{\"blocks\": {\"online\": \"lime\"}}"));
+        await(() -> bucket.get("settings").contains("lime"));
+        for (String bad : new String[] {"{\"blocks\": {\"open\": \"lime\"}}", "{\"blocks\": {\"online\": \"vert\"}}"}) {
+            assertThatThrownBy(() -> module.onConfigChanged(json(bad))).hasMessageContaining("blocks.");
+        }
         assertThatThrownBy(() -> module.onConfigChanged(json("{\"layouts\": {\"open\": []}}"))).hasMessageContaining("open");
         assertThatThrownBy(() -> module.onConfigChanged(json("{\"layouts\": {\"full\": [1,2,3,4,5]}}"))).hasMessageContaining("4 lignes");
         module.onDisable();

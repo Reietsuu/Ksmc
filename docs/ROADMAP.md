@@ -16,7 +16,7 @@ Un correctif urgent (sécurité, panne) sort tout de suite, dans une version `0.
 
 - [x] **Tablist** : joueurs de tout le réseau ([module `tablist`](TABLIST.md)).
 - [x] **Tableau des scores** commun au réseau, sur les serveurs Bukkit ([réglages](TABLIST.md#tableau-des-scores)).
-- [ ] **PNJ** avec skin de joueur ; blocs colorés derrière les panneaux ([module `signs`](SIGNS.md)).
+- [x] **PNJ** avec skin de joueur ; blocs colorés derrière les panneaux ([module `signs`](SIGNS.md)).
 - [ ] **Import CloudPerms** ; import LuckPerms validé avec un vrai export, donc plus « expérimental »
   ([module `permissions`](PERMISSIONS.md)).
 

@@ -35,8 +35,11 @@ public final class SignBoard {
         public final String situation;
         /** Quatre lignes, codes de couleur {@code &}. */
         public final List<String> lines;
+        /** Couleur du bloc qui porte le panneau, ou {@code null} : inchangé. */
+        public final String color;
 
-        View(SignInfo sign, ServiceInfo service, String situation, List<String> lines) {
+        View(SignInfo sign, ServiceInfo service, String situation, List<String> lines, String color) {
+            this.color = color;
             this.sign = sign;
             this.service = service;
             this.situation = situation;
@@ -133,7 +136,7 @@ public final class SignBoard {
             }
             String text = String.valueOf(settings.npcText).replace("{task}", n.target).replace("{online}", String.valueOf(online))
                     .replace("{services}", String.valueOf(candidates.size()));
-            out.add(new NpcView(n, text, new View(null, best, situation(best), Collections.<String>emptyList())));
+            out.add(new NpcView(n, text, new View(null, best, situation(best), Collections.<String>emptyList(), null)));
         }
         return out;
     }
@@ -188,7 +191,8 @@ public final class SignBoard {
             for (int l = 0; l < 4; l++) {
                 lines.add(fill(settings.line(situation, l), s, service));
             }
-            out.add(new View(s, service, situation, Collections.unmodifiableList(lines)));
+            out.add(new View(s, service, situation, Collections.unmodifiableList(lines),
+                    settings.blocks == null ? null : settings.blocks.get(situation)));
         }
     }
 

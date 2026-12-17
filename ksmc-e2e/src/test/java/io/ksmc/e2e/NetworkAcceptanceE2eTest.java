@@ -150,12 +150,16 @@ class NetworkAcceptanceE2eTest {
         int x = (int) Math.floor(client.position()[0]) + 1;
         int y = (int) Math.floor(client.position()[1]) + 1;
         int z = (int) Math.floor(client.position()[2]);
-        command(from, "execute " + bot + " ~ ~ ~ setblock " + x + " " + (y - 1) + " " + z + " stone");
+        command(from, "execute " + bot + " ~ ~ ~ setblock " + x + " " + (y - 1) + " " + z + " wool");
         command(from, "execute " + bot + " ~ ~ ~ setblock " + x + " " + y + " " + z + " standing_sign");
         HttpResponse<String> created = api.call("POST", "/api/v1/modules/signs/signs?task=e2ea-legacy&target=e2ea-legacy&world=world&x="
                 + x + "&y=" + y + "&z=" + z, api.admin(), null);
         assertThat(created.statusCode()).as(created.body()).isEqualTo(200);
         await(bot + " : panneau de " + to + " sur " + from, Duration.ofSeconds(30), () -> client.sign(x, y, z).contains(to));
+        await(bot + " : bloc du panneau vert sur " + from, Duration.ofSeconds(30), () -> {
+            command(from, "testforblock " + x + " " + (y - 1) + " " + z + " wool 5");
+            return logs(from).contains("Successfully found the block at " + x + "," + (y - 1) + "," + z);
+        });
         client.click(x, y, z);
         await(bot + " envoyé sur " + to + " par le panneau", Duration.ofSeconds(30), () -> player(bot) != null
                 && to.equals(player(bot).path("server").asText()));
@@ -258,6 +262,15 @@ class NetworkAcceptanceE2eTest {
             String log = logs(service);
             return log.lastIndexOf("Test failed") > log.lastIndexOf("Test passed");
         });
+
+        created = api.call("POST", "/api/v1/modules/signs/npcs?task=e2ea-lobby&target=e2ea-legacy&world=world&x=0.5&y=200&z=0.5"
+                + "&type=mannequin&skin=Notch", api.admin(), null);
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(200);
+        await("mannequin avec son skin sur " + service, Duration.ofSeconds(40), () -> {
+            command(service, "data get entity @e[type=mannequin,limit=1] profile");
+            return logs(service).lines().anyMatch(l -> l.contains("has the following entity data") && l.contains("Notch"));
+        });
+        api.call("DELETE", "/api/v1/modules/signs/npcs/" + ApiClient.json(created).path("id").asText(), api.admin(), null);
     }
 
     /** Commandes tapées dans la console du proxy : elles passent par une demande prouvée au module. */
@@ -329,8 +342,8 @@ class NetworkAcceptanceE2eTest {
                     apiVersion: ksmc.io/v1alpha1
                     kind: KsmcModule
                     metadata: {name: %s}
-                    spec: {source: {builtin: %s}}
-                    """.formatted(module, module));
+                    spec: {source: {builtin: %s}%s}
+                    """.formatted(module, module, module.equals("signs") ? ", config: {blocks: {online: lime}}" : ""));
         }
         await("modules actifs", Duration.ofMinutes(1), () -> api.call("GET", "/api/v1/modules/permissions/groups",
                 api.admin(), null).statusCode() == 200

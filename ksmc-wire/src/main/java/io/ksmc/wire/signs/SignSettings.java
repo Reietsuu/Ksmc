@@ -16,6 +16,11 @@ public class SignSettings {
 
     /** Situation → quatre lignes ; codes {@code &} et {@code {name} {task} {online} {max} {state} {motd}}. */
     public Map<String, List<String>> layouts = new LinkedHashMap<String, List<String>>();
+    /** Couleurs de Minecraft, dans l'ordre de leurs numéros d'avant la version 1.13. */
+    public static final List<String> COLORS = java.util.Collections.unmodifiableList(Arrays.asList("white", "orange", "magenta",
+            "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"));
+    /** Situation → couleur du bloc qui porte le panneau, s'il est déjà teint ; absente : bloc inchangé. */
+    public Map<String, String> blocks = new LinkedHashMap<String, String>();
     /** Nom affiché au-dessus des PNJ : {@code {task} {online} {services}}, somme des services proposés. */
     public String npcText = "&a&l{task} &7({online} joueurs)";
     /** États de service jamais proposés. */
