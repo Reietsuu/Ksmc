@@ -1,26 +1,15 @@
 # Feuille de route
 
-Dernière version publiée : **v0.10.0**. Ce document dit ce qui est prévu, dans quelle version, et à quoi on saura que c'est fini.
+Dernière version publiée : **v0.11.0**. Ce document dit ce qui est prévu, dans quelle version, et à quoi on saura que c'est fini.
 
 | Version | Objectif | État |
 |---|---|---|
-| [v0.11.0](#v0110--expérience-de-jeu) | Enrichir ce que voient les joueurs | prévue |
 | [v0.12.0](#v0120--plus-grands-réseaux) | Tenir et surveiller de plus grands réseaux | prévue |
 | [v1.0.0](#v100--version-stable) | Garantir la stabilité | prévue |
 | [Après la v1.0](#après-la-v10) | Chantiers lourds | idées |
 
 Il n'y a pas de date : une version sort quand ses objectifs sont atteints. L'ordre et le contenu peuvent changer selon les retours.
 Un correctif urgent (sécurité, panne) sort tout de suite, dans une version `0.x.y`.
-
-## v0.11.0 — Expérience de jeu
-
-- [x] **Tablist** : joueurs de tout le réseau ([module `tablist`](TABLIST.md)).
-- [x] **Tableau des scores** commun au réseau, sur les serveurs Bukkit ([réglages](TABLIST.md#tableau-des-scores)).
-- [x] **PNJ** avec skin de joueur ; blocs colorés derrière les panneaux ([module `signs`](SIGNS.md)).
-- [x] **Import CloudPerms**, expérimental ([module `permissions`](PERMISSIONS.md#venir-de-cloudnet-cloudperms)).
-- [ ] **Imports validés** avec un vrai export LuckPerms et de vraies données CloudNet, donc plus « expérimentaux ».
-
-**Terminé quand** : chaque nouveauté a été essayée en jeu avec un vrai client.
 
 ## v0.12.0 — Plus grands réseaux
 
@@ -38,6 +27,7 @@ Un correctif urgent (sécurité, panne) sort tout de suite, dans une version `0.
 
 Aucune grande nouveauté : cette version fige ce qui existe.
 
+- [ ] **Imports validés** avec un vrai export LuckPerms et de vraies données CloudNet, donc plus « expérimentaux ».
 - [ ] **Ressources Kubernetes en `ksmc.io/v1`**, avec conversion automatique depuis `v1alpha1`.
 - [ ] **API REST, API des modules et des plugins figées** : plus de rupture avant une v2.
 - [ ] **Essais réels terminés** : client Java récent, client Bedrock, connexion unique dans un navigateur, sauvegarde vers un vrai
@@ -62,6 +52,7 @@ Idées non planifiées, ouvertes aux contributions.
 
 | Version | Date | Apports principaux |
 |---|---|---|
+| v0.11.0 | 2026-12-17 | Liste Tab et tableau des scores du réseau, blocs colorés, skin des PNJ, import CloudPerms |
 | v0.10.0 | 2026-12-17 | Mise à jour directe depuis toute version, sauvegardes incrémentales, registre des joueurs signé |
 | v0.9.1 | 2026-12-17 | Connexion `admin` : NATS externe sans authentification, mot de passe perdu |
 | v0.9.0 | 2026-12-17 | Événements et registre des services signés |

@@ -4,10 +4,10 @@ Dernière mise à jour : 2026-12-17
 
 ## Où en est le projet
 
-- **v0.10.0** publiée le 2026-12-17. La suite est dans `docs/ROADMAP.md` : v0.11.0. PR empilées, CI verte, à merger dans l'ordre avec l'accord
-  du propriétaire : #74 (p39), #75 (p40), #76 (p41), puis la PR de `feat/p42-cloudperms-import` (p42). Les changes p01 à p38 sont archivés. L'historique est dans les
-  notes de version et dans `openspec/changes/archive/`.
+- **v0.11.0** : version préparée (PR `chore/release-v0.11.0`) ; le tag attend l'accord du propriétaire. La suite est dans `docs/ROADMAP.md` :
+  v0.12.0. Les changes p01 à p42 sont archivés. L'historique est dans les notes de version et dans `openspec/changes/archive/`.
 - **À essayer par le propriétaire** (il préviendra ; ne pas relancer) :
+  - client Java récent : liste Tab du réseau, tableau des scores, skin des PNJ, blocs derrière les panneaux (v0.11.0) ;
   - client Java récent : clic sur un panneau, permissions et mute sur Paper, transfert de joueurs entre proxies (1.20.5+) ;
   - client Bedrock ; connexion SSO dans un navigateur ; sauvegarde vers un vrai compte S3 ;
   - import d'un vrai `/lp export`, puis retirer la mention « expérimental » de `docs/PERMISSIONS.md`.
