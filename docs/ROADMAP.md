@@ -1,10 +1,9 @@
 # Feuille de route
 
-Dernière version publiée : **v0.9.1**. Ce document dit ce qui est prévu, dans quelle version, et à quoi on saura que c'est fini.
+Dernière version publiée : **v0.10.0**. Ce document dit ce qui est prévu, dans quelle version, et à quoi on saura que c'est fini.
 
 | Version | Objectif | État |
 |---|---|---|
-| [v0.10.0](#v0100--exploitation-sereine) | Mettre à jour et sauvegarder sans crainte | prévue |
 | [v0.11.0](#v0110--expérience-de-jeu) | Enrichir ce que voient les joueurs | prévue |
 | [v0.12.0](#v0120--plus-grands-réseaux) | Tenir et surveiller de plus grands réseaux | prévue |
 | [v1.0.0](#v100--version-stable) | Garantir la stabilité | prévue |
@@ -12,14 +11,6 @@ Dernière version publiée : **v0.9.1**. Ce document dit ce qui est prévu, dans
 
 Il n'y a pas de date : une version sort quand ses objectifs sont atteints. L'ordre et le contenu peuvent changer selon les retours.
 Un correctif urgent (sécurité, panne) sort tout de suite, dans une version `0.x.y`.
-
-## v0.10.0 — Exploitation sereine
-
-- [x] **Mises à jour** : montée de version testée depuis toutes les versions mineures ([détails](INSTALL.md#mettre-à-jour)).
-- [x] **Sauvegardes incrémentales** : ne copier que ce qui a changé ([sauvegardes actuelles](USAGE.md#sauvegardes)).
-- [x] **Registre des joueurs protégé** contre un plugin malveillant ([sécurité](MESSAGING.md#sécurité)).
-
-**Terminé quand** : la CI met à jour un réseau depuis chaque version prise en charge, et restaure une sauvegarde incrémentale.
 
 ## v0.11.0 — Expérience de jeu
 
@@ -70,6 +61,7 @@ Idées non planifiées, ouvertes aux contributions.
 
 | Version | Date | Apports principaux |
 |---|---|---|
+| v0.10.0 | 2026-12-17 | Mise à jour directe depuis toute version, sauvegardes incrémentales, registre des joueurs signé |
 | v0.9.1 | 2026-12-17 | Connexion `admin` : NATS externe sans authentification, mot de passe perdu |
 | v0.9.0 | 2026-12-17 | Événements et registre des services signés |
 | v0.8.0 | 2026-12-16 | Sauvegardes S3, tablist, groupes d'amis, signalements, PNJ, Bedrock, connexion unique, anglais |
