@@ -13,7 +13,7 @@ Un correctif urgent (sécurité, panne) sort tout de suite, dans une version `0.
 
 ## v0.12.0 — Plus grands réseaux
 
-- [ ] **Plusieurs proxies pour les joueurs Bedrock** (aujourd'hui : un seul par task).
+- [x] **Plusieurs proxies pour les joueurs Bedrock**, chacun avec son adresse UDP ([réglages](USAGE.md#joueurs-bedrock-téléphone-console-windows)).
 - [ ] **Autoscaling sur des métriques externes** (KEDA).
 - [ ] **Traçage** OpenTelemetry des réconciliations et de l'API.
 - [ ] **Sponge** dans le catalogue des logiciels.

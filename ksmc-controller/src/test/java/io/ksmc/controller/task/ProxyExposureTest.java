@@ -55,6 +55,7 @@ class ProxyExposureTest {
     @Test
     void bedrockOpensTcpAndUdpAndAdvertisesThePublicAddress() {
         ServiceTask t = task("""
+                maxServiceCount: 1
                 expose:
                   type: NodePort
                   bedrock: {nodePort: 30132, advertiseAddresses: [play.example.com, "203.0.113.5:40000", "2001:db8::1"]}
@@ -65,11 +66,44 @@ class ProxyExposureTest {
         assertThat(ProxyExposure.bedrockOptions(t.getSpec().expose, svc)).contains("-DgeyserTransport=nethernet",
                 "-DgeyserAdvertiseAddresses=play.example.com:30132,203.0.113.5:40000,[2001:db8::1]:30132");
 
-        ServiceTask lb = task("expose: {bedrock: {port: 19200}}");
+        ServiceTask lb = task("maxServiceCount: 1\nexpose: {bedrock: {port: 19200}}");
         var exposed = ProxyExposure.build(lb);
         assertThat(ProxyExposure.bedrockOptions(lb.getSpec().expose, exposed)).noneMatch(o -> o.contains("Advertise"));
         var ready = exposed.edit().withNewStatus().withNewLoadBalancer().addNewIngress().withIp("198.51.100.7").endIngress()
                 .endLoadBalancer().endStatus().build();
         assertThat(ProxyExposure.bedrockOptions(lb.getSpec().expose, ready)).contains("-DgeyserAdvertiseAddresses=198.51.100.7:19200");
+    }
+
+    @Test
+    void severalBedrockProxiesGetTheirOwnUdpAddress() {
+        ServiceTask t = task("""
+                maxServiceCount: 3
+                expose:
+                  type: NodePort
+                  externalTrafficPolicy: Local
+                  bedrock: {nodePort: 30132, advertiseAddresses: [play.example.com, "203.0.113.5:40000", "[2001:db8::1]:1"]}
+                """);
+        assertThat(ProxyExposure.bedrockPerProxy(t.getSpec())).isTrue();
+        assertThat(ProxyExposure.build(t).getSpec().getPorts()).extracting(p -> p.getName() + " " + p.getProtocol())
+                .containsExactly("minecraft TCP", "bedrock-tcp TCP");
+        var media = ProxyExposure.media(t, "proxy-2");
+        assertThat(media.getMetadata().getName()).isEqualTo("proxy-2-bedrock");
+        assertThat(media.getSpec().getSelector()).containsExactly(java.util.Map.entry("ksmc.io/service", "proxy-2"));
+        assertThat(media.getSpec().getPorts()).extracting(p -> p.getProtocol() + " " + p.getPort() + " " + p.getNodePort())
+                .containsExactly("UDP 19132 null");
+        assertThat(media.getSpec().getExternalTrafficPolicy()).isEqualTo("Local");
+        assertThat(ProxyExposure.bedrockOptions(t.getSpec().expose, media, true)).as("port pas encore attribué").isNull();
+        media.getSpec().getPorts().get(0).setNodePort(31007);
+        assertThat(ProxyExposure.bedrockOptions(t.getSpec().expose, media, true))
+                .contains("-DgeyserAdvertiseAddresses=play.example.com:31007,203.0.113.5:31007,[2001:db8::1]:31007");
+
+        ServiceTask lb = task("maxServiceCount: 2\nexpose: {bedrock: {port: 19200}}");
+        var lbMedia = ProxyExposure.media(lb, "proxy-1");
+        assertThat(lbMedia.getSpec().getType()).isEqualTo("LoadBalancer");
+        assertThat(ProxyExposure.bedrockOptions(lb.getSpec().expose, lbMedia, true)).as("load balancer sans adresse").isNull();
+        var ready = lbMedia.edit().withNewStatus().withNewLoadBalancer().addNewIngress().withIp("198.51.100.8").endIngress()
+                .endLoadBalancer().endStatus().build();
+        assertThat(ProxyExposure.bedrockOptions(lb.getSpec().expose, ready, true)).contains("-DgeyserAdvertiseAddresses=198.51.100.8:19200");
+        assertThat(ProxyExposure.bedrockPerProxy(task("maxServiceCount: 1\nexpose: {bedrock: {}}").getSpec())).isFalse();
     }
 }
