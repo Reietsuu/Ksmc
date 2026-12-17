@@ -52,6 +52,12 @@ public final class TablistModule implements KsmcModule {
         if (s.refreshSeconds < 1 || s.refreshSeconds > 60) {
             throw new IllegalArgumentException("refreshSeconds : de 1 à 60");
         }
+        s.sidebar = lines(config, "sidebar", s.sidebar);
+        if (s.sidebar.size() > 15) {
+            throw new IllegalArgumentException("sidebar : 15 lignes au plus");
+        }
+        s.sidebarTitle = config.path("sidebarTitle").asText(s.sidebarTitle);
+        s.sidebarTasks = lines(config, "sidebarTasks", s.sidebarTasks);
         return s;
     }
 

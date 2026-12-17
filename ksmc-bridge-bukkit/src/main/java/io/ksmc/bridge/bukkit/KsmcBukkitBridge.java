@@ -28,6 +28,8 @@ public final class KsmcBukkitBridge extends JavaPlugin implements Platform {
     private BukkitPermissions permissions;
     private ScheduledExecutorService signTimer;
     private BukkitNpcs npcs;
+    /** {@code null} sur Folia, qui n'a pas de tableaux par joueur. */
+    private volatile BukkitSidebar sidebar;
     /** {@link VaultBridge}, typé {@code Runnable} : la classe ne se charge qu'avec Vault. */
     private Runnable vault;
 
@@ -49,6 +51,10 @@ public final class KsmcBukkitBridge extends JavaPlugin implements Platform {
             }
             startSigns();
             startVault();
+            if (!isFolia()) {
+                sidebar = new BukkitSidebar();
+                getServer().getPluginManager().registerEvents(sidebar, this);
+            }
             getServer().getPluginManager().registerEvents(new BukkitMutes(bridge.sanctions()), this);
         }
     }
@@ -111,6 +117,9 @@ public final class KsmcBukkitBridge extends JavaPlugin implements Platform {
         }
         if (npcs != null) {
             npcs.clear();
+        }
+        if (sidebar != null) {
+            sidebar.clear();
         }
         if (permissions != null) {
             for (Player p : Bukkit.getOnlinePlayers()) {
@@ -236,6 +245,26 @@ public final class KsmcBukkitBridge extends JavaPlugin implements Platform {
                 return true;
             }
         }, false);
+    }
+
+    @Override
+    public void sidebar(final String player, final String title, final List<String> lines) {
+        final BukkitSidebar s = sidebar;
+        if (s == null) {
+            return;
+        }
+        mainThread().execute(new Runnable() {
+            public void run() {
+                Player p = player(player);
+                if (p != null) {
+                    List<String> colored = new ArrayList<String>();
+                    for (String line : lines) {
+                        colored.add(color(line));
+                    }
+                    s.show(p, title == null ? null : color(title), colored);
+                }
+            }
+        });
     }
 
     @Override

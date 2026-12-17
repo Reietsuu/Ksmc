@@ -1,4 +1,4 @@
-# Liste des joueurs (Tab)
+# Liste des joueurs (Tab) et tableau des scores
 
 Le module intégré `tablist` personnalise la liste affichée par la touche Tab : textes au-dessus et en dessous, préfixes des groupes, rangs les
 plus hauts en premier. Les proxies font l'affichage : rien à installer sur les serveurs, et toutes les versions sont couvertes.
@@ -46,6 +46,21 @@ Avec `otherServersFormat`, la liste montre aussi les joueurs des autres serveurs
 - Les joueurs entrés par un autre proxy ont un skin par défaut.
 - **Joueurs invisibles** : un plugin de vanish ne cache un joueur que sur son serveur. Pour le cacher aussi aux autres, donner la permission
   `ksmc.tablist.hidden` avec le module [`permissions`](PERMISSIONS.md). `*` ne suffit pas, pour que les administrateurs restent visibles.
+
+## Tableau des scores
+
+```yaml
+      sidebarTitle: "&b&lMon réseau"
+      sidebar: ["&7Serveur &f{server}", "&7En ligne &f{online}", "", "&bplay.exemple.fr"]   # [] (par défaut) : aucun tableau
+      sidebarTasks: [lobby]                      # [] : toutes les tasks
+```
+
+- Affiché par les serveurs Bukkit, Spigot et Paper (1.8.8 et plus), pas par Folia, Fabric ni NeoForge. Serveurs à redémarrer une fois.
+- 15 lignes au plus. Jusqu'à Minecraft 1.12, une ligne est coupée après environ 30 caractères, couleurs comprises.
+- `{proxy}` et `{ping}` n'y sont pas disponibles.
+- Il s'efface devant les autres plugins : un joueur qui a déjà un tableau garde le sien, et rien ne s'affiche si le tableau commun du serveur
+  contient des équipes (`/team`, plugins de préfixes). Mettre les mini-jeux hors de `sidebarTasks` évite un affichage bref avant le leur.
+- Les numéros à droite sont cachés sur Paper 1.20.4 et plus.
 
 ## Selon le proxy et le client
 

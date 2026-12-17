@@ -69,6 +69,7 @@ public final class NetworkTablist {
     private boolean textShown;
     private boolean namesShown;
     private boolean othersShown;
+    private boolean sidebarShown;
     final SignedEntries entries;
 
     NetworkTablist(KsmcBridge bridge, BridgeEnv env, Platform platform, Players network) {
@@ -92,6 +93,10 @@ public final class NetworkTablist {
             return;
         }
         lastRefresh = now;
+        if (!env.isProxy()) {
+            sidebar(s);
+            return;
+        }
         List<Platform.OnlinePlayer> online = platform.onlinePlayers();
         boolean text = s != null && !(s.header.isEmpty() && s.footer.isEmpty());
         if (text || textShown) {
@@ -116,6 +121,34 @@ public final class NetworkTablist {
             }
             othersShown = others;
         }
+    }
+
+    /** Serveurs : seuls à connaître les tableaux des autres plugins, donc à pouvoir les laisser en place. */
+    private void sidebar(TablistSettings s) {
+        boolean show = s != null && !s.sidebar.isEmpty() && (s.sidebarTasks.isEmpty() || s.sidebarTasks.contains(env.task));
+        if (!show && !sidebarShown) {
+            return;
+        }
+        for (Platform.OnlinePlayer online : platform.onlinePlayers()) {
+            Platform.OnlinePlayer p = new Platform.OnlinePlayer(online.uuid, online.name, env.service, online.protocolVersion);
+            List<String> lines = new ArrayList<String>();
+            for (String line : show ? s.sidebar : Collections.<String>emptyList()) {
+                lines.add(replace(line, p));
+            }
+            platform.sidebar(p.uuid, show ? replace(s.sidebarTitle, p) : null, lines);
+        }
+        sidebarShown = show;
+    }
+
+    /** Places du réseau vues d'un serveur : celles annoncées par les proxies. */
+    private int proxyMaxPlayers() {
+        int max = 0;
+        for (ServiceInfo i : bridge.registry().all()) {
+            if ("proxy".equals(i.environment)) {
+                max = Math.max(max, i.maxPlayers);
+            }
+        }
+        return max;
     }
 
     /** Joueurs du réseau, par groupe puis par nom. */
@@ -228,7 +261,7 @@ public final class NetworkTablist {
             case "online":
                 return String.valueOf(bridge.networkPlayers());
             case "max":
-                return String.valueOf(bridge.networkMaxPlayers());
+                return String.valueOf(env.isProxy() ? bridge.networkMaxPlayers() : proxyMaxPlayers());
             case "server":
                 return p.server == null ? "-" : p.server;
             case "task":
@@ -238,9 +271,9 @@ public final class NetworkTablist {
             case "serverMax":
                 return server == null ? "0" : String.valueOf(server.maxPlayers);
             case "proxy":
-                return env.service;
+                return env.isProxy() ? env.service : null;
             case "ping":
-                return String.valueOf(Math.max(0, platform.ping(p.uuid)));
+                return env.isProxy() ? String.valueOf(Math.max(0, platform.ping(p.uuid))) : null;
             case "prefix":
                 return bridge.permissions().resolver().prefix(p.uuid);
             case "suffix":

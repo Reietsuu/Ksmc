@@ -36,6 +36,7 @@ final class BotClient implements AutoCloseable {
     private final java.util.Map<String, String> signs = new java.util.concurrent.ConcurrentHashMap<>();
     /** Textes autour de la liste des joueurs (JSON), puis noms affichés par UUID (JSON, vide : nom d'origine). */
     private volatile String tabText = "";
+    private final java.util.Map<String, String> teams = new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.Map<java.util.UUID, String> tabNames = new java.util.concurrent.ConcurrentHashMap<>();
     /** Identifiants des porte-armures vus (PNJ d'un serveur 1.8). */
     private final java.util.Set<Integer> armorStands = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -221,6 +222,14 @@ final class BotClient implements AutoCloseable {
                             tabNames.put(player, p.readBoolean() ? readString(p) : "");
                         }
                     }
+                    case 0x3E -> { // Teams : une par ligne du tableau des scores ; 0 = création, 2 = mise à jour
+                        String team = readString(p);
+                        int mode = p.readByte();
+                        if (mode == 0 || mode == 2) {
+                            readString(p); // nom affiché
+                            teams.put(team, readString(p) + readString(p));
+                        }
+                    }
                     case 0x47 -> tabText = readString(p) + readString(p); // Player List Header And Footer
                     case 0x40 -> { // Disconnect
                         disconnectReason = readString(p);
@@ -255,6 +264,11 @@ final class BotClient implements AutoCloseable {
 
     java.util.Collection<String> tabNames() {
         return tabNames.values();
+    }
+
+    /** Lignes du tableau des scores. */
+    java.util.Collection<String> sidebar() {
+        return teams.values();
     }
 
     private byte[] readPacket() throws IOException {

@@ -216,6 +216,8 @@ class NetworkAcceptanceE2eTest {
     static void tablist(BotClient client, String proxy, String bot, String server) {
         await(bot + " : textes de la liste, reçu " + client.tabText(), Duration.ofSeconds(20),
                 () -> client.tabText().contains("recette " + bot) && client.tabText().contains(server));
+        await(bot + " : tableau des scores, reçu " + client.sidebar(), Duration.ofSeconds(20),
+                () -> client.sidebar().stream().anyMatch(l -> l.replaceAll("§.", "").equals("sur " + server)));
         if (!proxy.endsWith("velocity")) {
             return;
         }
@@ -342,7 +344,7 @@ class NetworkAcceptanceE2eTest {
                 spec:
                   source: {builtin: tablist}
                   config: {header: ["&arecette {player}"], footer: ["{server}"], refreshSeconds: 1,
-                           otherServersFormat: "{player} sur {server}"}
+                           otherServersFormat: "{player} sur {server}", sidebar: ["", "&asur {server}"]}
                 """);
         task("""
                 apiVersion: ksmc.io/v1alpha1

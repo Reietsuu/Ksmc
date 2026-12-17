@@ -85,6 +85,10 @@ public interface Platform {
     default void tablistOthers(String viewer, List<NetworkTablist.Other> others, boolean sorted) {
     }
 
+    /** Serveurs : tableau des scores de ce joueur ; {@code title} {@code null} : le retirer. */
+    default void sidebar(String player, String title, List<String> lines) {
+    }
+
     /** Proxies : vrai si ce joueur est en ligne ici et a cette permission. */
     default boolean hasPermission(String player, String permission) {
         return false;

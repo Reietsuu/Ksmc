@@ -19,4 +19,9 @@ public class TablistSettings {
     /** Joueurs du groupe de plus haute priorité en premier (clients 1.21.2 ou plus récents). */
     public boolean sortByGroup = true;
     public int refreshSeconds = 2;
+    /** Tableau des scores affiché par les serveurs Bukkit : 15 lignes au plus ; vide : aucun tableau. */
+    public List<String> sidebar = new ArrayList<String>();
+    public String sidebarTitle = "&b&lMon réseau";
+    /** Tasks dont les serveurs affichent le tableau ; vide : toutes. */
+    public List<String> sidebarTasks = new ArrayList<String>();
 }

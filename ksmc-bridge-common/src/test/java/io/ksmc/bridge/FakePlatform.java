@@ -71,6 +71,11 @@ final class FakePlatform implements Platform {
     }
 
     @Override
+    public void sidebar(String player, String title, List<String> lines) {
+        calls.add("sidebar " + player + " " + title + lines);
+    }
+
+    @Override
     public void tablistOthers(String viewer, List<NetworkTablist.Other> others, boolean sorted) {
         StringBuilder b = new StringBuilder("others " + viewer);
         others.forEach(o -> b.append(' ').append(o.player).append('=').append(o.entry.name).append('@').append(o.entry.order));
