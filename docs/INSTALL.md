@@ -49,7 +49,7 @@ préférence dès l'installation.
 
 ```bash
 git pull && helm dependency update deploy/helm/ksmc
-kubectl apply --server-side -f deploy/helm/ksmc/crds/   # Helm n'actualise pas les CRDs
+kubectl apply --server-side --force-conflicts -f deploy/helm/ksmc/crds/   # Helm n'actualise pas les CRDs
 helm upgrade ksmc deploy/helm/ksmc -n ksmc
 ```
 
