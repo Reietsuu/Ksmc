@@ -66,6 +66,7 @@ spec:
     schedule: "0 3 * * *"        # cron Unix
     timeZone: Europe/Paris       # défaut UTC
     keep: 7                      # sauvegardes planifiées conservées par service (défaut 7)
+    fullEvery: 7                 # une complète toutes les 7, les autres incrémentales (défaut 1 : toutes complètes)
     excludes: ["dynmap/", "plugins/*/cache/"]
 ```
 
@@ -88,7 +89,11 @@ fichiers de configuration.
   sauvegarde est perdu : faites d'abord un `create` pour pouvoir revenir en arrière. Un service arrêté est restauré à
   son prochain démarrage.
 - **Espace disque** : les archives vont sur le volume du controller (`storage.size` du chart, 10Gi par défaut).
-  Prévoyez `keep` × la taille des services.
+  Prévoyez `keep` × la taille des services, ou bien moins avec des sauvegardes incrémentales.
+- **Incrémentales** (`fullEvery` supérieur à 1) : seuls les fichiers modifiés depuis la dernière complète sont stockés, ici et dans la copie
+  hors du cluster. Elles se téléchargent et se restaurent comme les autres. Une complète abîmée rend inutilisables celles qui en dépendent :
+  évitez un `fullEvery` trop grand. Elle est gardée tant qu'une incrémentale en a besoin, même au-delà de `keep`. Les sauvegardes manuelles sont
+  toujours complètes.
 - **Autre panne** : ce volume est dans le même cluster que les données. Activez la [copie hors du cluster](#copie-des-sauvegardes-hors-du-cluster).
 - **Suivi** : événements `BackupCompleted` et `BackupFailed` (`kubectl describe mcsvc survival-1`), métrique
   `ksmc_backups_total{result}`.

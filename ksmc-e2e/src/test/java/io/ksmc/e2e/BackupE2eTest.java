@@ -17,7 +17,9 @@ import io.ksmc.api.model.ServiceTaskSpec;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -51,6 +53,26 @@ class BackupE2eTest {
             ids.add(b.get("id").asText());
         }
         return ids;
+    }
+
+    /** Incrémentales et la complète dont chacune dépend. */
+    static Map<String, String> bases() {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (JsonNode b : ApiClient.json(api.call("GET", BASE, api.admin(), null)).path("backups")) {
+            if (b.has("base")) {
+                out.put(b.get("id").asText(), b.get("base").asText());
+            }
+        }
+        return out;
+    }
+
+    static long size(String id) {
+        for (JsonNode b : ApiClient.json(api.call("GET", BASE, api.admin(), null)).path("backups")) {
+            if (b.get("id").asText().equals(id)) {
+                return b.get("size").asLong();
+            }
+        }
+        throw new AssertionError(id + " absente");
     }
 
     static boolean offsite(String id) {
@@ -112,7 +134,15 @@ class BackupE2eTest {
         await("rotation (keep: 1)", Duration.ofMinutes(5), () -> !ids().contains(first) && !ids().isEmpty());
         assertThat(ids()).hasSize(1);
         assertThat(podUid()).as("ni la planification ni la sauvegarde ne redémarrent le service").isEqualTo(pod);
+
+        // Complète avec ses empreintes, puis une incrémentale, bien plus petite.
+        editTask(TASK, t -> t.getSpec().backup.fullEvery = 100);
+        await("sauvegarde incrémentale", Duration.ofMinutes(6), () -> !bases().isEmpty());
         editTask(TASK, t -> t.getSpec().backup = null);
+        String incremental = bases().keySet().iterator().next();
+        String full = bases().get(incremental);
+        assertThat(size(incremental)).as("ne contient que les changements").isLessThan(size(full) / 2);
+        assertThat(api.call("DELETE", BASE + "/" + full, api.admin(), null).body()).contains("BackupInUse");
 
         // Une planifiée peut finir : la demande manuelle est alors refusée (BackupRunning) et répétée.
         String[] manual = new String[1];
@@ -127,13 +157,13 @@ class BackupE2eTest {
         });
         await("sauvegarde manuelle reçue", Duration.ofMinutes(3), () -> ids().contains(manual[0]));
 
-        await("copie hors du cluster", Duration.ofMinutes(3), () -> offsite(manual[0]));
+        await("copie hors du cluster", Duration.ofMinutes(3), () -> offsite(manual[0]) && offsite(incremental) && offsite(full));
         exec(controllerPod(), "controller", "rm -rf /data/backups");
         assertThat(exec(controllerPod(), "controller", "ls /data")).doesNotContain("backups");
-        assertThat(ids()).as("liste lue depuis la copie").contains(manual[0]);
+        assertThat(ids()).as("liste lue depuis la copie").contains(manual[0], incremental, full);
 
         exec(SERVICE, "echo apres > /server/marker.txt; echo x > /server/ajoute.txt");
-        HttpResponse<String> restore = api.call("POST", BASE + "/" + manual[0] + "/restore", api.admin(), null);
+        HttpResponse<String> restore = api.call("POST", BASE + "/" + incremental + "/restore", api.admin(), null);
         assertThat(restore.statusCode()).as(restore.body()).isEqualTo(202);
         awaitRunning(pod);
 
@@ -142,6 +172,6 @@ class BackupE2eTest {
         assertThat(exec(SERVICE, "ls /server/world")).contains("level.dat");
         await("demande de restauration retirée", Duration.ofMinutes(1), () -> service().getMetadata().getAnnotations() == null
                 || !service().getMetadata().getAnnotations().containsKey(Ksmc.ANNOTATION_RESTORE));
-        assertThat(ids()).as("restaurer ne consomme pas la sauvegarde").contains(manual[0]);
+        assertThat(ids()).as("restaurer ne consomme pas la sauvegarde").contains(incremental);
     }
 }

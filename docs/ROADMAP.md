@@ -16,10 +16,7 @@ Un correctif urgent (sécurité, panne) sort tout de suite, dans une version `0.
 ## v0.10.0 — Exploitation sereine
 
 - [x] **Mises à jour** : montée de version testée depuis toutes les versions mineures ([détails](INSTALL.md#mettre-à-jour)).
-- [ ] **Sauvegardes incrémentales** : ne copier que ce qui a changé ([sauvegardes actuelles](USAGE.md#sauvegardes)).
-- [ ] **Snapshots de volumes** (CSI), quand le stockage du cluster les permet.
-- [ ] **Templates et artefacts directement sur S3**, sans volume partagé (base :
-  [copie des sauvegardes](USAGE.md#copie-des-sauvegardes-hors-du-cluster)).
+- [x] **Sauvegardes incrémentales** : ne copier que ce qui a changé ([sauvegardes actuelles](USAGE.md#sauvegardes)).
 - [x] **Registre des joueurs protégé** contre un plugin malveillant ([sécurité](MESSAGING.md#sécurité)).
 
 **Terminé quand** : la CI met à jour un réseau depuis chaque version prise en charge, et restaure une sauvegarde incrémentale.
@@ -39,6 +36,9 @@ Un correctif urgent (sécurité, panne) sort tout de suite, dans une version `0.
 - [ ] **Autoscaling sur des métriques externes** (KEDA).
 - [ ] **Traçage** OpenTelemetry des réconciliations et de l'API.
 - [ ] **Sponge** dans le catalogue des logiciels.
+- [ ] **Snapshots de volumes** (CSI), quand le stockage du cluster les permet.
+- [ ] **Templates et artefacts directement sur S3**, sans volume partagé (base :
+  [copie des sauvegardes](USAGE.md#copie-des-sauvegardes-hors-du-cluster)).
 
 **Terminé quand** : l'[essai de charge](PERFORMANCE.md) passe avec plusieurs proxies Bedrock, sans ralentir par rapport à la v0.8.0.
 

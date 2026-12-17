@@ -27,6 +27,8 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -265,6 +267,124 @@ class BackupTest {
         assertThatThrownBy(() -> manager.request(svc, true)).hasMessageContaining("statique");
         assertThatThrownBy(() -> manager.list("test", "..")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> manager.open("test", "survie-1", "../x")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    /** Archive ZIP ; arguments : chemin, contenu, chemin, contenu... */
+    static byte[] zip(String... files) throws IOException {
+        var out = new java.io.ByteArrayOutputStream();
+        try (var zip = new java.util.zip.ZipOutputStream(out)) {
+            for (int i = 0; i < files.length; i += 2) {
+                zip.putNextEntry(new java.util.zip.ZipEntry(files[i]));
+                zip.write(files[i + 1].getBytes());
+                zip.closeEntry();
+            }
+        }
+        return out.toByteArray();
+    }
+
+    static Map<String, String> unzip(InputStream in) throws IOException {
+        Map<String, String> out = new TreeMap<>();
+        try (var zip = new java.util.zip.ZipInputStream(in)) {
+            for (java.util.zip.ZipEntry e; (e = zip.getNextEntry()) != null;) {
+                out.put(e.getName(), new String(zip.readAllBytes()));
+            }
+        }
+        return out;
+    }
+
+    /** Sauvegarde planifiée du jour ; attend les empreintes si elle est complète. */
+    void backup(int day, String... files) throws Exception {
+        at("2026-12-%02dT03:00:00Z".formatted(day));
+        String id = "202612%02d-030000".formatted(day);
+        assertThat(manager.receive("test", "survie-1", id, new ByteArrayInputStream(zip(files)))).isTrue();
+        if (storage.exists("backups/test/survie-1/" + id + ".zip")) {
+            for (int i = 0; i < 200 && !storage.exists("backups/test/survie-1/" + id + ".sums.json"); i++) {
+                Thread.sleep(20);
+            }
+        }
+    }
+
+    void incremental(int fullEvery, int keep) throws Exception {
+        client.resources(ServiceTask.class).inNamespace("test").withName("survie").edit(t -> {
+            t.getSpec().backup.fullEvery = fullEvery;
+            t.getSpec().backup.keep = keep;
+            return t;
+        });
+        at("2026-12-01T02:59:00Z");
+    }
+
+    List<String> files() throws IOException {
+        return storage.list("backups/test/survie-1/").stream().map(k -> k.substring(k.lastIndexOf('/') + 1)).toList();
+    }
+
+    @Test
+    void incrementalBackupsStoreOnlyChangesAndGiveBackEverything() throws Exception {
+        incremental(3, 7);
+        backup(1, "world/a.mca", "a1", "world/b.mca", "b1", "ops.json", "[]");
+        backup(2, "world/a.mca", "a2", "world/b.mca", "b1", "new.txt", "n");
+        backup(3, "world/a.mca", "a1", "world/b.mca", "b1", "ops.json", "[]");
+        backup(4, "world/a.mca", "a4");
+        assertThat(files()).containsExactlyInAnyOrder("20261201-030000.zip", "20261201-030000.sums.json",
+                "20261202-030000.1-20261201-030000.zip", "20261203-030000.2-20261201-030000.zip",
+                "20261204-030000.zip", "20261204-030000.sums.json");
+        assertThat(unzip(storage.open("backups/test/survie-1/20261202-030000.1-20261201-030000.zip").orElseThrow()))
+                .containsOnlyKeys("world/a.mca", "new.txt", IncrementalArchives.INDEX);
+
+        // ops.json, supprimé avant la deuxième, n'y revient pas
+        assertThat(unzip(manager.open("test", "survie-1", "20261202-030000").orElseThrow()))
+                .isEqualTo(Map.of("world/a.mca", "a2", "world/b.mca", "b1", "new.txt", "n"));
+        assertThat(unzip(manager.open("test", "survie-1", "20261203-030000").orElseThrow()))
+                .isEqualTo(Map.of("world/a.mca", "a1", "world/b.mca", "b1", "ops.json", "[]"));
+        assertThat(manager.size("test", "survie-1", "20261202-030000")).isEqualTo(-1);
+        assertThat(manager.list("test", "survie-1")).extracting(BackupManager.Info::base)
+                .containsExactly(null, "20261201-030000", "20261201-030000", null);
+
+        now = Instant.parse("2026-12-04T10:00:00Z");
+        String manual = manager.request(service(), true);
+        assertThat(manager.receive("test", "survie-1", manual, new ByteArrayInputStream(zip("world/a.mca", "a4")))).isTrue();
+        assertThat(files()).contains(manual + ".zip").doesNotContain(manual + ".sums.json");
+    }
+
+    @Test
+    void aFullBackupIsKeptWhileAnIncrementalNeedsIt() throws Exception {
+        incremental(3, 2);
+        for (int day = 1; day <= 4; day++) {
+            backup(day, "a", "v" + day, "b", "fixe");
+        }
+        // keep: 2 (jours 3 et 4) ; la complète du jour 1 sert encore au jour 3
+        assertThat(ids()).containsExactly("20261204-030000", "20261203-030000", "20261201-030000");
+        assertThatThrownBy(() -> manager.delete("test", "survie-1", "20261201-030000")).hasMessageContaining("20261203-030000");
+        backup(5, "a", "v5", "b", "fixe");
+        assertThat(files()).containsExactlyInAnyOrder("20261204-030000.zip", "20261204-030000.sums.json",
+                "20261205-030000.1-20261204-030000.zip");
+        manager.delete("test", "survie-1", "20261205-030000");
+        manager.delete("test", "survie-1", "20261204-030000");
+        assertThat(files()).isEmpty();
+    }
+
+    @Test
+    void damagedOrMissingArchivesFailInsteadOfGivingPartialFiles() throws Exception {
+        incremental(7, 7);
+        backup(1, "a", "v1", "b", "fixe");
+        backup(2, "a", "v2", "b", "fixe");
+        storage.delete("backups/test/survie-1/20261201-030000.zip");
+        InputStream in = manager.open("test", "survie-1", "20261202-030000").orElseThrow();
+        assertThatThrownBy(in::readAllBytes).isInstanceOf(IOException.class).hasMessageContaining("missing");
+        backup(3, "a", "v3", "b", "fixe");
+        assertThat(files()).contains("20261203-030000.zip");
+
+        // envoi coupé au milieu d'une incrémentale
+        at("2026-12-04T03:00:00Z");
+        byte[] whole = zip("a", "v4", "b", "fixe", "c", "x".repeat(5000));
+        InputStream cut = new java.io.SequenceInputStream(new ByteArrayInputStream(whole, 0, whole.length / 2), new InputStream() {
+            @Override
+            public int read() throws IOException {
+                throw new IOException("early EOF");
+            }
+        });
+        assertThatThrownBy(() -> manager.receive("test", "survie-1", "20261204-030000", cut)).isInstanceOf(IOException.class);
+        assertThat(ids()).doesNotContain("20261204-030000");
+        assertThat(results).endsWith(false);
     }
 
     @Test

@@ -155,6 +155,7 @@
     "type": "Type",
     "size": "Taille",
     "manual": "Manuelle",
+    "incremental": "Incrémentale",
     "scheduled": "Planifiée",
     "restoring": "restauration en attente",
     "download": "Télécharger",

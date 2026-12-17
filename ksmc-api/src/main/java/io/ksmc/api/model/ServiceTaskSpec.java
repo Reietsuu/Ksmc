@@ -111,6 +111,13 @@ public class ServiceTaskSpec extends RuntimeConfig {
         @Min(1)
         @Default("7")
         public int keep = 7;
+        /**
+         * Une sauvegarde planifiée complète toutes les {@code fullEvery} ; les autres ne stockent que les fichiers modifiés depuis
+         * cette complète. 1 : toutes complètes.
+         */
+        @Min(1)
+        @Default("1")
+        public int fullEvery = 1;
         /** Motifs glob exclus, en plus de {@code logs/}, {@code cache/}, {@code libraries/} et {@code versions/}. */
         public List<String> excludes = new ArrayList<>();
     }
