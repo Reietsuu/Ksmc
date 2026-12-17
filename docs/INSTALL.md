@@ -50,8 +50,16 @@ préférence dès l'installation.
 ```bash
 git pull && helm dependency update deploy/helm/ksmc
 kubectl apply --server-side --force-conflicts -f deploy/helm/ksmc/crds/   # Helm n'actualise pas les CRDs
-helm upgrade ksmc deploy/helm/ksmc -n ksmc
+helm upgrade ksmc deploy/helm/ksmc -n ksmc --reset-then-reuse-values      # garde vos réglages
 ```
+
+Redémarrer ensuite chaque service une fois, proxies compris : ils prennent alors la nouvelle version du bridge.
+
+**Depuis quelle version ?** Toutes, depuis la v0.1.0, sans passer par les versions intermédiaires. Avant chaque nouvelle version, la CI essaie
+la mise à jour depuis le dernier correctif de chaque version mineure : comptes, volumes, services statiques et données du controller sont
+conservés. Lire quand même les [notes de version](https://github.com/Reietsuu/Ksmc/releases) sautées : elles signalent les changements de
+comportement. Revenir à une version antérieure n'est pas pris en charge. Depuis la v0.8.0, sauvegarder avant de mettre à jour :
+`ksmc backup create`.
 
 ## Mot de passe admin perdu
 

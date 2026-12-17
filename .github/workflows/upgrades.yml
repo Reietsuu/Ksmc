@@ -1,0 +1,50 @@
+# Mise à jour directe depuis chaque version mineure. Une PR de version change toujours Chart.yaml : elle passe donc par ici.
+name: Mises à jour
+
+on:
+  pull_request:
+    paths:
+      - deploy/helm/ksmc/**
+      - scripts/e2e-upgrade.sh
+      - .github/workflows/upgrades.yml
+  workflow_dispatch:
+
+concurrency:
+  group: upgrades-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  versions:
+    name: Versions de départ
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0}
+      - id: list
+        # dernier correctif de chaque version mineure
+        run: |
+          list=$(git tag -l 'v[0-9]*' --sort=-v:refname | awk -F. '!seen[$1 "." $2]++' | jq -Rnc '[inputs]')
+          echo "$list"
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+
+  upgrade:
+    name: Depuis ${{ matrix.from }}
+    needs: versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false # voir toutes les versions qui échouent en un seul passage
+      matrix:
+        from: ${{ fromJSON(needs.versions.outputs.list) }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0}
+      - uses: actions/setup-java@v6
+        with: {distribution: temurin, java-version: "25"}
+      - uses: gradle/actions/setup-gradle@v5
+        with: {cache-read-only: true}
+      - name: ${{ matrix.from }} → version courante
+        env: {KSMC_UPGRADE_FROM: "${{ matrix.from }}"}
+        run: scripts/e2e-upgrade.sh
