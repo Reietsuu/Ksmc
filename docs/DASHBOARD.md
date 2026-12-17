@@ -3,7 +3,7 @@
 Le dashboard gère tout le cloud depuis un navigateur, en temps réel. Il est servi par le controller sur `/` et
 utilise l'API REST ([API.md](API.md)) : mêmes comptes, mêmes permissions que la CLI.
 
-> Les captures ci-dessous proviennent du parcours Playwright exécuté dans la CI (job e2e, artefact
+> Les captures ci-dessous proviennent du parcours Playwright exécuté dans la CI (job `E2E (scenarios)`, artefact
 > `dashboard-playwright`) sur un cluster kind.
 
 ## Accès

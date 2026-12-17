@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Tests de bout en bout sur un cluster kind éphémère.
-# Usage : scripts/e2e-kind.sh [--keep] [--skip-build]
+# Usage : scripts/e2e-kind.sh [--keep] [--skip-build] [--part <partie>]
 #   --keep        conserve le cluster après les tests (pour tester à la main)
 #   --skip-build  réutilise l'image déjà chargée, sans les essais des serveurs moddés
+#   --part        une seule partie (la CI les lance en parallèle) ; sans cette option, tout est exécuté :
+#                 modded (Fabric et NeoForge, sans cluster), reseau, proxies, procedures (TESTING.md et haute
+#                 disponibilité), scenarios (tous ceux qu'aucune autre partie ne nomme, donc aussi les nouveaux)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -10,14 +13,30 @@ cd "$ROOT"
 CLUSTER=${KSMC_CLUSTER:-ksmc}
 NAMESPACE=${KSMC_NAMESPACE:-ksmc}
 TAG=e2e
-KEEP=false; SKIP_BUILD=false
-for arg in "$@"; do
+KEEP=false; SKIP_BUILD=false; PART=all
+# Scénarios nommés par partie, répartis selon leur durée.
+ONLY_RESEAU=NetworkAcceptanceE2eTest,BridgeNetworkingE2eTest,AutoscalingE2eTest
+ONLY_PROXIES=BedrockE2eTest,MultiProxyE2eTest,WatchdogE2eTest
+ONLY_PROCEDURES=RestApiE2eTest
+while [[ $# -gt 0 ]]; do
+  arg=$1; shift
   case "$arg" in
     --keep) KEEP=true ;;
     --skip-build) SKIP_BUILD=true ;;
+    --part) PART=${1:?partie attendue après --part}; shift ;;
     *) echo "argument inconnu : $arg" >&2; exit 1 ;;
   esac
 done
+FILTER=()
+case "$PART" in
+  all|modded) ;;
+  reseau) FILTER=(-Pe2eOnly="$ONLY_RESEAU") ;;
+  proxies) FILTER=(-Pe2eOnly="$ONLY_PROXIES") ;;
+  procedures) FILTER=(-Pe2eOnly="$ONLY_PROCEDURES") ;;
+  scenarios) FILTER=(-Pe2eExcept="$ONLY_RESEAU,$ONLY_PROXIES,$ONLY_PROCEDURES") ;;
+  *) echo "partie inconnue : $PART" >&2; exit 1 ;;
+esac
+part() { [[ "$PART" == all || "$PART" == "$1" ]]; }
 
 scripts/tools.sh >/dev/null
 export PATH="$ROOT/.tools/bin:$PATH"
@@ -40,17 +59,18 @@ diagnostics() {
 cleanup() {
   local code=$?
   [[ $code -ne 0 ]] && diagnostics
-  if [[ "$KEEP" == false ]]; then kind delete cluster --name "$CLUSTER" >/dev/null 2>&1 || true; fi
+  if [[ "$KEEP" == false && "$PART" != modded ]]; then kind delete cluster --name "$CLUSTER" >/dev/null 2>&1 || true; fi
   if [[ $code -eq 0 ]]; then printf '\n\033[1;32mE2E : SUCCÈS\033[0m\n'; else printf '\n\033[1;31mE2E : ÉCHEC (code %s)\033[0m\n' "$code"; fi
   exit $code
 }
 trap cleanup EXIT
 
-if [[ "$SKIP_BUILD" == false ]]; then
+if [[ "$SKIP_BUILD" == false ]] && part modded; then
   # Avant le cluster : une version de Minecraft incompatible se voit en quelques minutes.
   step "Bridges Fabric et NeoForge dans de vrais serveurs"
   ./gradlew -q :ksmc-e2e:moddedTest
 fi
+[[ "$PART" == modded ]] && exit 0
 
 step "Cluster kind '$CLUSTER'"
 if ! kind get clusters | grep -qx "$CLUSTER"; then
@@ -104,11 +124,14 @@ step "Exemples (module et plugin)"
 ./gradlew -q -p examples/plugin-hello build
 ./gradlew -q :ksmc-cli:installDist
 
-step "Navigateur des parcours du dashboard (Playwright)"
-(cd dashboard && npm ci --no-audit --no-fund --loglevel=error && npx playwright install --with-deps chromium >/dev/null)
+if part scenarios; then
+  step "Navigateur des parcours du dashboard (Playwright)"
+  (cd dashboard && npm ci --no-audit --no-fund --loglevel=error && npx playwright install --with-deps chromium >/dev/null)
+fi
 
 step "Scénarios e2e"
-KSMC_NAMESPACE="$NAMESPACE" ./gradlew -q :ksmc-e2e:test -Pe2e --rerun-tasks
+KSMC_NAMESPACE="$NAMESPACE" ./gradlew -q :ksmc-e2e:test -Pe2e "${FILTER[@]}" --rerun-tasks
+part procedures || exit 0
 
 step "Procédure de test manuelle (docs/TESTING.md)"
 # Mot de passe admin déjà changé par les scénarios (ApiClient.ADMIN_PASSWORD).

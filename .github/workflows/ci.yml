@@ -50,19 +50,24 @@ jobs:
             | grep -E "^kind: (ServiceMonitor|PodMonitor|PrometheusRule)$" | sort | uniq -c
 
   e2e:
-    name: E2E (kind)
+    name: E2E (${{ matrix.part }})
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false # voir tous les échecs en un seul passage
+      matrix:
+        part: [modded, reseau, proxies, scenarios, procedures]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: "25"}
       - uses: gradle/actions/setup-gradle@v4
+        with: {cache-read-only: "${{ github.ref != 'refs/heads/main' || matrix.part != 'scenarios' }}"} # une seule copie
       - name: Suite e2e
-        run: scripts/e2e-kind.sh
+        run: scripts/e2e-kind.sh --part ${{ matrix.part }}
       - name: Captures et traces du dashboard
-        if: always()
+        if: always() && matrix.part == 'scenarios'
         uses: actions/upload-artifact@v4
         with:
           name: dashboard-playwright
