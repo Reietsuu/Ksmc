@@ -4,7 +4,8 @@ Dernière mise à jour : 2026-12-17
 
 ## Où en est le projet
 
-- **v0.9.1** publiée le 2026-12-17. La suite est dans `docs/ROADMAP.md` : v0.10.0, aucun change ouvert. Les changes p01 à p35 sont mergés et archivés. L'historique est dans les
+- **v0.10.0** : version préparée (PR `chore/release-v0.10.0`) ; le tag attend l'accord du propriétaire. La suite est dans `docs/ROADMAP.md` :
+  v0.11.0. Les changes p01 à p38 sont archivés. L'historique est dans les
   notes de version et dans `openspec/changes/archive/`.
 - **À essayer par le propriétaire** (il préviendra ; ne pas relancer) :
   - client Java récent : clic sur un panneau, permissions et mute sur Paper, transfert de joueurs entre proxies (1.20.5+) ;
