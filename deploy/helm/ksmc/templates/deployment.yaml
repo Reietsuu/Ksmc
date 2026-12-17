@@ -48,15 +48,15 @@ spec:
               value: "8080"
             - name: KSMC_NATS_URL
               value: {{ include "ksmc.natsUrl" . | quote }}
+            - name: KSMC_ADMIN_PASSWORD
+              valueFrom: {secretKeyRef: {name: ksmc-admin, key: password}}
+            - name: KSMC_JWT_KEY
+              valueFrom: {secretKeyRef: {name: ksmc-jwt, key: key}}
             {{- if or .Values.nats.enabled .Values.nats.externalAuth.controllerUser }}
             - name: KSMC_NATS_USER
               value: {{ .Values.nats.enabled | ternary "controller" .Values.nats.externalAuth.controllerUser | quote }}
             - name: KSMC_NATS_PASSWORD
               valueFrom: {secretKeyRef: {name: ksmc-nats-auth, key: controller-password}}
-            - name: KSMC_ADMIN_PASSWORD
-              valueFrom: {secretKeyRef: {name: ksmc-admin, key: password}}
-            - name: KSMC_JWT_KEY
-              valueFrom: {secretKeyRef: {name: ksmc-jwt, key: key}}
             - name: KSMC_NATS_CALLOUT
               value: {{ .Values.nats.enabled | quote }}
             - name: KSMC_NATS_SERVICE_USER

@@ -48,6 +48,10 @@ jobs:
           helm template ksmc deploy/helm/ksmc --set metrics.serviceMonitor.enabled=true \
             --set metrics.prometheusRule.enabled=true --set metrics.grafanaDashboard.enabled=true \
             | grep -E "^kind: (ServiceMonitor|PodMonitor|PrometheusRule)$" | sort | uniq -c
+          # NATS externe sans authentification : le compte admin et la clé de session doivent rester configurés
+          helm template ksmc deploy/helm/ksmc --set nats.enabled=false --set nats.externalUrl=nats://nats:4222 > /tmp/external-nats.yaml
+          grep -q KSMC_ADMIN_PASSWORD /tmp/external-nats.yaml
+          grep -q KSMC_JWT_KEY /tmp/external-nats.yaml
 
   e2e:
     name: E2E (${{ matrix.part }})
