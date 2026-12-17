@@ -11,6 +11,12 @@ dependencies {
 // Les tests e2e ne tournent que sur demande explicite (cluster requis) : ./gradlew :ksmc-e2e:test -Pe2e
 tasks.test {
     enabled = project.hasProperty("e2e")
+    // Répartition entre machines (scripts/e2e-kind.sh --part) : classes à garder ou à écarter, séparées par des virgules.
+    fun classes(property: String) = (project.findProperty(property) as String?).orEmpty().split(",").filter { it.isNotBlank() }
+    filter {
+        classes("e2eOnly").forEach { includeTestsMatching("io.ksmc.e2e.$it") }
+        classes("e2eExcept").forEach { excludeTestsMatching("io.ksmc.e2e.$it") }
+    }
     systemProperty("ksmc.namespace", System.getenv("KSMC_NAMESPACE") ?: "ksmc")
     systemProperty("ksmc.examples", rootProject.file("examples").absolutePath)
     // Les scripts lancent Gradle en -q : afficher quand même le nom et la cause des scénarios en échec.
