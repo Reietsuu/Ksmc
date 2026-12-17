@@ -169,7 +169,8 @@ class SanctionsModuleTest {
         assertThat(bucket.get("mute." + BOB)).contains("2 avertissements").contains("insultes");
 
         assertThat(call(Method.DELETE, "warnings/{player}", Map.of("player", "Bob"), Map.of()).status()).isEqualTo(200);
-        await(() -> bucket.get("warn." + BOB).contains("spam"));
+        // la clé disparaît un instant avant que l'avertissement précédent la reprenne
+        await(() -> bucket.getOrDefault("warn." + BOB, "").contains("spam"));
         assertThat((List<?>) call(Method.GET, "sanctions", Map.of(), Map.of("active", "true")).body()).hasSize(2);
         assertThat(call(Method.DELETE, "warnings/{player}", Map.of("player", "Bob"), Map.of()).status()).isEqualTo(200);
         await(() -> !bucket.containsKey("warn." + BOB));
