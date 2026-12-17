@@ -14,9 +14,10 @@ CLUSTER=${KSMC_CLUSTER:-ksmc}
 NAMESPACE=${KSMC_NAMESPACE:-ksmc}
 TAG=e2e
 KEEP=false; SKIP_BUILD=false; PART=all
-# Scénarios nommés par partie, répartis selon leur durée.
-ONLY_RESEAU=NetworkAcceptanceE2eTest,BridgeNetworkingE2eTest,AutoscalingE2eTest
-ONLY_PROXIES=BedrockE2eTest,MultiProxyE2eTest,WatchdogE2eTest
+# Scénarios nommés par partie, répartis selon leur durée. « reseau » réunit ceux qui utilisent Spigot 1.8.8 : chaque partie
+# a son cluster, et sa compilation (BuildTools) prend plusieurs minutes.
+ONLY_RESEAU=NetworkAcceptanceE2eTest,MultiProxyE2eTest,WatchdogE2eTest
+ONLY_PROXIES=BedrockE2eTest,BridgeNetworkingE2eTest,AutoscalingE2eTest
 ONLY_PROCEDURES=RestApiE2eTest
 while [[ $# -gt 0 ]]; do
   arg=$1; shift
