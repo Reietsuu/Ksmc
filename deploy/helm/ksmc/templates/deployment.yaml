@@ -42,6 +42,24 @@ spec:
             # Identité dans l'élection du controller actif (Lease ksmc-controller).
             - name: KSMC_POD_NAME
               valueFrom: {fieldRef: {fieldPath: metadata.name}}
+            {{- with .Values.tracing }}
+            {{- if .enabled }}
+            # Traçage OpenTelemetry (docs/OBSERVABILITY.md) : variables OTEL_* standard.
+            - {name: OTEL_SDK_DISABLED, value: "false"}
+            - {name: OTEL_SERVICE_NAME, value: {{ .serviceName | quote }}}
+            - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: {{ required "tracing.endpoint is required when tracing.enabled" .endpoint | quote }}}
+            - {name: OTEL_EXPORTER_OTLP_PROTOCOL, value: {{ .protocol | quote }}}
+            - {name: OTEL_TRACES_SAMPLER, value: parentbased_traceidratio}
+            - {name: OTEL_TRACES_SAMPLER_ARG, value: {{ .sampleRatio | quote }}}
+            - {name: OTEL_METRICS_EXPORTER, value: none}
+            - {name: OTEL_LOGS_EXPORTER, value: none}
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: k8s.namespace.name=$(KSMC_NAMESPACE),k8s.pod.name=$(KSMC_POD_NAME)
+            {{- range $k, $v := .extraEnv }}
+            - {name: {{ $k }}, value: {{ $v | quote }}}
+            {{- end }}
+            {{- end }}
+            {{- end }}
             - name: KSMC_NATS_REPLICAS
               value: {{ include "ksmc.natsReplicas" . | quote }}
             - name: KSMC_HTTP_PORT

@@ -150,7 +150,7 @@ public final class KsmcController {
             public List<KsmcModule> modules() {
                 return client.resources(KsmcModule.class).inNamespace(config.namespace()).list().getItems();
             }
-        }, clock);
+        }, clock).tracing(io.ksmc.controller.metrics.Tracing.fromEnvironment(System.getenv()));
         bridges.onFrozen(metrics::serviceFrozen);
         // Sauvegardes recopiées hors du cluster si un stockage S3 est configuré.
         MirroredStorage mirror = S3Config.backups(System.getenv())

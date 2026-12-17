@@ -21,6 +21,12 @@ dependencies {
     implementation(libs.password4j)
     // Métriques Prometheus (/metrics).
     implementation(libs.micrometer.prometheus)
+    // Traçage OpenTelemetry (désactivé par défaut) : export OTLP par le client HTTP du JDK, sans OkHttp.
+    implementation(libs.opentelemetry.api)
+    implementation(libs.opentelemetry.autoconfigure)
+    implementation(libs.opentelemetry.otlp) { exclude(group = "io.opentelemetry", module = "opentelemetry-exporter-sender-okhttp") }
+    implementation(libs.opentelemetry.sender.jdk)
+    testImplementation(libs.opentelemetry.sdk.testing)
     testImplementation(libs.fabric8.server.mock)
     testImplementation(libs.testcontainers)
 }
