@@ -109,9 +109,7 @@ public final class BridgeHub {
         NatsMessaging m = messaging;
         if (m != null) {
             try {
-                if (m.keyValue(BridgeSubjects.SERVICES_BUCKET).get(service) != null) {
-                    m.keyValue(BridgeSubjects.SERVICES_BUCKET).delete(service);
-                }
+                m.keyValue(BridgeSubjects.SERVICES_BUCKET).delete(service);
             } catch (RuntimeException e) {
                 LOG.debug("KV services indisponible : {}", e.getMessage());
             }

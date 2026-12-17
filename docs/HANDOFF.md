@@ -4,14 +4,14 @@ Dernière mise à jour : 2026-12-17
 
 ## Où en est le projet
 
-- **v0.8.0** publiée le 2026-12-16. Les changes p01 à p34 sont mergés et archivés ; aucun change en cours. L'historique est dans les
+- **v0.8.0** publiée le 2026-12-16. Les changes p01 à p34 sont mergés et archivés ; p35 en PR. L'historique est dans les
   notes de version et dans `openspec/changes/archive/`.
 - **À essayer par le propriétaire** (il préviendra ; ne pas relancer) :
   - client Java récent : clic sur un panneau, permissions et mute sur Paper, transfert de joueurs entre proxies (1.20.5+) ;
   - client Bedrock ; connexion SSO dans un navigateur ; sauvegarde vers un vrai compte S3 ;
   - import d'un vrai `/lp export`, puis retirer la mention « expérimental » de `docs/PERMISSIONS.md`.
 - **Plus tard, sur une branche dédiée** (décision du propriétaire) : OpenSpec 1.14.1 → 2.x.
-- **Piste** : comptes NATS séparés, contre un faux événement cloud par relais JetStream (`docs/ROADMAP.md`).
+- **p35** (`feat/p35-signed-events`) : événements et bucket `services` signés ; merge à décider par le propriétaire, puis archiver.
 
 ## CI et publication
 

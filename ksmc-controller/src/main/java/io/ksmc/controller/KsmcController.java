@@ -106,7 +106,7 @@ public final class KsmcController {
         PodAuthenticator podAuth = new PodAuthenticator(client, clock);
         SigningKey signingKey = SigningKey.load(client, config.namespace());
         NatsConnector nats = new NatsConnector(config, config.natsCallout()
-                ? NatsAuthCallout.create(client, config.namespace(), podAuth, clock) : null);
+                ? NatsAuthCallout.create(client, config.namespace(), podAuth, clock) : null, signingKey);
         health.register(nats);
 
         NetworkBackups.applyPending(client, config.namespace(), Path.of(config.dataDir()));

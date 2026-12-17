@@ -25,6 +25,7 @@ public final class NatsConnector implements HealthCheck, CloudEvents, AutoClosea
 
     private final Options options;
     private final NatsAuthCallout callout;
+    private final SigningKey signingKey;
     private final String namespace;
     private final int replicas;
     private volatile Connection connection;
@@ -35,12 +36,16 @@ public final class NatsConnector implements HealthCheck, CloudEvents, AutoClosea
     private volatile boolean started;
 
     public NatsConnector(ControllerConfig config) {
-        this(config, null);
+        this(config, null, null);
     }
 
-    /** @param callout authentification des services par le controller, ou {@code null} (NATS externe) */
-    public NatsConnector(ControllerConfig config, NatsAuthCallout callout) {
+    /**
+     * @param callout authentification des services par le controller, ou {@code null} (NATS externe)
+     * @param signingKey signe les événements et le registre des services, ou {@code null}
+     */
+    public NatsConnector(ControllerConfig config, NatsAuthCallout callout, SigningKey signingKey) {
         this.callout = callout;
+        this.signingKey = signingKey;
         this.namespace = config.namespace();
         this.replicas = config.natsReplicas();
         Options.Builder builder = new Options.Builder()
@@ -70,6 +75,9 @@ public final class NatsConnector implements HealthCheck, CloudEvents, AutoClosea
                     callout.attach(c);
                 }
                 NatsMessaging m = NatsMessaging.wrap(Identity.controller(namespace), c).withReplicas(replicas);
+                if (signingKey != null) {
+                    m.withSigning(signingKey.privateKey, signingKey.publicKey);
+                }
                 m.ensureInfrastructure(BUCKETS);
                 for (var listener : onReady) {
                     listener.accept(m);

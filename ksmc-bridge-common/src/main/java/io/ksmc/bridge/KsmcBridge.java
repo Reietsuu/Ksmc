@@ -10,6 +10,7 @@ import io.ksmc.wire.bridge.ServiceInfo;
 import io.ksmc.wire.bridge.ServiceReport;
 import io.ksmc.wire.messaging.Identity;
 import io.ksmc.wire.messaging.KeyValueApi;
+import io.ksmc.wire.messaging.SignedValue;
 import io.ksmc.wire.permissions.PermissionResolver;
 import io.ksmc.wire.queue.QueueSettings;
 import io.ksmc.wire.sanctions.SanctionList;
@@ -144,9 +145,11 @@ public final class KsmcBridge implements AutoCloseable {
         while (!closed && messaging == null) {
             try {
                 Identity id = Identity.service(env.namespace, env.service, env.task, env.environment);
-                messaging = env.natsTokenFile != null
+                NatsMessaging m = env.natsTokenFile != null
                         ? NatsMessaging.connectWithTokenFile(id, env.natsUrl, env.natsTokenFile)
                         : NatsMessaging.connect(id, env.natsUrl, env.natsUser, env.natsPassword);
+                // Un Pod créé avant la v0.5 n'a pas la clé : il garde les entrées non vérifiées.
+                messaging = env.signingKey == null ? m : m.withVerification(SignedValue.publicKey(env.signingKey));
             } catch (Exception e) {
                 platform.log("[ksmc] cloud injoignable (" + e.getMessage() + "), nouvel essai dans 5 s");
                 sleep(5000);
