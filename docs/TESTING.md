@@ -233,7 +233,28 @@ ksmc hello broadcast "Bonjour à tous"
 **Attendu** : `ksmc module list` montre `hello` en `Enabled` ; une entrée « Hello » apparaît dans le menu du
 dashboard ; `curl -s localhost:18080/metrics | grep ksmc_module_hello` après un appel à la page.
 
-## 13. Nettoyage
+## 13. Mot de passe admin perdu
+
+La procédure d'[INSTALL.md](INSTALL.md#mot-de-passe-admin-perdu), de bout en bout :
+
+```bash test
+if ksmc login $API -u admin -p "$INITIAL" --name refuse; then echo "mot de passe initial encore accepté" >&2; false; fi
+kubectl -n $NS get secret ksmc-accounts -o json \
+  | jq '.data["accounts.json"] |= (@base64d | fromjson | del(.users.admin) | tojson | @base64)' | kubectl replace -f -
+kubectl -n $NS rollout restart deploy/ksmc-controller
+kubectl -n $NS rollout status deploy/ksmc-controller --timeout=180s
+pkill -f 'port-forward svc/ksmc-controller 18080' || true
+(kubectl -n $NS port-forward svc/ksmc-controller 18080:8080 --address 0.0.0.0 >/dev/null 2>&1 &)
+attendre 60 curl -sf $API/readyz
+ksmc login $API -u admin -p "$INITIAL" --new-password "$KSMC_PASSWORD" --name test
+ksmc user me
+curl -sf -H "Authorization: Bearer $TOKEN" $API/api/v1/tasks | contient '"t-lobby"'
+```
+
+**Attendu** : le mot de passe initial est d'abord refusé, puis accepté après la remise à zéro ; le jeton d'API de l'étape 8 marche
+toujours.
+
+## 14. Nettoyage
 
 ```bash test
 ksmc task delete t-proxy t-lobby t-static
