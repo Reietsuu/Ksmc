@@ -98,23 +98,23 @@ export function mount(root, api) {
     return new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).text();
   }
 
-  /** Import LuckPerms : compte rendu d'abord, écriture seulement après confirmation. */
-  function importView() {
+  /** Import : compte rendu d'abord, écriture seulement après confirmation. */
+  function importView(path, label, summary, help) {
     const report = h('div', { role: 'status' });
     const show = (r, ...actions) => report.replaceChildren(
       h('p', {}, `${r.preview ? tr('À importer :', 'To import:') : tr('Importé :', 'Imported:')} ${r.groups} ${tr('groupe(s)', 'group(s)')}, ${r.players} ${tr('joueur(s)', 'player(s)')}, ${r.permissions} permission(s).`),
       h('ul', {}, ...r.ignored.map((i) => h('li', {}, `${tr('Ignoré', 'Ignored')}, ${i.reason} : ${i.count} (${i.examples.join(', ')}${i.count > i.examples.length ? '…' : ''})`)),
         ...r.warnings.map((w) => h('li', {}, `${tr('À vérifier :', 'To check:')} ${w}`))), ...actions);
-    const input = h('input', { type: 'file', accept: '.json,.gz', 'aria-label': tr('Fichier LuckPerms', 'LuckPerms file'), onchange: () => run(async () => {
+    const input = h('input', { type: 'file', accept: '.json,.gz', 'aria-label': label, onchange: () => run(async () => {
       report.replaceChildren();
       if (!input.files[0]) return;
       const content = await textOf(input.files[0]);
-      const preview = await call('POST', 'import/luckperms', { preview: 'true' }, content);
-      show(preview, button(tr('Importer', 'Import'), async () => { show(await call('POST', 'import/luckperms', {}, content)); input.value = ''; }));
+      const preview = await call('POST', path, { preview: 'true' }, content);
+      show(preview, button(tr('Importer', 'Import'), async () => { show(await call('POST', path, {}, content)); input.value = ''; }));
     }) });
-    return h('details', { className: 'card' }, h('summary', {}, tr('Importer depuis LuckPerms', 'Import from LuckPerms')),
-      h('p', { className: 'muted' }, tr('Fichier créé par la commande /lp export. Rien n\'est supprimé ; un compte rendu s\'affiche avant l\'import.',
-        'File created by the /lp export command. Nothing is deleted; a summary is shown before the import.')),
+    return h('details', { className: 'card' }, h('summary', {}, summary),
+      h('p', { className: 'muted' }, `${help} ${tr('Rien n\'est supprimé ; un compte rendu s\'affiche avant l\'import.',
+        'Nothing is deleted; a summary is shown before the import.')}`),
       input, report);
   }
 
@@ -138,7 +138,12 @@ export function mount(root, api) {
       entries(p.permissions, `${path}/permissions`));
   }
 
-  root.replaceChildren(h('h1', {}, 'Permissions'), error, groupsBox, playerBox, importView());
+  root.replaceChildren(h('h1', {}, 'Permissions'), error, groupsBox, playerBox,
+    importView('import/luckperms', tr('Fichier LuckPerms', 'LuckPerms file'), tr('Importer depuis LuckPerms', 'Import from LuckPerms'),
+      tr('Fichier créé par la commande /lp export.', 'File created by the /lp export command.')),
+    importView('import/cloudperms', tr('Fichier CloudNet', 'CloudNet file'), tr('Importer depuis CloudNet (CloudPerms)', 'Import from CloudNet (CloudPerms)'),
+      tr('permissions.json d\'abord (groupes), puis l\'export JSON de la table cloudnet_permission_users (joueurs).',
+        'permissions.json first (groups), then the JSON export of the cloudnet_permission_users table (players).')));
   run(async () => {});
   return () => { alive = false; };
 }
