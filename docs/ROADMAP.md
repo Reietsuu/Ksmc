@@ -20,7 +20,6 @@ sont prévues ou ouvertes aux contributions ; la plupart s'appuient sur les poin
 | Multi-cluster | Plusieurs clusters pour un même réseau (proxies et serveurs répartis) | messagerie NATS (leaf nodes), registre |
 | Controllers actifs en parallèle | Répartir API et réconciliations entre réplicas (aujourd'hui : [un actif, des remplaçants](HA.md)) | état partagé, JOSDK |
 | Images natives | Controller et CLI compilés avec GraalVM (démarrage rapide, mémoire réduite) | build |
-| Comptes NATS séparés | Services et controller dans des comptes NATS distincts, pour empêcher aussi les messages relayés par JetStream (voir [MESSAGING.md](MESSAGING.md#sécurité)) | controller + chart |
 | Traçage distribué | OpenTelemetry pour les réconciliations et l'API | observabilité |
 | Sauvegardes avancées | Snapshots de volumes CSI, archives incrémentales ([sauvegardes actuelles](USAGE.md#sauvegardes)) | `ArtifactStorage`, controller |
 | Autres logiciels | Sponge ; plusieurs proxies pour les joueurs Bedrock | `SoftwareResolver` |

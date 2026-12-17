@@ -1,6 +1,7 @@
 package io.ksmc.messaging.nats;
 
 import io.ksmc.wire.Wire;
+import io.ksmc.wire.bridge.BridgeSubjects;
 import io.ksmc.wire.messaging.ChannelApi;
 import io.ksmc.wire.messaging.ChannelMessage;
 import io.ksmc.wire.messaging.CloudEvent;
@@ -27,17 +28,21 @@ import io.nats.client.api.StorageType;
 import io.nats.client.api.StreamConfiguration;
 import io.nats.client.api.StreamInfo;
 import io.nats.client.JetStreamApiException;
+import io.nats.client.impl.Headers;
 import io.nats.client.impl.PersistentConnection;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
+import java.security.PrivateKey;
+import java.security.PublicKey;
 import java.time.Duration;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -54,6 +59,8 @@ public final class NatsMessaging implements MessagingTransport {
     private final Channels channels = new Channels();
     private final Events events = new Events();
     private volatile int replicas = 1;
+    /** {@code null} : ni signature ni vérification. */
+    private volatile Signatures signatures;
 
     private NatsMessaging(Identity identity, Connection connection) {
         this.identity = identity;
@@ -102,6 +109,17 @@ public final class NatsMessaging implements MessagingTransport {
         return new NatsMessaging(identity, connection);
     }
 
+    /** Controller : signe les événements et le bucket {@code services}, et vérifie ce qu'il relit. */
+    public NatsMessaging withSigning(PrivateKey privateKey, PublicKey publicKey) {
+        signatures = new Signatures(privateKey, publicKey);
+        return this;
+    }
+
+    /** Service : ignore les événements et les entrées de {@code services} que le controller n'a pas signés. */
+    public NatsMessaging withVerification(PublicKey publicKey) {
+        return withSigning(null, publicKey);
+    }
+
     public Connection connection() {
         return connection;
     }
@@ -123,7 +141,9 @@ public final class NatsMessaging implements MessagingTransport {
 
     @Override
     public KeyValueApi keyValue(String bucket) {
-        return new NatsKeyValue(keyValueOf(bucket));
+        KeyValueApi kv = new NatsKeyValue(keyValueOf(bucket));
+        Signatures s = signatures;
+        return s != null && BridgeSubjects.SERVICES_BUCKET.equals(bucket) ? s.bucket(kv, bucket) : kv;
     }
 
     private io.nats.client.KeyValue keyValueOf(String bucket) {
@@ -293,8 +313,11 @@ public final class NatsMessaging implements MessagingTransport {
         public void publish(CloudEvent event) {
             event.namespace = identity.namespace;
             try {
-                connection.jetStream().publish(Subjects.event(identity.namespace, event.type),
-                        Wire.toJson(event).getBytes(UTF8));
+                String json = Wire.toJson(event);
+                Signatures s = signatures;
+                Headers headers = s == null || !s.canSign() ? null
+                        : new Headers().add(Signatures.EVENT_HEADER, s.signEvent(event.type, json));
+                connection.jetStream().publish(Subjects.event(identity.namespace, event.type), headers, json.getBytes(UTF8));
             } catch (IOException | JetStreamApiException e) {
                 throw new MessagingException("PublishFailed", event.type + ": " + e.getMessage(), e);
             }
@@ -316,10 +339,25 @@ public final class NatsMessaging implements MessagingTransport {
                         .stream(Subjects.eventStream(identity.namespace)).configuration(cc.build()).build();
                 JetStream js = connection.jetStream();
                 final Dispatcher dispatcher = connection.createDispatcher();
+                Signatures s = signatures;
+                final Signatures.EventVerifier verifier = s == null ? null : s.new EventVerifier();
+                final AtomicBoolean warned = new AtomicBoolean();
                 final JetStreamSubscription sub = js.subscribe(Subjects.event(identity.namespace, filter.type),
                         dispatcher, msg -> {
                             try {
-                                CloudEvent e = Wire.fromJson(new String(msg.getData(), UTF8), CloudEvent.class);
+                                String json = new String(msg.getData(), UTF8);
+                                CloudEvent e = Wire.fromJson(json, CloudEvent.class);
+                                String rejected = verifier == null ? null : verifier.reject(
+                                        msg.getSubject().substring(("ksmc." + identity.namespace + ".ev.").length()),
+                                        msg.getHeaders() == null ? null : msg.getHeaders().getLast(Signatures.EVENT_HEADER),
+                                        json, e.id, msg.metaData().timestamp().toInstant().toEpochMilli());
+                                if (rejected != null) {
+                                    // une seule fois par abonnement : un plugin malveillant ne doit pas remplir le journal
+                                    if (warned.compareAndSet(false, true)) {
+                                        LOG.warning("event ignored on " + msg.getSubject() + ": " + rejected);
+                                    }
+                                    return;
+                                }
                                 e.sequence = msg.metaData().streamSequence();
                                 if (filter.matches(e)) {
                                     handler.handle(e);

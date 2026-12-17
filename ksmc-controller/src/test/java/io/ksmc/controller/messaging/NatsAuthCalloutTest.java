@@ -333,6 +333,90 @@ class NatsAuthCalloutTest {
         assertThat(signed.get("player.x")).isNull();
     }
 
+    /** Lecture directe d'une clé de {@code shared} : le serveur NATS répond, en-têtes compris, sur un sujet interdit au service. */
+    static void relay(NatsMessaging from, String key, String target) throws Exception {
+        String kv = Subjects.bucket("prod", "shared");
+        from.connection().publish("$JS.API.DIRECT.GET.KV_" + kv + ".$KV." + kv + "." + key, target, new byte[0]);
+        from.connection().flush(Duration.ofSeconds(3));
+        Thread.sleep(300);
+    }
+
+    @Test
+    void forgedAndReplayedEventsAreIgnored() throws Exception {
+        SigningKey signing = SigningKey.generate();
+        NatsMessaging signer = NatsMessaging.wrap(Identity.controller("prod"), controller.connection())
+                .withSigning(signing.privateKey, signing.publicKey);
+        NatsMessaging lobby = service("t-lobby").withVerification(signing.publicKey);
+        List<String> plugin = new CopyOnWriteArrayList<>();
+        List<String> module = new CopyOnWriteArrayList<>();
+        List<String> unchecked = new CopyOnWriteArrayList<>();
+        lobby.events().subscribe(EventFilter.type("forge.*"), e -> plugin.add(e.type + " " + e.subject));
+        signer.events().subscribe(EventFilter.type("forge.*"), e -> module.add(e.type + " " + e.subject));
+        controller.events().subscribe(EventFilter.type("forge.*"), e -> unchecked.add(e.type + " " + e.subject));
+        signer.events().publish(CloudEvent.of("forge.ready", "game-1"));
+        await(() -> plugin.size() == 1 && module.size() == 1);
+
+        // inventé ; vrai événement sous un autre type ; vrai événement rejoué
+        lobby.keyValue("shared").put("event", bytes(Wire.toJson(CloudEvent.of("forge.deleted", "game-1"))));
+        relay(lobby, "event", Subjects.event("prod", "forge.deleted"));
+        var genuine = lobby.connection().jetStreamManagement()
+                .getLastMessage(Subjects.eventStream("prod"), Subjects.event("prod", "forge.ready"));
+        lobby.connection().jetStream().publish("$KV." + Subjects.bucket("prod", "shared") + ".copy", genuine.getHeaders(),
+                genuine.getData());
+        relay(lobby, "copy", Subjects.event("prod", "forge.stopped"));
+        relay(lobby, "copy", Subjects.event("prod", "forge.ready"));
+        // les relais ont bien écrit dans le stream : un lecteur sans clé les voit
+        await(() -> unchecked.size() == 4);
+
+        signer.events().publish(CloudEvent.of("forge.ready", "game-2"));
+        await(() -> plugin.size() >= 2 && module.size() >= 2);
+        assertThat(plugin).containsExactly("forge.ready game-1", "forge.ready game-2");
+        assertThat(module).isEqualTo(plugin);
+    }
+
+    @Test
+    void forgedServiceEntriesAreIgnored() throws Exception {
+        SigningKey signing = SigningKey.generate();
+        KeyValueApi signed = NatsMessaging.wrap(Identity.controller("prod"), controller.connection())
+                .withSigning(signing.privateKey, signing.publicKey).keyValue(BridgeSubjects.SERVICES_BUCKET);
+        NatsMessaging proxy = service("t-proxy").withVerification(signing.publicKey);
+        NatsMessaging lobby = service("t-lobby");
+        KeyValueApi raw = controller.keyValue(BridgeSubjects.SERVICES_BUCKET);
+        List<String> seen = new CopyOnWriteArrayList<>();
+        proxy.keyValue(BridgeSubjects.SERVICES_BUCKET).watchWithCurrent(">", e -> seen.add(e.key + "=" + e.valueAsString()));
+        String genuine = "{\"name\":\"game-1\",\"host\":\"10.0.0.1\"}";
+        signed.put("game-1", bytes(genuine));
+        await(() -> seen.size() == 1);
+        // un bridge d'avant la signature lit toujours les champs
+        assertThat(raw.get("game-1").valueAsString()).contains("\"host\":\"10.0.0.1\"");
+
+        String services = "$KV." + Subjects.bucket("prod", "services") + ".";
+        // ancienne valeur signée, recopiée plus tard sur game-1 (rejeu) et sur game-2 (autre clé)
+        lobby.keyValue("shared").put("old", bytes(raw.get("game-1").valueAsString()));
+        signed.put("game-1", bytes(genuine.replace("10.0.0.1", "10.0.0.2")));
+        await(() -> seen.size() == 2);
+        relay(lobby, "old", services + "game-1");
+        relay(lobby, "old", services + "game-2");
+        assertThat(raw.get("game-2")).isNotNull();
+        // adresse inventée, puis marqueur de suppression
+        lobby.keyValue("shared").put("fake", bytes("{\"name\":\"game-1\",\"host\":\"6.6.6.6\",\"signed\":\"a.1.{}\"}"));
+        relay(lobby, "fake", services + "game-1");
+        assertThat(raw.get("game-1").valueAsString()).contains("6.6.6.6");
+        assertThat(signed.get("game-1")).isNull();
+        lobby.keyValue("shared").delete("fake");
+        relay(lobby, "fake", services + "game-1");
+        assertThat(raw.get("game-1")).isNull();
+
+        // la vraie suppression passe, même après la fausse, et n'est écrite qu'une fois
+        signed.delete("game-1");
+        long revision = raw.get("game-1").revision;
+        signed.delete("game-1");
+        assertThat(raw.get("game-1").revision).isEqualTo(revision);
+        assertThat(signed.get("game-1")).isNull();
+        await(() -> seen.size() >= 3);
+        assertThat(seen).containsExactly("game-1=" + genuine, "game-1=" + genuine.replace("10.0.0.1", "10.0.0.2"), "game-1=null");
+    }
+
     @Test
     void theControllerTrustsTheSubjectNotTheContentOfAReport() throws Exception {
         for (String name : List.of("lobby-1", "game-1")) {

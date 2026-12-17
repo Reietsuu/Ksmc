@@ -134,9 +134,12 @@ isolation entre eux.
 **Limites connues** :
 
 - NATS limite qui publie, mais un plugin malveillant peut faire relayer un message par JetStream ou par un composant
-  qui répond à une requête. Les commandes console, rapports, annonces et actions joueurs écartent ces messages ; un faux
-  événement cloud ou une fausse entrée du bucket `services` restent possibles par ce biais. Les buckets `permissions` et
-  `signs` (et `sanctions`, `queue`, `tablist`, `party`) ne sont pas concernés : leurs entrées sont signées par le controller ([PERMISSIONS.md](PERMISSIONS.md)) et les autres sont ignorées.
+  qui répond à une requête. Les commandes console, rapports, annonces et actions joueurs écartent ces messages. Les
+  événements cloud et les buckets `services`, `permissions`, `signs`, `sanctions`, `queue`, `tablist` et `party` sont signés
+  par le controller : ce qui est faux, altéré ou rejoué est ignoré. Seul le bucket `players` reste exposé.
+- Un client NATS externe à Ksmc lit les événements sans vérifier leur signature (en-tête `Ksmc-Signature`).
+- Les horloges du controller et de NATS doivent concorder à 2 minutes près, sinon les événements sont ignorés (un
+  avertissement `event ignored` apparaît dans le journal).
 - Le champ `sender` d'un message de channel est déclaré par l'émetteur : ne pas s'y fier pour accorder un droit.
 - Un proxy peut écrire toutes les entrées du bucket `players`.
 

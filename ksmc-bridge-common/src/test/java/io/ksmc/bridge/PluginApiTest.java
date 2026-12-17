@@ -54,7 +54,8 @@ class PluginApiTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        controller = NatsMessaging.connect(Identity.controller("prod"), url, null, null);
+        controller = NatsMessaging.connect(Identity.controller("prod"), url, null, null)
+                .withSigning(SIGNING.getPrivate(), SIGNING.getPublic());
         controller.ensureInfrastructure("shared", "permissions", "signs", "sanctions", "queue", "tablist", "party");
         controller.ensureBucket(BridgeSubjects.SERVICES_BUCKET, Duration.ofMinutes(1));
         controller.ensureBucket(BridgeSubjects.PLAYERS_BUCKET, Duration.ofSeconds(30));
