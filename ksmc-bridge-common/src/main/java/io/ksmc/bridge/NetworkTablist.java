@@ -1,10 +1,14 @@
 package io.ksmc.bridge;
 
 import io.ksmc.wire.Wire;
+import io.ksmc.wire.bridge.PlayerInfo;
 import io.ksmc.wire.bridge.ServiceInfo;
 import io.ksmc.wire.permissions.PermissionGroup;
+import io.ksmc.wire.permissions.PermissionResolver;
 import io.ksmc.wire.tablist.TablistSettings;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -16,6 +20,10 @@ import java.util.regex.Pattern;
 /** Liste des joueurs (touche Tab) d'un proxy : textes communs au réseau. Sans le module {@code tablist}, rien n'est modifié. */
 public final class NetworkTablist {
     static final long PLAYERS_REFRESH_MS = 10_000;
+    /** Lignes que Minecraft affiche au plus. */
+    public static final int MAX_LINES = 80;
+    /** Permission, donnée telle quelle, qui cache un joueur aux autres serveurs. */
+    static final String HIDDEN = "ksmc.tablist.hidden";
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{([A-Za-z]+)(?::([a-z0-9-]+))?\\}");
 
     /** Nom et place d'un joueur dans la liste. */
@@ -30,9 +38,24 @@ public final class NetworkTablist {
         }
     }
 
-    /** Source des identifiants des joueurs du réseau. */
+    /** Joueur d'un autre serveur, ajouté à la liste. */
+    public static final class Other {
+        public final String uuid;
+        public final String player;
+        public final Entry entry;
+        final String server;
+
+        Other(PlayerInfo p, Entry entry) {
+            this.uuid = p.uuid;
+            this.player = p.name;
+            this.server = p.server;
+            this.entry = entry;
+        }
+    }
+
+    /** Joueurs du réseau. */
     interface Players {
-        Set<String> uuids();
+        List<PlayerInfo> all();
     }
 
     private final KsmcBridge bridge;
@@ -45,6 +68,7 @@ public final class NetworkTablist {
     private long lastRefresh;
     private boolean textShown;
     private boolean namesShown;
+    private boolean othersShown;
     final SignedEntries entries;
 
     NetworkTablist(KsmcBridge bridge, BridgeEnv env, Platform platform, Players network) {
@@ -84,6 +108,62 @@ public final class NetworkTablist {
             }
             namesShown = names;
         }
+        boolean others = s != null && !s.otherServersFormat.isEmpty();
+        if (others || othersShown) {
+            List<Other> all = others ? others(s) : Collections.<Other>emptyList();
+            for (Platform.OnlinePlayer p : online) {
+                platform.tablistOthers(p.uuid, elsewhere(all, p), s != null && s.sortByGroup);
+            }
+            othersShown = others;
+        }
+    }
+
+    /** Joueurs du réseau, par groupe puis par nom. */
+    private List<Other> others(TablistSettings s) {
+        List<Other> out = new ArrayList<Other>();
+        for (PlayerInfo p : network.all()) {
+            if (p.server == null || p.name == null || hidden(p.uuid)) {
+                continue;
+            }
+            ServiceInfo server = bridge.registry().get(p.server);
+            out.add(new Other(p, entry(s.otherServersFormat.replace("{server}", p.server)
+                    .replace("{task}", server == null ? "-" : server.task), p.uuid)));
+        }
+        Collections.sort(out, new Comparator<Other>() {
+            @Override
+            public int compare(Other a, Other b) {
+                int order = Integer.compare(b.entry.order, a.entry.order);
+                return order != 0 ? order : a.player.compareToIgnoreCase(b.player);
+            }
+        });
+        return out;
+    }
+
+    /** Une permission générale ({@code *}) ne cache personne : sinon tous les administrateurs disparaîtraient. */
+    private boolean hidden(String uuid) {
+        PermissionResolver.Decision d = bridge.permissions().resolver().check(uuid, HIDDEN);
+        return d != null && d.value && HIDDEN.equals(d.matched);
+    }
+
+    /** Ceux du serveur de {@code viewer} sont déjà dans sa liste. */
+    private static List<Other> elsewhere(List<Other> all, Platform.OnlinePlayer viewer) {
+        List<Other> out = new ArrayList<Other>();
+        for (Other o : all) {
+            if (out.size() == MAX_LINES) {
+                break;
+            }
+            if (viewer.server != null && !o.server.equals(viewer.server) && !o.uuid.equals(viewer.uuid)) {
+                out.add(o);
+            }
+        }
+        return out;
+    }
+
+    private Entry entry(String format, String uuid) {
+        PermissionResolver resolver = bridge.permissions().resolver();
+        List<PermissionGroup> groups = resolver.groupsOf(uuid);
+        return new Entry(format.replace("{prefix}", resolver.prefix(uuid)).replace("{suffix}", resolver.suffix(uuid)),
+                groups.isEmpty() ? 0 : groups.get(0).priority);
     }
 
     /** Seulement les joueurs du réseau : les PNJ et les fausses lignes d'autres plugins gardent leur nom. */
@@ -91,7 +171,11 @@ public final class NetworkTablist {
         if (now - knownAt >= PLAYERS_REFRESH_MS) {
             knownAt = now;
             try {
-                known = network.uuids();
+                Set<String> uuids = new HashSet<String>();
+                for (PlayerInfo p : network.all()) {
+                    uuids.add(p.uuid);
+                }
+                known = uuids;
             } catch (RuntimeException e) {
                 platform.log("[ksmc] tablist : joueurs des autres proxies inconnus (" + e.getMessage() + ")");
             }
@@ -102,10 +186,7 @@ public final class NetworkTablist {
         }
         Map<String, Entry> out = new HashMap<String, Entry>();
         for (String uuid : uuids) {
-            List<PermissionGroup> groups = bridge.permissions().resolver().groupsOf(uuid);
-            String name = s.playerFormat.replace("{prefix}", bridge.permissions().resolver().prefix(uuid))
-                    .replace("{suffix}", bridge.permissions().resolver().suffix(uuid));
-            out.put(uuid, new Entry(name, groups.isEmpty() ? 0 : groups.get(0).priority));
+            out.put(uuid, entry(s.playerFormat, uuid));
         }
         return out;
     }

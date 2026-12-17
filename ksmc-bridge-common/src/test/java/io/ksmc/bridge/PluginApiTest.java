@@ -333,6 +333,49 @@ class PluginApiTest {
         assertThat(platform.calls).hasSize(calls);
     }
 
+    @Test
+    void tablistAddsThePlayersOfOtherServers() throws Exception {
+        FakePlatform platform = new FakePlatform();
+        platform.players.add(new Platform.OnlinePlayer("net-1", "Alice", "tabgame-1", 47));
+        startBridge("gate-6", "proxy", platform);
+        publish(svc("tabgame-1", "tabgame", null));
+        for (String[] perm : new String[][] {{"net-hidden", "ksmc.tablist.hidden"}, {"net-admin", "*"}}) {
+            io.ksmc.wire.permissions.PermissionPlayer player = new io.ksmc.wire.permissions.PermissionPlayer();
+            player.uuid = perm[0];
+            player.permissions.add(new io.ksmc.wire.permissions.PermissionEntry(perm[1], true, null, 0));
+            putSigned("permissions", "player." + perm[0], Wire.toJson(player), 10);
+        }
+        onServer("net-2", "Bob", "tabgame-1");
+        onServer("net-3", "Zoe", "ailleurs-1");
+        onServer("net-4", "Carl", null);
+        onServer("net-hidden", "Vanish", "ailleurs-1");
+        onServer("net-admin", "Chef", "ailleurs-1");
+
+        io.ksmc.wire.tablist.TablistSettings s = new io.ksmc.wire.tablist.TablistSettings();
+        s.otherServersFormat = "{prefix}{player} &8{server} {task}";
+        s.refreshSeconds = 1;
+        putSigned("tablist", "settings", Wire.toJson(s), 30);
+        // même serveur : déjà dans la liste ; sans serveur ou caché : absent ; « * » ne cache pas
+        await(() -> platform.calls.stream().anyMatch(c -> c.startsWith("others net-1 ")
+                && c.contains(" Chef={player} &8ailleurs-1 -@0") && c.contains(" Zoe={player} &8ailleurs-1 -@0")));
+        assertThat(platform.calls).noneMatch(c -> c.startsWith("others") && (c.contains("Vanish") || c.contains("Bob") || c.contains("Carl")));
+        putSigned("tablist", "settings", null, 40);
+        await(() -> platform.calls.contains("others net-1"));
+        controller.keyValue("tablist").delete("settings"); // sa date fausserait l'autre test de la liste
+        for (String player : List.of("net-2", "net-3", "net-4", "net-hidden", "net-admin")) {
+            controller.keyValue("players").delete(player);
+        }
+    }
+
+    private void onServer(String uuid, String name, String server) {
+        io.ksmc.wire.bridge.PlayerInfo p = new io.ksmc.wire.bridge.PlayerInfo();
+        p.uuid = uuid;
+        p.name = name;
+        p.proxy = "autre-1";
+        p.server = server;
+        controller.keyValue("players").put(uuid, Wire.toJson(p).getBytes(StandardCharsets.UTF_8));
+    }
+
     /** Le NATS de test est partagé : ces entrées fausseraient les autres tests. */
     @org.junit.jupiter.api.AfterEach
     void forgetQueueAndPartyEntries() {

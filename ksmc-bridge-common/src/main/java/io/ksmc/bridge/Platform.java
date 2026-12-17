@@ -78,6 +78,13 @@ public interface Platform {
     default void tablistNames(String viewer, java.util.Map<String, NetworkTablist.Entry> names, boolean sorted) {
     }
 
+    /**
+     * Proxies : joueurs des autres serveurs à ajouter à la liste de {@code viewer}, les plus importants d'abord. Remplace ceux de l'appel
+     * précédent ; liste vide : les retirer.
+     */
+    default void tablistOthers(String viewer, List<NetworkTablist.Other> others, boolean sorted) {
+    }
+
     /** Proxies : vrai si ce joueur est en ligne ici et a cette permission. */
     default boolean hasPermission(String player, String permission) {
         return false;

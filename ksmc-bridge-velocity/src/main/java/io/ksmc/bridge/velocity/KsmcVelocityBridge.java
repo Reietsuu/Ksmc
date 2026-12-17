@@ -27,6 +27,7 @@ import com.velocitypowered.api.network.ProtocolVersion;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.player.TabListEntry;
+import com.velocitypowered.api.util.GameProfile;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
 import com.velocitypowered.api.proxy.server.ServerInfo;
 import com.velocitypowered.api.proxy.server.ServerPing;
@@ -45,6 +46,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.Optional;
@@ -460,6 +462,9 @@ public final class KsmcVelocityBridge implements Platform {
         player(viewer).filter(KsmcVelocityBridge::hasTabText).ifPresent(p -> {
             boolean ordered = p.getProtocolVersion().noLessThan(ProtocolVersion.MINECRAFT_1_21_2);
             for (TabListEntry e : p.getTabList().getEntries()) {
+                if (isOther(e.getProfile().getId())) {
+                    continue;
+                }
                 NetworkTablist.Entry wanted = names == null ? null : names.get(e.getProfile().getId().toString());
                 if (names != null && wanted == null) {
                     continue;
@@ -473,6 +478,57 @@ public final class KsmcVelocityBridge implements Platform {
                     e.setListOrder(order);
                 }
             }
+        });
+    }
+
+    /**
+     * UUID d'une ligne ajoutée : celui du joueur, en version 12 (inutilisée). Avec le vrai UUID, la ligne se confondrait avec celle du
+     * serveur quand les deux joueurs s'y rejoignent, et la retirer rendrait le joueur invisible.
+     */
+    static UUID otherId(String player) {
+        UUID u = UUID.fromString(player);
+        return new UUID(u.getMostSignificantBits() & ~0xF000L | 0xC000L, u.getLeastSignificantBits());
+    }
+
+    static boolean isOther(UUID line) {
+        return line.version() == 12;
+    }
+
+    @Override
+    public void tablistOthers(String viewer, List<NetworkTablist.Other> others, boolean sorted) {
+        player(viewer).filter(KsmcVelocityBridge::hasTabText).ifPresent(p -> {
+            Map<UUID, TabListEntry> shown = new HashMap<>();
+            int free = NetworkTablist.MAX_LINES;
+            for (TabListEntry e : p.getTabList().getEntries()) {
+                if (isOther(e.getProfile().getId())) {
+                    shown.put(e.getProfile().getId(), e);
+                } else {
+                    free--;
+                }
+            }
+            boolean ordered = sorted && p.getProtocolVersion().noLessThan(ProtocolVersion.MINECRAFT_1_21_2);
+            List<TabListEntry> added = new ArrayList<>();
+            for (NetworkTablist.Other o : others.subList(0, Math.max(0, Math.min(free, others.size())))) {
+                UUID id = otherId(o.uuid);
+                Component name = text(o.entry.name.replace("{player}", o.player));
+                int order = ordered ? o.entry.order : 0;
+                TabListEntry e = shown.remove(id);
+                if (e == null) {
+                    // le skin n'est connu que pour les joueurs de ce proxy
+                    List<GameProfile.Property> skin = player(o.uuid).map(x -> x.getGameProfile().getProperties()).orElse(List.of());
+                    added.add(TabListEntry.builder().tabList(p.getTabList()).profile(new GameProfile(id, o.player, skin))
+                            .displayName(name).listOrder(order).build());
+                    continue;
+                }
+                if (!name.equals(e.getDisplayNameComponent().orElse(null))) {
+                    e.setDisplayName(name);
+                }
+                if (ordered && e.getListOrder() != order) {
+                    e.setListOrder(order);
+                }
+            }
+            shown.keySet().forEach(p.getTabList()::removeEntry);
+            added.forEach(p.getTabList()::addEntry);
         });
     }
 

@@ -341,7 +341,8 @@ class NetworkAcceptanceE2eTest {
                 metadata: {name: tablist}
                 spec:
                   source: {builtin: tablist}
-                  config: {header: ["&arecette {player}"], footer: ["{server}"], refreshSeconds: 1}
+                  config: {header: ["&arecette {player}"], footer: ["{server}"], refreshSeconds: 1,
+                           otherServersFormat: "{player} sur {server}"}
                 """);
         task("""
                 apiVersion: ksmc.io/v1alpha1
@@ -386,6 +387,9 @@ class NetworkAcceptanceE2eTest {
                 JsonNode queue = ApiClient.json(api.call("GET", "/api/v1/modules/queue/queues", api.admin(), null));
                 return queue.size() == 1 && queue.get(0).path("player").asText().equals("BotSecond");
             });
+            // l'autre joueur est sur un autre serveur et un autre proxy
+            await("BotSecond dans la liste de BotFirst", Duration.ofSeconds(30),
+                    () -> first.tabNames().stream().anyMatch(n -> n.contains("BotSecond sur e2ea-legacy-")));
             assertThat(second.say("/queue")).contains("1").contains("e2ea-tiny");
             assertThat(on("BotSecond", "e2ea-legacy-")).as("attend au lobby").isTrue();
             first.close();

@@ -197,11 +197,27 @@ final class BotClient implements AutoCloseable {
                             armorStands.add(entity);
                         }
                     }
-                    case 0x38 -> { // Player List Item : seule l'action « nom affiché » est utile
+                    case 0x38 -> { // Player List Item : 0 = ajout, 3 = nom affiché, 4 = retrait
                         int action = readVarInt(p);
                         int count = readVarInt(p);
-                        for (int i = 0; action == 3 && i < count; i++) {
+                        for (int i = 0; (action == 0 || action == 3 || action == 4) && i < count; i++) {
                             java.util.UUID player = new java.util.UUID(p.readLong(), p.readLong());
+                            if (action == 4) {
+                                tabNames.remove(player);
+                                continue;
+                            }
+                            if (action == 0) {
+                                readString(p); // nom
+                                for (int properties = readVarInt(p); properties > 0; properties--) {
+                                    readString(p);
+                                    readString(p);
+                                    if (p.readBoolean()) {
+                                        readString(p);
+                                    }
+                                }
+                                readVarInt(p); // mode de jeu
+                                readVarInt(p); // latence
+                            }
                             tabNames.put(player, p.readBoolean() ? readString(p) : "");
                         }
                     }

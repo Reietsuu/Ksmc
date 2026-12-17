@@ -21,6 +21,7 @@ builtinModules:
       header: ["", "&b&lMon réseau", "&7{online}&8/&7{max} &7joueurs", ""]   # une entrée par ligne
       footer: ["", "&7Serveur &f{server} &8| &7Ping &f{ping} ms", ""]
       playerFormat: "{prefix}{player}{suffix}"   # "" : garder les noms donnés par le serveur
+      otherServersFormat: "{prefix}{player}{suffix} &8{server}"   # "" (par défaut) : seulement le serveur du joueur
       sortByGroup: true
       refreshSeconds: 2                          # de 1 à 60
 ```
@@ -35,7 +36,16 @@ Les changements s'appliquent en quelques secondes, sans redémarrage. `header: [
 | `{server}` `{task}` `{serverOnline}` `{serverMax}` | serveur du joueur, sa task, ses joueurs et ses places |
 | `{proxy}` `{ping}` | proxy du joueur, latence en millisecondes |
 
-`playerFormat` accepte `{player}`, `{prefix}` et `{suffix}`.
+`playerFormat` accepte `{player}`, `{prefix}` et `{suffix}`. `otherServersFormat` accepte aussi `{server}` et `{task}`.
+
+## Joueurs de tout le réseau
+
+Avec `otherServersFormat`, la liste montre aussi les joueurs des autres serveurs, sur Velocity.
+
+- Minecraft affiche 80 lignes au plus : les joueurs du même serveur d'abord, puis les groupes les plus hauts.
+- Les joueurs entrés par un autre proxy ont un skin par défaut.
+- **Joueurs invisibles** : un plugin de vanish ne cache un joueur que sur son serveur. Pour le cacher aussi aux autres, donner la permission
+  `ksmc.tablist.hidden` avec le module [`permissions`](PERMISSIONS.md). `*` ne suffit pas, pour que les administrateurs restent visibles.
 
 ## Selon le proxy et le client
 
@@ -43,6 +53,7 @@ Les changements s'appliquent en quelques secondes, sans redémarrage. `header: [
 |---|---|---|
 | Textes | oui (clients 1.8 et plus) | oui (clients 1.8 et plus) |
 | Préfixes et suffixes | oui (clients 1.8 et plus) | non |
+| Joueurs des autres serveurs | oui (clients 1.8 et plus) | non |
 | Tri par groupe | clients 1.21.2 et plus | non |
 
-La liste montre les joueurs du même serveur, comme Minecraft. Si un autre plugin gère déjà la liste, n'utilisez que l'un des deux.
+Si un autre plugin gère déjà la liste, n'utilisez que l'un des deux.

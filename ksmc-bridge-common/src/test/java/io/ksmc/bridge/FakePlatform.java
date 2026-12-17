@@ -71,6 +71,13 @@ final class FakePlatform implements Platform {
     }
 
     @Override
+    public void tablistOthers(String viewer, List<NetworkTablist.Other> others, boolean sorted) {
+        StringBuilder b = new StringBuilder("others " + viewer);
+        others.forEach(o -> b.append(' ').append(o.player).append('=').append(o.entry.name).append('@').append(o.entry.order));
+        calls.add(b.toString());
+    }
+
+    @Override
     public boolean hasPermission(String player, String permission) {
         return player.startsWith("staff");
     }
