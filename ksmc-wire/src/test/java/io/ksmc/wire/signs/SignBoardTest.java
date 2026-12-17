@@ -90,6 +90,9 @@ class SignBoardTest {
         assertThat(board.update(services).get(0).situation).isEqualTo("full");
         board.apply(SignBoard.SETTINGS_KEY, "{\"layouts\":{\"full\":[\"{task} {name}\"]}}");
         assertThat(board.update(services).get(0).lines).containsExactly("bw bw-1", "", "", "");
+        assertThat(board.update(services).get(0).color).isNull();
+        board.apply(SignBoard.SETTINGS_KEY, "{\"blocks\":{\"full\":\"orange\"}}");
+        assertThat(board.update(services).get(0).color).isEqualTo("orange");
         services.clear();
         assertThat(board.update(services).get(0).lines.get(0)).isEqualTo("&1bw");
     }

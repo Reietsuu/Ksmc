@@ -37,12 +37,14 @@ opérateurs par défaut). Comme un panneau, il vaut pour toute la task du lobby.
 
 - Un clic envoie sur le serveur le plus rempli qui a encore de la place.
 - Villageois par défaut ; autre créature en dernier argument : `/cloudnpc create bedwars iron_golem`. Depuis Minecraft 1.21.9, `mannequin` a
-  l'apparence d'un joueur. Pas de skin personnalisé.
+  l'apparence d'un joueur.
+- Skin d'un joueur : ajouter son pseudo, `/cloudnpc create bedwars mannequin Notch` (Paper 1.21.9 et plus). Le serveur demande le skin à
+  Mojang ; s'il n'y a pas accès, le skin par défaut reste.
 - Avant Minecraft 1.9, c'est toujours un porte-armure.
 - Il n'est pas enregistré dans le monde : rien à mettre dans le template.
 
 ```bash
-ksmc signs npc-create lobby bedwars world 12.5 65 -3.5 180 iron_golem   # x y z, puis direction et créature (facultatives)
+ksmc signs npc-create lobby bedwars world 12.5 65 -3.5 180 iron_golem   # x y z, puis direction, créature et skin (facultatifs)
 ksmc signs npcs
 ksmc signs npc-delete <id>
 ```
@@ -70,6 +72,16 @@ builtinModules:
         online: ["&1{name}", "&2&lOuvert", "&0{online}/{max}", "&8{state}"]
         searching: ["&1{task}", "&7Recherche...", "", ""]
 ```
+
+### Bloc derrière le panneau
+
+```yaml
+      blocks: {online: lime, full: orange, starting: yellow, maintenance: red, searching: light_gray}
+```
+
+Le bloc qui porte le panneau prend la couleur de la situation. Il doit déjà être en laine, béton, verre teint ou terre cuite colorée : les
+autres blocs ne sont jamais modifiés. Une situation absente laisse le bloc tel quel ; par défaut, aucun ne change. Couleurs : noms anglais de
+Minecraft (`white`, `orange`, `light_blue`, `light_gray`…).
 
 Situations : `online`, `full`, `starting`, `maintenance`, `searching` (aucun service). Variables : `{name}`, `{task}`, `{online}`,
 `{max}`, `{state}`, `{motd}`. Les changements s'appliquent sans redémarrage.

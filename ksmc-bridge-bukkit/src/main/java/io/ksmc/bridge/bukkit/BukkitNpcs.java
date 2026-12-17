@@ -58,6 +58,8 @@ final class BukkitNpcs implements Listener, TabExecutor {
     private final Map<String, String> texts = new ConcurrentHashMap<String, String>();
     /** Identifiant du PNJ par UUID d'entité. */
     private final Map<UUID, String> ids = new ConcurrentHashMap<UUID, String>();
+    /** Apparence donnée à chaque mannequin. */
+    private final Map<String, String> skins = new ConcurrentHashMap<String, String>();
     private final Set<String> unknownTypes = Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
     private final ThreadLocal<Boolean> spawning = new ThreadLocal<Boolean>();
 
@@ -108,6 +110,7 @@ final class BukkitNpcs implements Listener, TabExecutor {
     private void remove(String id, final Entity entity) {
         entities.remove(id);
         texts.remove(id);
+        skins.remove(id);
         ids.remove(entity.getUniqueId());
         plugin.runAt(entity.getLocation(), new Runnable() {
             public void run() {
@@ -136,6 +139,7 @@ final class BukkitNpcs implements Listener, TabExecutor {
             }
             entities.put(v.npc.id, e);
             texts.remove(v.npc.id);
+            skins.remove(v.npc.id);
             ids.put(e.getUniqueId(), v.npc.id);
         }
         if (!v.text.equals(texts.put(v.npc.id, v.text))) {
@@ -143,8 +147,37 @@ final class BukkitNpcs implements Listener, TabExecutor {
             e.setCustomName((marked ? MARK : "") + ChatColor.translateAlternateColorCodes('&', v.text));
             e.setCustomNameVisible(!v.text.isEmpty());
         }
+        String skin = v.npc.skin == null ? "" : v.npc.skin;
+        if (type.name().equals("MANNEQUIN") && !skin.equals(skins.put(v.npc.id, skin))) {
+            dress(e, skin);
+        }
         if (e.getLocation().distanceSquared(at) > 0.01 && !plugin.isFolia()) {
             e.teleport(at); // poussé par un piston ou l'eau
+        }
+    }
+
+    /** API de Paper 1.21.9 et plus récent. Le serveur demande le skin à Mojang ; en attendant, ou sans ce pseudo, skin par défaut. */
+    private void dress(Entity e, String skin) {
+        try {
+            Class<?> mannequin = Class.forName("org.bukkit.entity.Mannequin");
+            mannequin.getMethod("setImmovable", boolean.class).invoke(e, true);
+            // « PNJ » écrit sous le nom
+            mannequin.getMethod("setDescription", Class.forName("net.kyori.adventure.text.Component")).invoke(e, (Object) null);
+            Class<?> profile = Class.forName("io.papermc.paper.datacomponent.item.ResolvableProfile");
+            Object value;
+            if (skin.isEmpty()) {
+                value = mannequin.getMethod("defaultProfile").invoke(null);
+            } else {
+                Object builder = profile.getMethod("resolvableProfile").invoke(null);
+                Class.forName("io.papermc.paper.datacomponent.item.ResolvableProfile$Builder").getMethod("name", String.class)
+                        .invoke(builder, skin);
+                value = Class.forName("io.papermc.paper.datacomponent.DataComponentBuilder").getMethod("build").invoke(builder);
+            }
+            mannequin.getMethod("setProfile", profile).invoke(e, value);
+        } catch (ReflectiveOperationException | LinkageError unsupported) {
+            if (!skin.isEmpty() && unknownTypes.add("skin")) {
+                plugin.getLogger().warning("[ksmc] PNJ : skin non pris en charge par ce serveur (Paper 1.21.9 ou plus récent)");
+            }
         }
     }
 
@@ -313,9 +346,9 @@ final class BukkitNpcs implements Listener, TabExecutor {
             sender.sendMessage(ChatColor.RED + "Tu n'as pas la permission.");
             return true;
         }
-        boolean create = args.length >= 2 && args.length <= 3 && args[0].equalsIgnoreCase("create");
+        boolean create = args.length >= 2 && args.length <= 4 && args[0].equalsIgnoreCase("create");
         if (!create && !(args.length == 1 && args[0].equalsIgnoreCase("remove"))) {
-            sender.sendMessage(ChatColor.YELLOW + "Usage, là où se tient le PNJ : /cloudnpc create <task> [type] ou /cloudnpc remove");
+            sender.sendMessage(ChatColor.YELLOW + "Usage, là où se tient le PNJ : /cloudnpc create <task> [type] [pseudo du skin] ou /cloudnpc remove");
             return true;
         }
         if (!(sender instanceof Player)) {
@@ -331,7 +364,8 @@ final class BukkitNpcs implements Listener, TabExecutor {
             npc.y = at.getY();
             npc.z = Math.floor(at.getZ()) + 0.5;
             npc.yaw = Math.round(at.getYaw());
-            npc.type = args.length == 3 ? args[2].toUpperCase(Locale.ROOT) : "VILLAGER";
+            npc.type = args.length >= 3 ? args[2].toUpperCase(Locale.ROOT) : "VILLAGER";
+            npc.skin = args.length == 4 ? args[3] : null;
             npc.target = args[1];
         } else {
             npc = nearest(at);

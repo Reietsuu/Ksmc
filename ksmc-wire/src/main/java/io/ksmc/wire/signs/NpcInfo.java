@@ -13,6 +13,8 @@ public class NpcInfo {
     public float yaw;
     /** Nom Bukkit de l'entité, ex. {@code VILLAGER}. */
     public String type;
+    /** {@code MANNEQUIN} seulement : pseudo du joueur dont il prend l'apparence, ou {@code null}. */
+    public String skin;
     /** Task vers laquelle il envoie. */
     public String target;
     public long createdAt;

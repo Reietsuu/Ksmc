@@ -81,19 +81,22 @@ final class BukkitSigns implements Listener, TabExecutor {
             final Location at = new Location(world, s.x, s.y, s.z);
             plugin.runAt(at, new Runnable() {
                 public void run() {
-                    draw(at, v.lines);
+                    draw(at, v.lines, v.color);
                 }
             });
         }
     }
 
-    private static void draw(Location at, List<String> lines) {
+    private static void draw(Location at, List<String> lines, String color) {
         if (!at.getWorld().isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4)) {
             return; // ne jamais charger un chunk pour un panneau que personne ne voit
         }
         BlockState state = at.getBlock().getState();
         if (!(state instanceof Sign)) {
             return;
+        }
+        if (color != null) {
+            SignBacks.paint(state, color);
         }
         Sign sign = (Sign) state;
         boolean changed = false;

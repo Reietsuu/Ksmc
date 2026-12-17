@@ -87,7 +87,7 @@ public final class SignsModule implements KsmcModule {
         mirror.stop();
     }
 
-    /** {@code layouts}, {@code hiddenStates}, {@code npcText} et {@code ingame} ; une erreur garde les réglages précédents. */
+    /** {@code layouts}, {@code blocks}, {@code hiddenStates}, {@code npcText} et {@code ingame} ; une erreur garde les réglages précédents. */
     @Override
     public void onConfigChanged(JsonNode config) {
         SignSettings s = new SignSettings();
@@ -102,6 +102,14 @@ public final class SignsModule implements KsmcModule {
             List<String> lines = new ArrayList<>();
             e.getValue().forEach(l -> lines.add(l.asText()));
             s.layouts.put(e.getKey(), lines);
+        }
+        for (var e : config.path("blocks").properties()) {
+            String color = e.getValue().asText();
+            if (!SignSettings.situations().contains(e.getKey()) || !SignSettings.COLORS.contains(color)) {
+                throw new IllegalArgumentException("blocks." + e.getKey() + " : " + color + " (situations : "
+                        + String.join(", ", SignSettings.situations()) + " ; couleurs : " + String.join(", ", SignSettings.COLORS) + ")");
+            }
+            s.blocks.put(e.getKey(), color);
         }
         if (config.has("hiddenStates")) {
             s.hiddenStates = new ArrayList<>();
@@ -147,6 +155,10 @@ public final class SignsModule implements KsmcModule {
         n.type = n.type == null || n.type.isBlank() ? "VILLAGER" : n.type.trim().toUpperCase(Locale.ROOT);
         if (!n.type.matches("[A-Z_]{1,40}")) {
             throw new IllegalArgumentException("type d'entité invalide");
+        }
+        n.skin = n.skin == null || n.skin.isBlank() ? null : n.skin.trim();
+        if (n.skin != null && !(n.type.equals("MANNEQUIN") && n.skin.matches("[A-Za-z0-9_]{1,16}"))) {
+            throw new IllegalArgumentException("skin : pseudo d'un joueur, avec le type mannequin seulement");
         }
         n.id = n.computeId();
         n.createdAt = System.currentTimeMillis();
@@ -281,6 +293,7 @@ public final class SignsModule implements KsmcModule {
             n.z = number(r, "z");
             n.yaw = r.queryParam("yaw") == null ? 0 : (float) number(r, "yaw");
             n.type = r.queryParam("type");
+            n.skin = r.queryParam("skin");
             return createNpc(n);
         });
         route(Method.DELETE, "npcs/{id}", WRITE, r -> {
@@ -292,7 +305,8 @@ public final class SignsModule implements KsmcModule {
                 new Argument("task", "task des serveurs où il se trouve", true), new Argument("target", "task où il envoie", true),
                 new Argument("world", "monde", true), new Argument("x", "x", true), new Argument("y", "y", true),
                 new Argument("z", "z", true), new Argument("yaw", "direction du regard, en degrés", false),
-                new Argument("type", "entité, VILLAGER par défaut", false));
+                new Argument("type", "entité, VILLAGER par défaut", false),
+                new Argument("skin", "pseudo dont un MANNEQUIN prend l'apparence", false));
         command("npc-delete", "Supprime un PNJ", "DELETE", "npcs/{id}", new Argument("id", "voir npcs", true));
         command("list", "Liste les panneaux", "GET", "signs");
         command("create", "Déclare un panneau existant du monde", "POST", "signs",
