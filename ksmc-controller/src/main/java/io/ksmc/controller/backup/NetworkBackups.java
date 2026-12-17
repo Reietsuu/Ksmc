@@ -178,7 +178,11 @@ public final class NetworkBackups {
                     }
                 }
                 for (String folder : DATA) {
-                    addFiles(zip, dataDir.resolve(folder), folder);
+                    if (folder.equals("templates") && !(storage instanceof io.ksmc.controller.storage.FileArtifactStorage)) {
+                        addStored(zip, folder + "/"); // stockage S3 : remis sur le volume à la restauration, puis renvoyé au démarrage
+                    } else {
+                        addFiles(zip, dataDir.resolve(folder), folder);
+                    }
                 }
             }
             try (InputStream in = Files.newInputStream(tmp)) {
@@ -193,6 +197,20 @@ public final class NetworkBackups {
         zip.putNextEntry(new ZipEntry(name));
         zip.write(content);
         zip.closeEntry();
+    }
+
+    private void addStored(ZipOutputStream zip, String prefix) throws IOException {
+        for (String key : storage.list(prefix)) {
+            Optional<InputStream> in = storage.open(key);
+            if (in.isEmpty()) {
+                continue; // supprimé entre-temps
+            }
+            try (InputStream content = in.get()) {
+                zip.putNextEntry(new ZipEntry(key));
+                content.transferTo(zip);
+                zip.closeEntry();
+            }
+        }
     }
 
     private static void addFiles(ZipOutputStream zip, Path dir, String name) throws IOException {

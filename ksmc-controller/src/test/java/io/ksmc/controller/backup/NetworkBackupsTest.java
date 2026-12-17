@@ -120,6 +120,53 @@ class NetworkBackupsTest {
         NetworkBackups.applyPending(client, "test", data); // sans restauration prête : rien
     }
 
+    /** Stockage S3 simulé : un autre dossier, derrière l'interface seule. */
+    record Remote(io.ksmc.api.spi.ArtifactStorage files) implements io.ksmc.api.spi.ArtifactStorage {
+        public java.util.Optional<java.io.InputStream> open(String key) throws IOException {
+            return files.open(key);
+        }
+
+        public void write(String key, java.io.InputStream content) throws IOException {
+            files.write(key, content);
+        }
+
+        public boolean exists(String key) throws IOException {
+            return files.exists(key);
+        }
+
+        public long size(String key) throws IOException {
+            return files.size(key);
+        }
+
+        public long lastModified(String key) throws IOException {
+            return files.lastModified(key);
+        }
+
+        public void delete(String keyOrPrefix) throws IOException {
+            files.delete(keyOrPrefix);
+        }
+
+        public java.util.List<String> list(String prefix) throws IOException {
+            return files.list(prefix);
+        }
+    }
+
+    @Test
+    void templatesOnS3AreSavedAndComeBackThroughTheVolume(@org.junit.jupiter.api.io.TempDir Path bucket) throws Exception {
+        Remote s3 = new Remote(new FileArtifactStorage(bucket));
+        io.ksmc.controller.storage.StorageMigration.moveTemplates(data, s3);
+        backups = new NetworkBackups(client, "test", s3, data, results::add, () -> restarts++, Runnable::run, clock);
+        String id = backup();
+        s3.write("templates/lobby/default/server.properties", new java.io.ByteArrayInputStream("motd=après".getBytes()));
+        backups.restore(id);
+        NetworkBackups.applyPending(client, "test", data);
+        io.ksmc.controller.storage.StorageMigration.moveTemplates(data, s3);
+        try (var in = s3.open("templates/lobby/default/server.properties").orElseThrow()) {
+            assertThat(new String(in.readAllBytes())).isEqualTo("motd=avant");
+        }
+        assertThat(data.resolve("templates")).doesNotExist();
+    }
+
     @Test
     void newClusterGetsItsResourcesExceptThoseOfHelm() throws Exception {
         task("du-chart", 512, "Helm");
