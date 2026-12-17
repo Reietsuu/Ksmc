@@ -53,6 +53,32 @@ kubectl apply --server-side --force-conflicts -f deploy/helm/ksmc/crds/   # Helm
 helm upgrade ksmc deploy/helm/ksmc -n ksmc
 ```
 
+## Mot de passe admin perdu
+
+Le Secret `ksmc-admin` ne contient que le mot de passe **initial** : dès qu'il a été changé, il est refusé (`InvalidCredentials`).
+
+**Un autre compte a la permission `*`** : `ksmc user passwd admin` suffit.
+
+**Sinon**, avec `kubectl` et `jq`, retirer le compte `admin` puis redémarrer le controller, qui le recrée. Les autres comptes, les
+rôles et les jetons d'API sont conservés ; les serveurs de jeu continuent de tourner.
+
+```bash
+# copie de secours : elle contient des empreintes de mots de passe, à effacer ensuite
+(umask 077; kubectl -n ksmc get secret ksmc-accounts -o yaml > ksmc-accounts.yaml)
+kubectl -n ksmc get secret ksmc-accounts -o json \
+  | jq '.data["accounts.json"] |= (@base64d | fromjson | del(.users.admin) | tojson | @base64)' | kubectl replace -f -
+kubectl -n ksmc rollout restart deploy/ksmc-controller
+kubectl -n ksmc rollout status deploy/ksmc-controller
+```
+
+Relancer le `port-forward`, coupé par le redémarrage, puis se connecter **tout de suite** avec le mot de passe initial : il est de
+nouveau valable, et Ksmc en demande un nouveau.
+
+```bash
+kubectl -n ksmc get secret ksmc-admin -o jsonpath='{.data.password}' | base64 -d; echo
+ksmc login http://localhost:8080
+```
+
 ## Désinstaller
 
 ```bash

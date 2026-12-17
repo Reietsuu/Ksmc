@@ -309,6 +309,7 @@ kubectl get crd -o name | grep ksmc.io | xargs kubectl delete
 | Un service passe en `Failed` | la même commande donne la raison ; le journal du crash : `ksmc service logs lobby-1 --last-failure` |
 | Aucun serveur ne démarre | Ksmc a-t-il été installé avec `minecraft.acceptEula=true` ? |
 | « Aucun lobby disponible » en jeu | aucun lobby n'est `Running`, ou la task n'a pas `fallback: {enabled: true}` |
+| Connexion `admin` refusée | le mot de passe initial ne sert qu'une fois ; mot de passe oublié : [le réinitialiser](docs/INSTALL.md#mot-de-passe-admin-perdu) |
 | `ksmc` ne répond pas | le terminal du `port-forward` est-il encore ouvert ? |
 | Autre | `kubectl -n ksmc logs deploy/ksmc-controller --tail=100` |
 
