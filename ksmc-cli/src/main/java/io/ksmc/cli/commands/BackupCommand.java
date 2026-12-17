@@ -28,7 +28,7 @@ public final class BackupCommand extends BaseCommand {
 
     static Output.Columns columns() {
         return new Output.Columns()
-                .name(n -> n.path("id").asText()).col("SAUVEGARDE", "/id").col("TYPE", "/type")
+                .name(n -> n.path("id").asText()).col("SAUVEGARDE", "/id").col("TYPE", n -> n.has("base") ? "incremental" : n.path("type").asText())
                 .col("TAILLE", "/size").col("COPIE", n -> n.has("offsite") ? n.path("offsite").asBoolean() ? Lang.tr("oui", "yes") : Lang.tr("en attente", "pending") : "-").col("ÂGE", n -> Output.age(n.path("created")));
     }
 

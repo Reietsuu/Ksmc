@@ -24,7 +24,7 @@ Un correctif urgent (sécurité, panne) sort tout de suite, dans une version `0.
 ## v0.10.0 — Exploitation sereine
 
 - [ ] **Mises à jour** : montée de version testée depuis plusieurs versions mineures (aujourd'hui : la précédente seulement).
-- [ ] **Sauvegardes incrémentales** : ne copier que ce qui a changé ([sauvegardes actuelles](USAGE.md#sauvegardes)).
+- [x] **Sauvegardes incrémentales** : ne copier que ce qui a changé ([sauvegardes actuelles](USAGE.md#sauvegardes)).
 - [ ] **Snapshots de volumes** (CSI), quand le stockage du cluster les permet.
 - [ ] **Templates et artefacts directement sur S3**, sans volume partagé (base :
   [copie des sauvegardes](USAGE.md#copie-des-sauvegardes-hors-du-cluster)).

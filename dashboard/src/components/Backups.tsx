@@ -12,6 +12,8 @@ export interface Backup {
   created: string;
   size: number;
   type: 'manual' | 'scheduled';
+  /** Complète dont dépend une sauvegarde incrémentale. */
+  base?: string;
   /** Copiée hors du cluster ; absent si aucune copie n'est configurée. */
   offsite?: boolean;
 }
@@ -108,7 +110,7 @@ export function BackupTable({ backups, restoring, downloading, confirmRestore, o
               {new Date(b.created).toLocaleString()}
               {restoring === b.id && ` (${t('backups.restoring')})`}
             </td>
-            <td data-label={t('backups.type')}>{t(`backups.${b.type}`)}</td>
+            <td data-label={t('backups.type')}>{t(b.base ? 'backups.incremental' : `backups.${b.type}`)}</td>
             <td data-label={t('backups.size')}>{formatBytes(b.size)}</td>
             {offsite && <td data-label={t('backups.offsite')}>{t(b.offsite ? 'backups.copied' : 'backups.notCopied')}</td>}
             {onDownload && onRestore && onDelete && (

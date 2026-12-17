@@ -155,6 +155,7 @@
     "type": "Type",
     "size": "Size",
     "manual": "Manual",
+    "incremental": "Incremental",
     "scheduled": "Scheduled",
     "restoring": "restore pending",
     "download": "Download",

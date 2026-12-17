@@ -5,7 +5,7 @@
 - [x] 1.2 `fullEvery`, rotation, suppression, copie S3 + tests
 
 ## 2. Interfaces
-- [ ] 2.1 API, CLI et dashboard : type `incremental`
+- [ ] 2.1 API (champ `base`), CLI et dashboard (type « incrémentale »)
 - [ ] 2.2 E2E : restaurer une incrémentale
 
 ## 3. Docs
