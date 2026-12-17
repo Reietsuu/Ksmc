@@ -417,6 +417,94 @@ class NatsAuthCalloutTest {
         assertThat(seen).containsExactly("game-1=" + genuine, "game-1=" + genuine.replace("10.0.0.1", "10.0.0.2"), "game-1=null");
     }
 
+    private static java.security.KeyPair playerKey() throws Exception {
+        var g = java.security.KeyPairGenerator.getInstance("EC");
+        g.initialize(new java.security.spec.ECGenParameterSpec("secp256r1"));
+        return g.generateKeyPair();
+    }
+
+    private static byte[] player(String proxy, String server) {
+        return bytes("{\"uuid\":\"u\",\"name\":\"Steve\",\"proxy\":\"" + proxy + "\",\"server\":\"" + server + "\"}");
+    }
+
+    /** Publie un proxy comme le fait le controller ; {@code key} {@code null} : proxy d'avant la signature. */
+    private static void announce(KeyValueApi services, String name, java.security.KeyPair key) {
+        io.ksmc.wire.bridge.ServiceInfo info = new io.ksmc.wire.bridge.ServiceInfo();
+        info.name = name;
+        info.environment = "proxy";
+        info.playerKey = key == null ? null : java.util.Base64.getEncoder().encodeToString(key.getPublic().getEncoded());
+        services.put(name, bytes(Wire.toJson(info)));
+    }
+
+    @Test
+    void forgedPlayerEntriesAreIgnored() throws Exception {
+        SigningKey signing = SigningKey.generate();
+        NatsMessaging signer = NatsMessaging.wrap(Identity.controller("prod"), controller.connection())
+                .withSigning(signing.privateKey, signing.publicKey);
+        KeyValueApi services = signer.keyValue(BridgeSubjects.SERVICES_BUCKET);
+        java.security.KeyPair key = playerKey();
+        NatsMessaging proxy = service("t-proxy").withVerification(signing.publicKey).withPlayerKey(key, signing.publicKey);
+        String name = proxy.identity().sender.name;
+        announce(services, name, key);
+        announce(services, "old-1", null);
+        NatsMessaging lobby = service("t-lobby");
+        KeyValueApi raw = controller.keyValue(BridgeSubjects.PLAYERS_BUCKET);
+        KeyValueApi written = proxy.keyValue(BridgeSubjects.PLAYERS_BUCKET);
+        KeyValueApi read = signer.keyValue(BridgeSubjects.PLAYERS_BUCKET);
+        List<String> seen = new CopyOnWriteArrayList<>();
+        read.watchWithCurrent(">", e -> seen.add(e.key + "=" + e.valueAsString()));
+        String players = "$KV." + Subjects.bucket("prod", BridgeSubjects.PLAYERS_BUCKET) + ".";
+
+        written.put("steve", player(name, "lobby-1"));
+        await(() -> seen.size() == 1);
+        assertThat(read.get("steve").valueAsString()).isEqualTo(new String(player(name, "lobby-1"), StandardCharsets.UTF_8));
+        // un proxy d'avant la signature lit toujours les champs
+        assertThat(raw.get("steve").valueAsString()).contains("\"server\":\"lobby-1\"");
+        KeyValueApi shared = lobby.keyValue("shared");
+        shared.put("old", bytes(raw.get("steve").valueAsString()));
+
+        // inventée, recopiée sous un autre joueur, puis suppression falsifiée d'un joueur en ligne
+        shared.put("fake", player(name, "piege-1"));
+        relay(lobby, "fake", players + "alex");
+        relay(lobby, "old", players + "bob");
+        assertThat(raw.get("alex")).isNotNull();
+        assertThat(raw.get("bob")).isNotNull();
+        assertThat(read.get("alex")).isNull();
+        assertThat(read.get("bob")).isNull();
+        assertThat(signer.entries(BridgeSubjects.PLAYERS_BUCKET)).extracting(e -> e.key).containsExactly("steve");
+        // une fausse entrée n'empêche pas de se connecter
+        written.update("alex", player(name, "lobby-1"), 0);
+        await(() -> seen.size() == 2);
+        assertThatThrownBy(() -> written.update("alex", player(name, "lobby-1"), 0)).hasMessageContaining("alex");
+
+        shared.put("gone", bytes("x"));
+        shared.delete("gone");
+        relay(lobby, "gone", players + "steve");
+        assertThat(raw.get("steve")).isNull();
+        // le proxy rafraîchit, puis libère la session : l'ancienne entrée ne revient pas
+        written.put("steve", player(name, "lobby-2"));
+        written.delete("steve");
+        await(() -> seen.size() == 4);
+        relay(lobby, "old", players + "steve");
+        assertThat(raw.get("steve")).isNotNull();
+        assertThat(read.get("steve")).isNull();
+
+        // proxy pas encore redémarré : ses entrées et ses suppressions passent
+        raw.put("eve", player("old-1", "lobby-1"));
+        await(() -> seen.size() == 5);
+        raw.delete("eve");
+        await(() -> seen.size() == 6);
+        // le controller redémarre et publie un moment le proxy sans sa clé : pas de retour aux entrées non signées
+        announce(services, name, null);
+        Thread.sleep(300);
+        relay(lobby, "fake", players + "zoe");
+        assertThat(read.get("zoe")).isNull();
+        assertThat(seen).containsExactly("steve=" + new String(player(name, "lobby-1"), StandardCharsets.UTF_8),
+                "alex=" + new String(player(name, "lobby-1"), StandardCharsets.UTF_8),
+                "steve=" + new String(player(name, "lobby-2"), StandardCharsets.UTF_8), "steve=null",
+                "eve=" + new String(player("old-1", "lobby-1"), StandardCharsets.UTF_8), "eve=null");
+    }
+
     @Test
     void theControllerTrustsTheSubjectNotTheContentOfAReport() throws Exception {
         for (String name : List.of("lobby-1", "game-1")) {

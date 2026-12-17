@@ -14,6 +14,22 @@ import java.io.IOException;
 
 /** {@link KeyValueApi} sur un bucket NATS KV. */
 final class NatsKeyValue implements KeyValueApi {
+    /** Entrée et date de son arrivée dans NATS (epoch ms). */
+    static final class Stored {
+        final Entry entry;
+        final long created;
+
+        Stored(KeyValueEntry e) {
+            boolean deleted = e.getOperation() != KeyValueOperation.PUT;
+            this.entry = new Entry(e.getKey(), deleted ? null : e.getValue(), e.getRevision());
+            this.created = e.getCreated().toInstant().toEpochMilli();
+        }
+    }
+
+    interface StoredWatcher {
+        void changed(Stored entry);
+    }
+
     private final KeyValue kv;
 
     NatsKeyValue(KeyValue kv) {
@@ -22,10 +38,14 @@ final class NatsKeyValue implements KeyValueApi {
 
     @Override
     public Entry get(String key) {
+        Stored s = getStored(key);
+        return s == null ? null : s.entry;
+    }
+
+    Stored getStored(String key) {
         try {
             KeyValueEntry e = kv.get(key);
-            return e == null || e.getOperation() != KeyValueOperation.PUT ? null
-                    : new Entry(e.getKey(), e.getValue(), e.getRevision());
+            return e == null || e.getOperation() != KeyValueOperation.PUT ? null : new Stored(e);
         } catch (IOException | JetStreamApiException e) {
             throw new MessagingException("Unavailable", e.getMessage(), e);
         }
@@ -63,22 +83,32 @@ final class NatsKeyValue implements KeyValueApi {
 
     @Override
     public Subscription watch(String keyPattern, final Watcher watcher) {
-        return watch(keyPattern, watcher, new KeyValueWatchOption[] {KeyValueWatchOption.UPDATES_ONLY});
+        return watchStored(keyPattern, entries(watcher), false);
     }
 
     @Override
     public Subscription watchWithCurrent(String keyPattern, final Watcher watcher) {
-        // Sans option : dernière valeur de chaque clé, puis tous les changements (suppressions comprises).
-        return watch(keyPattern, watcher, new KeyValueWatchOption[0]);
+        return watchStored(keyPattern, entries(watcher), true);
     }
 
-    private Subscription watch(String keyPattern, final Watcher watcher, KeyValueWatchOption[] options) {
+    private static StoredWatcher entries(final Watcher watcher) {
+        return new StoredWatcher() {
+            @Override
+            public void changed(Stored s) {
+                watcher.changed(s.entry);
+            }
+        };
+    }
+
+    Subscription watchStored(String keyPattern, final StoredWatcher watcher, boolean current) {
+        // Sans option : dernière valeur de chaque clé, puis tous les changements (suppressions comprises).
+        KeyValueWatchOption[] options = current ? new KeyValueWatchOption[0]
+                : new KeyValueWatchOption[] {KeyValueWatchOption.UPDATES_ONLY};
         try {
             final NatsKeyValueWatchSubscription sub = kv.watch(keyPattern, new KeyValueWatcher() {
                 @Override
                 public void watch(KeyValueEntry e) {
-                    boolean deleted = e.getOperation() != KeyValueOperation.PUT;
-                    watcher.changed(new Entry(e.getKey(), deleted ? null : e.getValue(), e.getRevision()));
+                    watcher.changed(new Stored(e));
                 }
 
                 @Override
@@ -100,13 +130,21 @@ final class NatsKeyValue implements KeyValueApi {
 
     /** Valeurs actuelles de toutes les clés : une surveillance arrêtée à la fin de l'état initial. */
     java.util.List<Entry> entries() {
-        final java.util.List<Entry> out = java.util.Collections.synchronizedList(new java.util.ArrayList<Entry>());
+        java.util.List<Entry> out = new java.util.ArrayList<Entry>();
+        for (Stored s : stored()) {
+            out.add(s.entry);
+        }
+        return out;
+    }
+
+    java.util.List<Stored> stored() {
+        final java.util.List<Stored> out = java.util.Collections.synchronizedList(new java.util.ArrayList<Stored>());
         final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
         try {
             NatsKeyValueWatchSubscription sub = kv.watch(">", new KeyValueWatcher() {
                 @Override
                 public void watch(KeyValueEntry e) {
-                    out.add(new Entry(e.getKey(), e.getValue(), e.getRevision()));
+                    out.add(new Stored(e));
                 }
 
                 @Override
@@ -128,10 +166,10 @@ final class NatsKeyValue implements KeyValueApi {
             throw new MessagingException("Unavailable", "interrompu", e);
         }
         // Une clé modifiée pendant la lecture peut apparaître deux fois : la dernière valeur compte.
-        java.util.Map<String, Entry> last = new java.util.LinkedHashMap<String, Entry>();
-        for (Entry e : out.toArray(new Entry[0])) {
-            last.put(e.key, e);
+        java.util.Map<String, Stored> last = new java.util.LinkedHashMap<String, Stored>();
+        for (Stored s : out.toArray(new Stored[0])) {
+            last.put(s.entry.key, s);
         }
-        return new java.util.ArrayList<Entry>(last.values());
+        return new java.util.ArrayList<Stored>(last.values());
     }
 }

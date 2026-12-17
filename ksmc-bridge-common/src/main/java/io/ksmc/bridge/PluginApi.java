@@ -212,23 +212,9 @@ final class PluginApi implements KsmcPluginApi {
 
     List<PlayerInfo> listPlayers() throws Exception {
         NatsMessaging m = m();
-        io.nats.client.KeyValue kv = m.connection().keyValue(
-                Subjects.bucket(m.identity().namespace, BridgeSubjects.PLAYERS_BUCKET));
         List<PlayerInfo> out = new ArrayList<PlayerInfo>();
-        List<String> keys;
-        try {
-            keys = kv.keys();
-        } catch (Exception e) {
-            if (e.getMessage() != null && e.getMessage().contains("no keys")) {
-                return out;
-            }
-            throw e;
-        }
-        for (String key : keys) {
-            io.nats.client.api.KeyValueEntry e = kv.get(key);
-            if (e != null && e.getValue() != null) {
-                out.add(player(Wire.fromJson(new String(e.getValue(), UTF8), io.ksmc.wire.bridge.PlayerInfo.class)));
-            }
+        for (KeyValueApi.Entry e : m.entries(BridgeSubjects.PLAYERS_BUCKET)) {
+            out.add(player(Wire.fromJson(e.valueAsString(), io.ksmc.wire.bridge.PlayerInfo.class)));
         }
         Collections.sort(out, new Comparator<PlayerInfo>() {
             public int compare(PlayerInfo a, PlayerInfo b) {
