@@ -91,6 +91,7 @@ spec:
   software: {name: velocity, version: latest}
   memoryMb: 512
   minServiceCount: 1
+  bridge: {forwarding: legacy}   # joueurs 1.8 (bot) : forwarding BungeeCord
   properties: {ksmc.online-mode: "false"}
   expose: {type: ClusterIP}
 YAML
@@ -103,6 +104,7 @@ spec:
   software: {name: paper, version: "1.8.8"}
   memoryMb: 1024
   minServiceCount: 1
+  bridge: {forwarding: legacy}
   fallback: {enabled: true, priority: 10}
 YAML
 running() { [[ "$($1 get mcsvc "$2" -o jsonpath='{.status.phase}')" == Running ]]; }
