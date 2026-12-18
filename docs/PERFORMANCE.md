@@ -45,6 +45,26 @@ Le 17 décembre 2026, même machine, les deux passages l'un après l'autre. En v
 | Controller avec les joueurs | 0,69 cœur, 443 Mio | 0,56 cœur, 462 Mio |
 | NATS avec les joueurs | 0,88 cœur, 670 Mio | 0,91 cœur, 655 Mio |
 
+### v1.1.0 : un worker
+
+Le 18 décembre 2026, même machine, avec `KSMC_LOAD_WORKERS=1` : le controller actif et un worker se partagent les 200 serveurs. Sur un
+cluster à un nœud, le worker prend les mêmes cœurs : l'essai vérifie que le partage ne casse rien, pas un gain de vitesse.
+
+| 200 serveurs, 4 proxies, 2000 joueurs | v0.12.0 | v1.1.0, un worker |
+|---|---|---|
+| Démarrage de tous les services | 22,2 s | 25,9 s |
+| Connexion des 2000 joueurs | 4,3 s | 4,4 s |
+| Connexion d'un joueur (médiane) | 51 ms | 48 ms |
+| État d'un serveur vu par un proxy (médiane) | 65 ms | 62 ms |
+| Liste des joueurs par l'API (médiane) | 74 ms | 72 ms |
+| Liste des services par l'API (médiane) | 122 ms | 121 ms |
+| Remplacement de 40 Pods perdus d'un coup | 7,6 s | 8,2 s |
+| Controller actif avec les joueurs | 0,56 cœur, 462 Mio | 0,45 cœur, 472 Mio |
+| Worker avec les joueurs | — | 0,33 cœur, 397 Mio |
+| NATS avec les joueurs | 0,91 cœur, 655 Mio | 1,01 cœur, 666 Mio |
+
+Aucune erreur des bridges. Les workers apportent de la capacité quand ils tournent sur d'autres nœuds que le controller actif.
+
 ## Dimensionner
 
 - **Controller** : la limite de mémoire par défaut du chart (768 Mio) suffit à cette taille.
