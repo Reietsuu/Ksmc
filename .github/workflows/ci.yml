@@ -11,6 +11,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Miroir officiel de Maven Central (Google) : moins de refus « 429 Too Many Requests » sur les runners.
+  KSMC_MAVEN_MIRROR: https://maven-central.storage-download.googleapis.com/maven2/
+
 jobs:
   build:
     name: Build & tests unitaires
@@ -21,7 +25,8 @@ jobs:
         with: {distribution: temurin, java-version: "25"}
       - uses: gradle/actions/setup-gradle@v5
       - name: Build + tests
-        run: ./gradlew build checkCrds --stacktrace
+        # moddedClasses : met aussi en cache les dépendances des essais Fabric/NeoForge (testcontainers…)
+        run: ./gradlew build checkCrds :ksmc-e2e:moddedClasses --stacktrace
       - name: Rapports de tests
         if: failure()
         uses: actions/upload-artifact@v7

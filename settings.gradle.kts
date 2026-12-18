@@ -1,7 +1,9 @@
+// CI : miroir de Maven Central (KSMC_MAVEN_MIRROR) essayé d'abord, Maven Central limitant les requêtes des runners (429).
 pluginManagement {
     includeBuild("build-logic")
     repositories {
         gradlePluginPortal()
+        System.getenv("KSMC_MAVEN_MIRROR")?.let { maven(it) { name = "centralMirror" } }
         mavenCentral()
         maven("https://maven.fabricmc.net/") { content { includeGroupAndSubgroups("net.fabricmc") } }
         maven("https://maven.neoforged.net/releases/") { content { includeGroupAndSubgroups("net.neoforged") } }
@@ -14,6 +16,7 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
+        System.getenv("KSMC_MAVEN_MIRROR")?.let { maven(it) { name = "centralMirror" } }
         mavenCentral()
         maven("https://repo.papermc.io/repository/maven-public/") {
             content {

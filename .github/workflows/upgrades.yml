@@ -13,6 +13,10 @@ concurrency:
   group: upgrades-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Miroir officiel de Maven Central (Google) : moins de refus « 429 Too Many Requests » sur les runners.
+  KSMC_MAVEN_MIRROR: https://maven-central.storage-download.googleapis.com/maven2/
+
 jobs:
   versions:
     name: Versions de départ
