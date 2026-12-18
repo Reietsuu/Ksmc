@@ -88,8 +88,9 @@ spec:
               value: {{ .Values.nats.enabled | ternary "controller" .Values.nats.externalAuth.controllerUser | quote }}
             - name: KSMC_NATS_PASSWORD
               valueFrom: {secretKeyRef: {name: ksmc-nats-auth, key: controller-password}}
+            # membre d'un réseau multi-cluster : ses services présentent le jeton de leur Pod au NATS du cluster principal
             - name: KSMC_NATS_CALLOUT
-              value: {{ .Values.nats.enabled | quote }}
+              value: {{ or .Values.nats.enabled (eq ((.Values.cluster).role | default "primary") "member") | quote }}
             - name: KSMC_NATS_SERVICE_USER
               value: {{ .Values.nats.enabled | ternary "service" .Values.nats.externalAuth.serviceUser | quote }}
             {{- end }}
@@ -104,6 +105,14 @@ spec:
               valueFrom: {secretKeyRef: {name: {{ $secret }}, key: access-key}}
             - name: KSMC_STORAGE_S3_SECRET_KEY
               valueFrom: {secretKeyRef: {name: {{ $secret }}, key: secret-key}}
+            {{- end }}
+            {{- end }}
+            {{- with .Values.cluster }}
+            {{- if .name }}
+            - name: KSMC_CLUSTER_NAME
+              value: {{ .name | quote }}
+            - name: KSMC_CLUSTER_ROLE
+              value: {{ .role | default "primary" | quote }}
             {{- end }}
             {{- end }}
             - name: KSMC_DATA_DIR

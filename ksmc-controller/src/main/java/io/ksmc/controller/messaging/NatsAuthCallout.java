@@ -50,12 +50,23 @@ public final class NatsAuthCallout {
 
     /** Avec la clé du Secret {@value #SECRET}, créée au premier démarrage : le Pod NATS attend ce Secret pour démarrer. */
     public static NatsAuthCallout create(KubernetesClient client, String namespace, PodAuthenticator pods, Clock clock) {
-        return new NatsAuthCallout(signingKey(client, namespace),
-                token -> pods.authenticate(token).flatMap(id -> InternalApi.servicePod(client, id, namespace)).map(pod -> {
-                    Map<String, String> labels = pod.getMetadata().getLabels();
-                    return Identity.service(namespace, labels.get(Ksmc.LABEL_SERVICE), labels.get(Ksmc.LABEL_TASK),
-                            labels.get(Ksmc.LABEL_ENVIRONMENT));
-                }), clock);
+        return create(client, namespace, pods, clock, token -> Optional.empty());
+    }
+
+    /** @param others jetons des Pods d'autres clusters du réseau (multi-cluster), essayés après ceux de ce cluster */
+    public static NatsAuthCallout create(KubernetesClient client, String namespace, PodAuthenticator pods, Clock clock,
+            Function<String, Optional<Identity>> others) {
+        Function<String, Optional<Identity>> local = localServices(client, namespace, pods);
+        return new NatsAuthCallout(signingKey(client, namespace), token -> local.apply(token).or(() -> others.apply(token)), clock);
+    }
+
+    /** Service auquel appartient un jeton de Pod de ce cluster. */
+    public static Function<String, Optional<Identity>> localServices(KubernetesClient client, String namespace, PodAuthenticator pods) {
+        return token -> pods.authenticate(token).flatMap(id -> InternalApi.servicePod(client, id, namespace)).map(pod -> {
+            Map<String, String> labels = pod.getMetadata().getLabels();
+            return Identity.service(namespace, labels.get(Ksmc.LABEL_SERVICE), labels.get(Ksmc.LABEL_TASK),
+                    labels.get(Ksmc.LABEL_ENVIRONMENT));
+        });
     }
 
     static NKey signingKey(KubernetesClient client, String namespace) {

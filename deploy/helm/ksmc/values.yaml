@@ -156,6 +156,14 @@ service:
 
 imagePullSecrets: []
 
+# Plusieurs clusters pour un même réseau (docs/MULTICLUSTER.md). Vide : un seul cluster.
+cluster:
+  # Nom unique de ce cluster dans le réseau (ex. eu-west).
+  name: ""
+  # primary : NATS, API du réseau, modules, registre des joueurs. member : utilise le NATS du principal (nats.enabled=false,
+  # nats.externalUrl, nats.externalAuth.controllerUser=controller, Secrets ksmc-nats-auth et ksmc-signing-key copiés du principal).
+  role: primary
+
 # Serveur NATS (messagerie, événements, KV).
 nats:
   # false = utiliser un NATS existant via externalUrl
