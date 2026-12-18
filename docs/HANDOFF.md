@@ -4,12 +4,12 @@ Dernière mise à jour : 2026-12-17
 
 ## Où en est le projet
 
-- **v0.11.0** publiée. **v0.12.0** prête : PR empilées à merger dans l'ordre #79 (p43 Bedrock), #80 (p44 Sponge), #81 (p45 KEDA),
-  #82 (p46 OpenTelemetry), #83 (p47 snapshots CSI), #84 (p48 S3), puis la préparation `chore/release-0.12.0` (p43 à p48 archivés,
-  version 0.12.0, essai de charge comparé dans `docs/PERFORMANCE.md`). Le tag attend l'accord du propriétaire.
-- **v1.0.0** commencée, sur la v0.12.0 : #85 (p49 `ksmc.io/v1`), #86 (p50 API figées, `docs/COMPATIBILITY.md`). #88 (p51, demandé : répartiteur `expose.gateway`
-  devant les proxies, image du controller avec la commande `gateway`). Préparation de la v0.12.0 : #87. Restent les objectifs
-  qui demandent le propriétaire : imports validés (vrai export LuckPerms, vraies données CloudNet), essais réels, un mois sur un vrai réseau.
+- **v0.12.0** publiée le 2026-12-18 (tag sur d365548). Dans `main` ensuite : p49 `ksmc.io/v1` (#85), p50 API figées (#86),
+  p51 répartiteur `expose.gateway` (#88). Changes p49 à p51 à archiver dans la préparation de la v1.0.0.
+- **Merges et versions automatiques** depuis le 2026-12-18 (accord du propriétaire) : merger une PR dès que sa CI est entièrement verte,
+  publier une version quand ses objectifs sont mergés. Jamais de force push ni de merge en rouge.
+- **v1.0.0** : restent les objectifs qui demandent le propriétaire (imports avec de vraies données, essais réels, un mois sur un vrai
+  réseau). Échecs passagers fréquents de Maven Central (429) : relancer le job (`gh run rerun <id> --failed`).
 - **À essayer par le propriétaire** (il préviendra ; ne pas relancer) :
   - client Java récent : liste Tab du réseau, tableau des scores, skin des PNJ, blocs derrière les panneaux (v0.11.0) ;
   - client Java récent : clic sur un panneau, permissions et mute sur Paper, transfert de joueurs entre proxies (1.20.5+) ;
