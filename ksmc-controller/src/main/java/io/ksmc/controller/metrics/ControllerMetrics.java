@@ -39,6 +39,16 @@ public final class ControllerMetrics implements Metrics {
 
     private static final Logger LOG = LoggerFactory.getLogger(ControllerMetrics.class);
     static final Duration REFRESH = Duration.ofSeconds(5);
+    private Tracing tracing = Tracing.noop();
+
+    public ControllerMetrics tracing(Tracing tracing) {
+        this.tracing = tracing;
+        return this;
+    }
+
+    public Tracing tracing() {
+        return tracing;
+    }
 
     /** Lecture des ressources du namespace. */
     public interface ClusterView {
@@ -194,7 +204,9 @@ public final class ControllerMetrics implements Metrics {
         long start = System.nanoTime();
         String result = "success";
         try {
-            return execution.execute();
+            var id = execution.resourceID();
+            return tracing.reconcile(execution.controllerName(), execution.name(), id == null ? null : id.getNamespace().orElse(null),
+                    id == null ? "" : id.getName(), execution::execute);
         } catch (Exception e) {
             result = "error";
             throw e;

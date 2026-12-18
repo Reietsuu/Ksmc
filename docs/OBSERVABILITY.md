@@ -134,3 +134,22 @@ curl localhost:8080/api/v1/admin/loglevel -H "Authorization: Bearer $TOKEN"   # 
 ```
 
 Le changement est audité et ne survit pas à un redémarrage (utiliser `controller.logLevel` pour un niveau durable).
+
+## Traçage (OpenTelemetry)
+
+Le controller peut envoyer des traces OTLP à un collecteur (OpenTelemetry Collector, Jaeger, Tempo...) :
+
+```yaml
+tracing:
+  enabled: true
+  endpoint: http://otel-collector.monitoring:4318   # http/protobuf ; grpc : port 4317 et protocol: grpc
+  sampleRatio: "0.2"                                 # une trace sur cinq
+```
+
+- **Réconciliations** : un span racine par passage (`reconcile servicetaskreconciler`, `cleanup cloudservicereconciler`...),
+  avec `ksmc.resource` et `k8s.namespace.name`. Une erreur marque le span et garde l'exception.
+- **API** : un span serveur par requête `/api/...` (`GET /api/v1/tasks/{name}`), avec la route et le code de retour ; erreur à partir de 500.
+  Un appelant qui envoie l'en-tête `traceparent` (W3C) retrouve la requête dans sa propre trace.
+- Les autres réglages passent par les variables `OTEL_*` standard (`tracing.extraEnv`, par exemple `OTEL_EXPORTER_OTLP_HEADERS`).
+- Désactivé par défaut : sans `tracing.enabled`, aucun SDK n'est chargé.
+

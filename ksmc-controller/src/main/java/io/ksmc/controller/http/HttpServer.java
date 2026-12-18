@@ -34,6 +34,7 @@ public final class HttpServer implements AutoCloseable {
             if (metrics != null) {
                 config.routes.get("/metrics", ctx -> ctx.contentType("text/plain; version=0.0.4; charset=utf-8")
                         .result(metrics.scrape()));
+                config.routes.before(metrics.tracing()::requestStarted);
                 config.requestLogger.http((ctx, ms) -> {
                     if (!ctx.path().startsWith("/api/")) {
                         return;
@@ -45,6 +46,7 @@ public final class HttpServer implements AutoCloseable {
                     } catch (RuntimeException e) {
                         route = "unmatched";
                     }
+                    metrics.tracing().requestFinished(ctx, route);
                     metrics.apiRequest(ctx.method().name(), route, ctx.statusCode(), ms);
                 });
             }

@@ -105,6 +105,18 @@ builtinModules: {}
 networkPolicy:
   enabled: false
 
+# Traçage OpenTelemetry des réconciliations et des requêtes de l'API (docs/OBSERVABILITY.md), envoyé en OTLP.
+tracing:
+  enabled: false
+  # Collecteur OTLP, ex. http://otel-collector.monitoring:4318 (http/protobuf) ou :4317 (grpc).
+  endpoint: ""
+  protocol: http/protobuf
+  # Part des traces gardées (0 à 1) ; un appel qui envoie traceparent garde la décision de l'appelant.
+  sampleRatio: "1.0"
+  serviceName: ksmc-controller
+  # Autres variables OTEL_* (en-têtes d'authentification du collecteur...).
+  extraEnv: {}
+
 # Observabilité (Prometheus Operator / Grafana). Voir docs/OBSERVABILITY.md.
 metrics:
   # ServiceMonitor du controller (/metrics, port http) et PodMonitor des services (/metrics, port health 8090).
