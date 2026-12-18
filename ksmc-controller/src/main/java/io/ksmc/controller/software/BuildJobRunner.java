@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
@@ -60,8 +61,30 @@ public final class BuildJobRunner {
         return "ksmc-build-" + Digests.sha256(plan.cacheKey()).substring(0, 12);
     }
 
+    /**
+     * Réglages du Job lus dans la définition : Secret d'identifiants git ({@code username}/{@code password}, exposés en
+     * {@code GIT_USERNAME}/{@code GIT_PASSWORD}) et limite de mémoire.
+     */
+    public record Options(String secretRef, String memory) {
+        public static final Options DEFAULT = new Options(null, null);
+
+        public static Options of(io.ksmc.api.model.SoftwareDefinition def) {
+            var params = def.getSpec().resolver.params;
+            return new Options(blankToNull(params.get("secretRef")), blankToNull(params.get("memory")));
+        }
+
+        private static String blankToNull(String s) {
+            return s == null || s.isBlank() ? null : s.trim();
+        }
+    }
+
     /** État de l'artefact ; démarre le Job s'il n'existe ni artefact ni Job. */
     public Status ensure(String namespace, ArtifactPlan.BuildJob plan) throws IOException {
+        return ensure(namespace, plan, Options.DEFAULT);
+    }
+
+    /** Comme {@link #ensure(String, ArtifactPlan.BuildJob)}, avec les réglages du Job. */
+    public Status ensure(String namespace, ArtifactPlan.BuildJob plan, Options options) throws IOException {
         if (storage.exists("artifacts/" + plan.cacheKey())) {
             failures.remove(jobName(plan));
             return new Status(State.READY, null);
@@ -70,7 +93,7 @@ public final class BuildJobRunner {
         Job job = client.batch().v1().jobs().inNamespace(namespace).withName(name).get();
         if (job == null) {
             try {
-                client.batch().v1().jobs().inNamespace(namespace).resource(build(name, plan)).create();
+                client.batch().v1().jobs().inNamespace(namespace).resource(build(name, plan, options)).create();
             } catch (KubernetesClientException e) {
                 if (e.getCode() != 409) {
                     throw e;
@@ -117,6 +140,19 @@ public final class BuildJobRunner {
     }
 
     Job build(String name, ArtifactPlan.BuildJob plan) {
+        return build(name, plan, Options.DEFAULT);
+    }
+
+    Job build(String name, ArtifactPlan.BuildJob plan, Options options) {
+        String memory = options.memory() == null ? "3Gi" : options.memory();
+        List<io.fabric8.kubernetes.api.model.EnvVar> secretEnv = new java.util.ArrayList<>();
+        if (options.secretRef() != null) {
+            for (String[] kv : new String[][] {{"GIT_USERNAME", "username"}, {"GIT_PASSWORD", "password"}}) {
+                secretEnv.add(new io.fabric8.kubernetes.api.model.EnvVarBuilder().withName(kv[0]).withNewValueFrom()
+                        .withNewSecretKeyRef().withName(options.secretRef()).withKey(kv[1]).withOptional(true)
+                        .endSecretKeyRef().endValueFrom().build());
+            }
+        }
         String spec = Json.MAPPER.valueToTree(Map.of(
                 "downloads", plan.downloads(),
                 "javaArgs", plan.javaArgs(),
@@ -150,12 +186,13 @@ public final class BuildJobRunner {
                                 .addNewEnv().withName("KSMC_BUILD").withValue(spec).endEnv()
                                 .addNewEnv().withName("KSMC_CONTROLLER_URL").withValue(config.internalUrl()).endEnv()
                                 .addNewEnv().withName("KSMC_TOKEN_FILE").withValue("/var/run/ksmc/token").endEnv()
+                                .addAllToEnv(secretEnv)
                                 .addNewVolumeMount().withName("work").withMountPath("/work").endVolumeMount()
                                 .addNewVolumeMount().withName("ksmc-token").withMountPath("/var/run/ksmc")
                                     .withReadOnly(true).endVolumeMount()
                                 .withNewResources()
                                     .addToRequests("memory", new io.fabric8.kubernetes.api.model.Quantity("1Gi"))
-                                    .addToLimits("memory", new io.fabric8.kubernetes.api.model.Quantity("3Gi"))
+                                    .addToLimits("memory", new io.fabric8.kubernetes.api.model.Quantity(memory))
                                 .endResources()
                             .endContainer()
                         .endSpec()

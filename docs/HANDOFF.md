@@ -1,8 +1,12 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-17
+Dernière mise à jour : 2026-12-18
 
 ## Où en est le projet
+
+- **p56 `custom-software`** (PR #109, branche `feat/p56-custom-software`) : résolveurs `upload` (JAR envoyé par
+  `ksmc software upload`) et `git` (fork construit dans un Job ; `secretRef`, `memory`, `ksmc software rebuild`). Reste : CI verte,
+  merge, archive. À essayer par le propriétaire : un vrai fork Paper (paperweight, ~6Gi) depuis git.
 
 - **v0.12.0** publiée le 2026-12-18 (tag sur d365548). Dans `main` ensuite : p49 `ksmc.io/v1` (#85), p50 API figées (#86),
   p51 répartiteur `expose.gateway` (#88). Changes p49 à p51 à archiver dans la préparation de la v1.0.0.

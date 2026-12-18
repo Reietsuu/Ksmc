@@ -2608,130 +2608,6 @@
     }
    }
   },
-  "/api/v1/services/{name}/snapshots": {
-   "get": {
-    "summary": "Snapshots CSI du volume d'un service statique, du plus récent au plus ancien",
-    "tags": [
-     "services"
-    ],
-    "description": "Permission : `ksmc.service.read`.",
-    "parameters": [
-     {
-      "name": "name",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "OK"
-     },
-     "default": {
-      "$ref": "#/components/responses/Error"
-     }
-    }
-   },
-   "post": {
-    "summary": "Prendre un snapshot maintenant (asynchrone : écritures suspendues, résultat dans les événements du service)",
-    "tags": [
-     "services"
-    ],
-    "description": "Permission : `ksmc.service.backup`.",
-    "parameters": [
-     {
-      "name": "name",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "202": {
-      "description": "OK"
-     },
-     "default": {
-      "$ref": "#/components/responses/Error"
-     }
-    }
-   }
-  },
-  "/api/v1/services/{name}/snapshots/{snapshot}": {
-   "delete": {
-    "summary": "Supprimer un snapshot",
-    "tags": [
-     "services"
-    ],
-    "description": "Permission : `ksmc.service.backup`.",
-    "parameters": [
-     {
-      "name": "name",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "name": "snapshot",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string"
-      },
-      "description": "nom donné par la liste, ex. survie-1-20261217-030000"
-     }
-    ],
-    "responses": {
-     "204": {
-      "description": "OK"
-     },
-     "default": {
-      "$ref": "#/components/responses/Error"
-     }
-    }
-   }
-  },
-  "/api/v1/services/{name}/snapshots/{snapshot}/restore": {
-   "post": {
-    "summary": "Restaurer un snapshot : le service s'arrête, son volume est recréé depuis le snapshot, puis il redémarre",
-    "tags": [
-     "services"
-    ],
-    "description": "Permission : `ksmc.service.backup`.",
-    "parameters": [
-     {
-      "name": "name",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "name": "snapshot",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string"
-      },
-      "description": "nom donné par la liste, ex. survie-1-20261217-030000"
-     }
-    ],
-    "responses": {
-     "202": {
-      "description": "OK"
-     },
-     "default": {
-      "$ref": "#/components/responses/Error"
-     }
-    }
-   }
-  },
   "/api/v1/backups": {
    "get": {
     "summary": "Sauvegardes du réseau et opération en cours",
@@ -3440,6 +3316,260 @@
     ],
     "responses": {
      "200": {
+      "description": "OK"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/api/v1/services/{name}/snapshots": {
+   "get": {
+    "summary": "Snapshots CSI du volume d'un service statique, du plus récent au plus ancien",
+    "tags": [
+     "services"
+    ],
+    "description": "Permission : `ksmc.service.read`.",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   },
+   "post": {
+    "summary": "Prendre un snapshot maintenant (asynchrone : écritures suspendues, résultat dans les événements du service)",
+    "tags": [
+     "services"
+    ],
+    "description": "Permission : `ksmc.service.backup`.",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "description": "OK"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/api/v1/services/{name}/snapshots/{snapshot}": {
+   "delete": {
+    "summary": "Supprimer un snapshot",
+    "tags": [
+     "services"
+    ],
+    "description": "Permission : `ksmc.service.backup`.",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "snapshot",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "nom donné par la liste, ex. survie-1-20261217-030000"
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "OK"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/api/v1/services/{name}/snapshots/{snapshot}/restore": {
+   "post": {
+    "summary": "Restaurer un snapshot : le service s'arrête, son volume est recréé depuis le snapshot, puis il redémarre",
+    "tags": [
+     "services"
+    ],
+    "description": "Permission : `ksmc.service.backup`.",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "snapshot",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "nom donné par la liste, ex. survie-1-20261217-030000"
+     }
+    ],
+    "responses": {
+     "202": {
+      "description": "OK"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/api/v1/software/{name}/uploads": {
+   "get": {
+    "summary": "JAR envoyés d'un logiciel de résolveur upload (version, taille, date)",
+    "tags": [
+     "software"
+    ],
+    "description": "Permission : `ksmc.software.read`.",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/api/v1/software/{name}/uploads/{version}": {
+   "put": {
+    "summary": "Envoyer le JAR d'une version (corps brut ; remplace)",
+    "tags": [
+     "software"
+    ],
+    "description": "Permission : `ksmc.software.write`.",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "version",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "OK"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   },
+   "delete": {
+    "summary": "Supprimer le JAR d'une version",
+    "tags": [
+     "software"
+    ],
+    "description": "Permission : `ksmc.software.write`.",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "version",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "OK"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/api/v1/software/{name}/rebuild/{version}": {
+   "post": {
+    "summary": "Oublier l'artefact en cache : reconstruit ou retéléchargé au prochain service",
+    "tags": [
+     "software"
+    ],
+    "description": "Permission : `ksmc.software.write`.",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "version",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
       "description": "OK"
      },
      "default": {

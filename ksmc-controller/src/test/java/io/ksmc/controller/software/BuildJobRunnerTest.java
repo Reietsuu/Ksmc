@@ -57,6 +57,17 @@ class BuildJobRunnerTest {
     }
 
     @Test
+    void jobOptionsAddGitCredentialsAndMemory() throws Exception {
+        var job = runner().build("j", plan, new BuildJobRunner.Options("git-cred", "6Gi"));
+        var container = job.getSpec().getTemplate().getSpec().getContainers().getFirst();
+        assertThat(container.getResources().getLimits().get("memory").toString()).isEqualTo("6Gi");
+        var env = container.getEnv().stream().filter(e -> e.getName().startsWith("GIT_")).toList();
+        assertThat(env).extracting(e -> e.getValueFrom().getSecretKeyRef().getName()).containsOnly("git-cred");
+        assertThat(env).extracting(e -> e.getValueFrom().getSecretKeyRef().getKey()).containsExactly("username", "password");
+        assertThat(env).allMatch(e -> e.getValue() == null);
+    }
+
+    @Test
     void readyWhenArtifactExists() throws Exception {
         FileArtifactStorage storage = new FileArtifactStorage(tmp);
         storage.write("artifacts/" + plan.cacheKey(), new ByteArrayInputStream(new byte[] {1}));

@@ -138,6 +138,23 @@ class CommandsTest extends CliTestSupport {
     }
 
     @Test
+    void softwareUploadsAndRebuild() throws Exception {
+        String base = "/api/v1/software/mon-spigot/uploads";
+        api.on("GET /api/v1/auth/me", 200, "{}")
+                .on("PUT " + base + "/1.21.4", 201, "")
+                .on("GET " + base, 200, "[{\"version\":\"1.21.4\",\"size\":3,\"uploadedAt\":\"2026-12-18T10:00:00Z\"}]")
+                .on("DELETE " + base + "/1.21.4", 204, "")
+                .on("POST /api/v1/software/mon-fork/rebuild/latest", 202, "{\"version\":\"1.21.4\",\"forgotten\":true}");
+        Path jar = Files.writeString(home.resolve("spigot.jar"), "jar");
+        assertThat(run("software", "upload", "mon-spigot", "1.21.4", jar.toString()).code()).isZero();
+        assertThat(api.last("PUT").text()).isEqualTo("jar");
+        assertThat(run("software", "upload", "mon-spigot", "1.21.4", home.resolve("absent.jar").toString()).code()).isEqualTo(1);
+        assertThat(run("software", "uploads", "mon-spigot", "-o", "name").out()).isEqualTo("1.21.4\n");
+        assertThat(run("software", "rm-upload", "mon-spigot", "1.21.4").code()).isZero();
+        assertThat(run("software", "rebuild", "mon-fork").out()).contains("1.21.4");
+    }
+
+    @Test
     void templateFiles() throws Exception {
         api.on("GET /api/v1/templates/lobby/default/files", 200,
                 "{\"files\":[{\"path\":\"server.properties\",\"size\":12,\"modified\":\"x\"}]}");

@@ -150,6 +150,7 @@ public final class KsmcController {
         // Extensions des modules (SPI) : reliées aux registres des consommateurs.
         ExtensionRegistry extensions = new ExtensionRegistry(e -> LOG.warn("Module : {}", e.toString()));
         SoftwareCatalog catalog = new SoftwareCatalog(new JdkResolverContext(), clock);
+        catalog.register(new io.ksmc.controller.software.UploadResolver(storage));
         extensions.bind(SoftwareResolver.class, catalog::register, catalog::unregister);
         TemplateResolver templates = new TemplateResolver(List.of(new StorageTemplateSource(), new GitTemplateSource(),
                 new HttpTemplateSource(httpClient), new ConfigMapTemplateSource()));
@@ -291,12 +292,13 @@ public final class KsmcController {
         ResourceApi resourceApi = new ResourceApi(client, config.namespace(), players, audit);
         ActionApi actionApi = new ActionApi(client, config.namespace(), nats::sendCommand, players, audit);
         TemplateFilesApi templateFiles = new TemplateFilesApi(storage, audit);
+        var softwareArtifacts = new io.ksmc.controller.http.SoftwareArtifactsApi(client, config.namespace(), storage, catalog, audit);
         BackupApi backupApi = new BackupApi(client, config.namespace(), backups, audit).withSnapshots(snapshots);
         EventsApi eventsApi = new EventsApi(sessions, nats::messaging, audit);
         ConsoleApi consoleApi = new ConsoleApi(client, config.namespace(), sessions,
                 ConsoleApi.kubernetes(client, config.namespace()), nats::sendCommand, audit);
         HttpServer http = new HttpServer(health, List.of(new ApiSupport(sessions), authApi, oidcApi, actionApi, resourceApi,
-                templateFiles, backupApi, new NetworkBackupApi(networkBackups, audit), eventsApi, consoleApi, new OpenApiDocs(), internal, moduleApi, new LogLevelApi(audit)), metrics)
+                templateFiles, softwareArtifacts, backupApi, new NetworkBackupApi(networkBackups, audit), eventsApi, consoleApi, new OpenApiDocs(), internal, moduleApi, new LogLevelApi(audit)), metrics)
                 .start(config.httpPort());
         LOG.info("HTTP prêt sur le port {}", http.port());
         if (leadership != null) {

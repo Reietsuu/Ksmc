@@ -200,6 +200,21 @@ curl -sf -X DELETE $KSMC/api/v1/templates/doc/default/files/server.properties -H
 
 Les prochains services utilisant le template reçoivent les fichiers modifiés.
 
+## Artefacts des logiciels
+
+| Requête | Effet |
+|---|---|
+| `GET /api/v1/software/<nom>/uploads` | JAR envoyés d'un logiciel de résolveur `upload` (version, taille, date) |
+| `PUT` · `DELETE /api/v1/software/<nom>/uploads/<version>` | envoyer (corps brut, remplace) ou supprimer le JAR d'une version |
+| `POST /api/v1/software/<nom>/rebuild/<version>` | oublier l'artefact en cache (`latest` accepté) : reconstruit ou retéléchargé au prochain service |
+
+Permissions `ksmc.software.read` / `ksmc.software.write`.
+
+```bash
+curl -sf -X PUT $KSMC/api/v1/software/mon-spigot/uploads/1.21.4 -H "Authorization: Bearer $TOKEN" \
+  --data-binary @spigot-1.21.4.jar
+```
+
 ## Console et logs
 
 - `GET /api/v1/services/<service>/console` (WebSocket, `ksmc.service.console`) : les 200 dernières lignes

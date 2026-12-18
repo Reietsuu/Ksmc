@@ -39,6 +39,8 @@ Demandé par le propriétaire. Ne change rien à la v1.0.0 en cours d'essai.
 - [x] **Multi-cluster** : plusieurs clusters Kubernetes pour un même réseau ([installation](MULTICLUSTER.md)).
 - [x] **Répartiteur sans load balancer et anti-DDoS** : `gateway.hostPort` (bare metal, k3s : adresse des joueurs conservée) et
   `gateway.shield` (TCPShield ou plages au choix), activables séparément ([réglages](USAGE.md#répartiteur-ksmc-devant-les-proxies)).
+- [x] **Son propre Spigot ou un fork** : JAR compilé chez soi envoyé au controller (`upload`) ou fork construit depuis son
+  dépôt git (`git`) ([réglages](USAGE.md#son-propre-spigot-ou-un-fork)).
 
 **Terminé quand** : l'essai de charge passe avec des workers, et un réseau sur deux clusters kind accueille un joueur passé de l'un à l'autre.
 

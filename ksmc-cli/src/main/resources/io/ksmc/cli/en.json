@@ -186,5 +186,12 @@
   "Restaurer : le service s'arrête, son volume est recréé depuis le snapshot, puis il redémarre": "Restore: the service stops, its volume is recreated from the snapshot, then it restarts",
   "Supprimer un snapshot": "Delete a snapshot",
   "SNAPSHOT": "SNAPSHOT",
-  "PRÊT": "READY"
+  "PRÊT": "READY",
+  "Envoyer le JAR d'une version d'un logiciel de résolveur upload (remplace)": "Upload the jar of a version of a software using the upload resolver (replaces it)",
+  "Lister les JAR envoyés d'un logiciel": "List the uploaded jars of a software",
+  "Supprimer le JAR envoyé d'une version": "Delete the uploaded jar of a version",
+  "Reconstruire (ou retélécharger) une version au prochain démarrage d'un service": "Rebuild (or download again) a version when a service next starts",
+  "JAR local": "Local jar",
+  "JAR": "JAR",
+  "ENVOYÉ": "UPLOADED"
 }
