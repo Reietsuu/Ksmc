@@ -13,6 +13,12 @@ Dernière mise à jour : 2026-12-17
 - **v1.1.0** en cours dans `main` : p53 controllers actifs en parallèle (#94, `controller.workers`), p54 multi-cluster (#96,
   `cluster.*`, `docs/MULTICLUSTER.md`). Faits et archivés (essai de charge avec un worker, joueur entre clusters en e2e). Reste : v1.1.0 après la v1.0.0 finale.
 - CI : miroir Maven Central de Google (`KSMC_MAVEN_MIRROR`, #93) contre les 429.
+- **Série 1.0 sur `release/1.0`** (créée depuis le tag rc.1 ; `main` porte la v1.1.0). Publiées : rc.2 (#100 répartiteur et
+  version des bridges), rc.3 (**défectueuse** : bridges non fournis, nom de jar avec `-rc`), rc.4 (#105, renommage par la version
+  exacte, `installDist` vérifie les bridges, CI en `-PksmcVersion=0.0.0-rc.0`). Un correctif 1.0 : PR vers `main`, puis cherry-pick
+  sur `release/1.0`, tag sur `release/1.0`.
+- Machine du propriétaire : rc.4 dans k3s (`/home/Ksmc-1.0.0`, README sur place), relais haproxy `ksmc-haproxy` pour l'IP des joueurs.
+- v1.1.0 dans `main` : p53 workers, p54 multi-cluster, p55 répartiteur `hostPort` + anti-DDoS `shield` (#102, à archiver).
 - **v1.0.0** : restent les objectifs qui demandent le propriétaire (imports avec de vraies données, essais réels, un mois sur un vrai
   réseau). Échecs passagers fréquents de Maven Central (429) : relancer le job (`gh run rerun <id> --failed`).
 - **À essayer par le propriétaire** (il préviendra ; ne pas relancer) :
