@@ -48,4 +48,7 @@ jobs:
         run: (cd dist && sha256sum * > SHA256SUMS)
       - name: Release GitHub
         env: {GH_TOKEN: "${{ github.token }}"}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes --verify-tag
+        # v1.0.0-rc.1 et autres tags avec un tiret : pré-version, jamais marquée « Latest »
+        run: |
+          pre=""; [[ "$GITHUB_REF_NAME" == *-* ]] && pre="--prerelease --latest=false"
+          gh release create "$GITHUB_REF_NAME" dist/* --generate-notes --verify-tag $pre
