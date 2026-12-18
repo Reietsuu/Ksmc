@@ -14,8 +14,8 @@ Un correctif urgent (sécurité, panne) sort tout de suite, dans une version `0.
 
 Aucune grande nouveauté : cette version fige ce qui existe.
 
-Version candidate : **v1.0.0-rc.3** (2026-12-18), à faire tourner sur un vrai réseau : la rc.1 plus deux correctifs (proxies
-remplacés quand le répartiteur est activé, version des bridges, aussi dans l'image du controller). Un bug bloquant donne une `rc.4` ; sinon, la v1.0.0 sort un mois
+Version candidate : **v1.0.0-rc.4** (2026-12-18), à faire tourner sur un vrai réseau : la rc.1 plus deux correctifs (proxies
+remplacés quand le répartiteur est activé, version des bridges, aussi dans l'image du controller ; la rc.3 n'y fournissait plus les bridges). Un bug bloquant donne une `rc.5` ; sinon, la v1.0.0 sort un mois
 plus tard, à l'identique. Les correctifs de la série 1.0 se font sur la branche `release/1.0`.
 
 - [ ] **Imports validés** avec un vrai export LuckPerms et de vraies données CloudNet, donc plus « expérimentaux ».

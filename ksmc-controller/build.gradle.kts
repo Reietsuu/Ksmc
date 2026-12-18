@@ -64,7 +64,9 @@ distributions {
             from(builtinModules) { into("modules") }
             from(bridges) {
                 into("bridges")
-                rename { name -> name.replace(Regex("-[0-9][^-]*(-SNAPSHOT)?\\.jar$"), ".jar") }
+                // ksmc-bridge-velocity-1.0.0-rc.3.jar → ksmc-bridge-velocity.jar (nom attendu par BridgeArtifacts), quelle que soit la version
+                val suffix = "-${project.version}.jar"
+                rename { name -> if (name.endsWith(suffix)) name.removeSuffix(suffix) + ".jar" else name }
             }
         }
     }
@@ -72,6 +74,18 @@ distributions {
 
 configurations.all {
     exclude(group = "org.bouncycastle", module = "bcprov-lts8on")
+}
+
+// Les serveurs ne reçoivent leur bridge que sous ce nom exact : échouer au build plutôt qu'en production.
+val bridgeJars = listOf("velocity", "bungee", "bukkit", "fabric", "neoforge").map { "ksmc-bridge-$it.jar" }
+tasks.named<Sync>("installDist") {
+    doLast {
+        val dir = destinationDir.resolve("bridges")
+        val missing = bridgeJars.filterNot { dir.resolve(it).isFile }
+        if (missing.isNotEmpty()) {
+            throw GradleException("Bridges absents de la distribution : $missing (présents : ${dir.list()?.sorted()})")
+        }
+    }
 }
 
 // Dashboard web servi sur / (ressources classpath /dashboard).
