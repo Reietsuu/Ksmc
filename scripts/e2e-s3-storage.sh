@@ -59,6 +59,8 @@ pkill -f 'port-forward svc/ksmc-controller 18083' || true
 helm upgrade ksmc deploy/helm/ksmc -n "$NAMESPACE" --reuse-values --set storage.s3.bucket=ksmc \
   --set storage.s3.endpoint="http://e2e-s3.$NAMESPACE.svc:8333" --set storage.s3.existingSecret=e2e-s3 --wait --timeout 5m >/dev/null
 kubectl -n "$NAMESPACE" rollout status deploy/ksmc-controller --timeout=180s >/dev/null
+# le controller attend le bail de leadership de l'ancien Pod avant d'ouvrir le stockage
+for _ in $(seq 60); do kubectl -n "$NAMESPACE" logs deploy/ksmc-controller 2>/dev/null | grep -q "Stockage principal : S3" && break; sleep 3; done
 kubectl -n "$NAMESPACE" logs deploy/ksmc-controller | grep -q "Stockage principal : S3" || { echo "le controller n'utilise pas S3" >&2; exit 1; }
 s3 "http://localhost:18333/ksmc?list-type=2&prefix=templates/e2e-s3/" | grep -q "templates/e2e-s3/lobby/server.properties" \
   || { echo "template absent du bucket" >&2; exit 1; }
