@@ -74,12 +74,53 @@ final class ConfigPatcher {
                     patchYaml(paper, "settings.velocity-support.secret", quote(secret));
                 }
             }
+        } else if ("sponge".equals(family)) {
+            sponge(m, dir, modern, legacy, secret);
         } else if ("fabric".equals(family) && modern) {
             File toml = new File(dir, "config/FabricProxy-Lite.toml");
             String content = toml.isFile() ? IoUtil.readString(toml) : "";
             IoUtil.writeString(toml, new TomlLines(content).setTop("hackOnlineMode", "true")
                     .setTop("secret", "\"" + secret + "\"").toString());
         }
+    }
+
+    /** Marque des lignes ajoutées à la config de Sponge, qui la réécrit à chaque démarrage. */
+    static final String SPONGE_MARK = "# Ksmc : forwarding des proxies";
+
+    /**
+     * Sponge lit du HOCON, où une clé répétée plus bas l'emporte : les réglages sont ajoutés en fin de fichier.
+     * API 8+ (Minecraft 1.16+) : {@code config/sponge/sponge.conf}, modes LEGACY et MODERN. Avant : {@code global.conf}, legacy seulement.
+     */
+    private void sponge(ServiceManifest m, File dir, boolean modern, boolean legacy, String secret) throws IOException {
+        if (!modern && !legacy) {
+            return;
+        }
+        boolean api8 = compare(m.softwareVersion, "1.16") >= 0;
+        String lines;
+        File file;
+        if (api8) {
+            file = new File(dir, "config/sponge/sponge.conf");
+            lines = "modules.ip-forwarding = true\n"
+                    + "ip-forwarding.mode = " + (modern ? "MODERN" : "LEGACY") + "\n"
+                    + "ip-forwarding.online-mode = true\n"
+                    + (modern ? "ip-forwarding.secret = \"" + secret.replace("\\", "\\\\").replace("\"", "\\\"") + "\"\n" : "");
+        } else {
+            if (modern) {
+                Log.warn("forwarding moderne indisponible pour Sponge " + m.softwareVersion + " : mode legacy");
+            }
+            file = new File(dir, "config/sponge/global.conf");
+            lines = "sponge.modules.bungeecord = true\nsponge.bungeecord.ip-forwarding = true\n";
+        }
+        String content = file.isFile() ? IoUtil.readString(file) : "";
+        int mark = content.indexOf(SPONGE_MARK);
+        if (mark >= 0) {
+            content = content.substring(0, mark);
+        }
+        if (!content.isEmpty() && !content.endsWith("\n")) {
+            content += "\n";
+        }
+        file.getParentFile().mkdirs();
+        IoUtil.writeString(file, content + SPONGE_MARK + "\n" + lines);
     }
 
     // ---- Velocity --------------------------------------------------------------------------------

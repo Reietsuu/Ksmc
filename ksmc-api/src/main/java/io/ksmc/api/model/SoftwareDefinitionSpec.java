@@ -17,6 +17,7 @@ public class SoftwareDefinitionSpec {
         @JsonProperty("velocity") VELOCITY,
         @JsonProperty("bungeecord") BUNGEECORD,
         @JsonProperty("fabric") FABRIC,
+        @JsonProperty("sponge") SPONGE,
         @JsonProperty("forge") FORGE,
         @JsonProperty("neoforge") NEOFORGE,
         @JsonProperty("generic") GENERIC

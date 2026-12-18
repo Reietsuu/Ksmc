@@ -50,6 +50,7 @@ spec:
                 - "neoforge"
                 - "paper"
                 - "spigot"
+                - "sponge"
                 - "velocity"
                 type: "string"
               javaVersions:

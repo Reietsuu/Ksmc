@@ -74,6 +74,36 @@ class MoreResolversTest {
     }
 
     @Test
+    void spongePrefersRecommendedBuildsAndTheUniversalJar() throws Exception {
+        String a = SpongeResolver.DEFAULT_API + "/spongevanilla";
+        String repo = "https://repo.example/spongevanilla-";
+        FakeResolverContext ctx = new FakeResolverContext()
+                .on(a, "{\"tags\":{\"minecraft\":[\"26.4\",\"26.4-rc-1\",\"1.21.10\",\"1.12.2\"]}}")
+                .on(a + "/versions?recommended=true&limit=1", "{\"artifacts\":{\"1.21.10-17.0.0\":{}}}")
+                .on(a + "/versions/1.21.10-17.0.0", "{\"tags\":{\"minecraft\":\"1.21.10\"},\"assets\":["
+                        + "{\"classifier\":\"\",\"extension\":\"jar\",\"downloadUrl\":\"" + repo + "thin.jar\"},"
+                        + "{\"classifier\":\"universal\",\"extension\":\"jar\",\"downloadUrl\":\"" + repo + "universal.jar\"}]}")
+                .on(a + "/versions?tags=minecraft:26.4&limit=1&recommended=true", "{\"artifacts\":{}}")
+                .on(a + "/versions?tags=minecraft:26.4&limit=1", "{\"artifacts\":{\"26.4-22.0.0-RC3034\":{}}}")
+                .on(a + "/versions/26.4-22.0.0-RC3034", "{\"tags\":{\"minecraft\":\"26.4\"},\"assets\":["
+                        + "{\"classifier\":\"universal\",\"extension\":\"jar\",\"downloadUrl\":\"" + repo + "rc.jar\"}]}")
+                .on(a + "/versions/1.12.2-7.4.7", "{\"tags\":{\"minecraft\":\"1.12.2\"},\"assets\":["
+                        + "{\"classifier\":\"dev\",\"extension\":\"jar\",\"downloadUrl\":\"" + repo + "dev.jar\"},"
+                        + "{\"classifier\":\"\",\"extension\":\"jar\",\"downloadUrl\":\"" + repo + "old.jar\"}]}");
+        SpongeResolver r = new SpongeResolver();
+        SoftwareDefinition d = def("sponge", "{type: sponge}");
+        assertThat(r.versions(d, ctx)).containsExactly("26.4", "1.21.10", "1.12.2");
+        ResolvedSoftware latest = r.resolve(d, "latest", ctx);
+        assertThat(latest.version() + "@" + latest.build()).isEqualTo("1.21.10@1.21.10-17.0.0");
+        assertThat(((ArtifactPlan.Download) latest.plan()).url()).isEqualTo(repo + "universal.jar");
+        assertThat(r.resolve(d, "26.4", ctx).build()).as("pas de build recommandé").isEqualTo("26.4-22.0.0-RC3034");
+        assertThat(((ArtifactPlan.Download) r.resolve(d, "1.12.2@1.12.2-7.4.7", ctx).plan()).url()).isEqualTo(repo + "old.jar");
+        for (String missing : new String[] {"1.21.10@1.12.2-7.4.7", "../x", "1.21.10@../x"}) {
+            assertThatThrownBy(() -> r.resolve(d, missing, ctx)).as(missing).isInstanceOf(SoftwareResolver.VersionNotFoundException.class);
+        }
+    }
+
+    @Test
     void gitHubReleasesKeepTagsWithThePrefix() throws Exception {
         FakeResolverContext ctx = new FakeResolverContext().on("https://github.com/SpigotMC/BungeeCord/releases.atom", """
                 <entry><link rel="alternate" href="https://github.com/SpigotMC/BungeeCord/releases/tag/build%2Fb2118"/></entry>
