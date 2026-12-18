@@ -133,6 +133,24 @@ ksmc service snapshot restore survie-1 survie-1-20261217-030000
 - Les snapshots restent après la suppression du service ; seuls les planifiés sont soumis à `keep`.
 - API : `GET|POST /api/v1/services/<service>/snapshots`, `DELETE .../snapshots/<nom>`, `POST .../snapshots/<nom>/restore`.
 
+### Stockage S3
+
+Par défaut, les templates `storage`, les logiciels téléchargés et les sauvegardes sont sur le volume du controller. Avec un bucket
+compatible S3, ils y vont directement : le volume ne garde que les données des modules (permissions, sanctions...) et peut rester petit.
+
+```bash
+kubectl -n ksmc create secret generic ksmc-s3 --from-literal=access-key=... --from-literal=secret-key=...
+helm upgrade ksmc oci://ghcr.io/reietsuu/charts/ksmc -n ksmc --reuse-values \
+  --set storage.s3.bucket=ksmc --set storage.s3.endpoint=https://s3.fr-par.scw.cloud \
+  --set storage.s3.region=fr-par --set storage.s3.existingSecret=ksmc-s3
+```
+
+- Au premier démarrage avec S3, les templates du volume sont envoyés dans le bucket (ils remplacent ceux qui s'y trouvaient), puis
+  retirés du volume. Les sauvegardes existantes sont recopiées en arrière-plan. Les logiciels se retéléchargent.
+- `storage.s3.prefix` range tout sous un dossier du bucket. La clé d'accès doit pouvoir lire, écrire, lister et supprimer.
+- Revenir au volume ne rapatrie rien : copier le bucket avant (`aws s3 sync`, `rclone`...).
+- Une sauvegarde du réseau contient les templates du bucket ; restaurée, elle les y renvoie.
+
 ### Copie des sauvegardes hors du cluster
 
 Ksmc peut copier chaque sauvegarde vers un stockage compatible S3 (AWS, OVH, Scaleway, Cloudflare R2, MinIO...). Créez le bucket et une

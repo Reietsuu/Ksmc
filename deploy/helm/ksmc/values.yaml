@@ -51,6 +51,14 @@ storage:
   existingClaim: ""
   # Vide = StorageClass par défaut du cluster
   storageClassName: ""
+  # Templates, logiciels téléchargés et sauvegardes dans un bucket compatible S3 plutôt que sur ce volume (docs/USAGE.md,
+  # « Stockage S3 »). Le volume reste pour les données des modules. existingSecret : clés access-key et secret-key.
+  s3:
+    bucket: ""
+    endpoint: ""
+    region: us-east-1
+    prefix: ""
+    existingSecret: ""
 
 # Copie des sauvegardes hors du cluster, vers un stockage compatible S3. Voir docs/USAGE.md#sauvegardes.
 backups:

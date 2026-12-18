@@ -98,6 +98,28 @@ class CloudServiceReconcilerTest {
         throw new AssertionError("pod never created, status: " + Serialization.asYaml(svc.getStatus()));
     }
 
+    /** Service supprimé puis recréé sous le même nom : l'ancien Pod, pas encore ramassé, n'est pas pris pour le nouveau. */
+    @Test
+    void doesNotAdoptThePodOfADeletedServiceWithTheSameName() throws Exception {
+        CloudService svc = service("""
+                environment: server
+                software: {name: paper, version: latest}
+                """);
+        svc = reconcileUntilPodCreated(svc);
+        Pod old = client.pods().inNamespace("test").withName("lobby-1").get();
+        old.getMetadata().getOwnerReferences().getFirst().setUid("uid-of-the-deleted-service");
+        old.setStatus(new io.fabric8.kubernetes.api.model.PodStatusBuilder().withPhase("Running").withPodIP("10.0.0.5")
+                .addNewCondition().withType("Ready").withStatus("True").endCondition()
+                .addNewContainerStatus().withName("server").withReady(true).withNewState().withNewRunning().endRunning().endState()
+                .endContainerStatus().build());
+        var result = reconciler.reconcile(svc, old);
+        CloudService after = result.getResource().orElseThrow();
+        assertThat(after.getStatus().phase).isEqualTo(Phase.Preparing);
+        assertThat(after.getStatus().reason).isEqualTo("WaitingForPreviousPod");
+        assertThat(after.getStatus().address).isNull();
+        assertThat(result.getScheduleDelay()).isPresent();
+    }
+
     @Test
     void createsPodWithRuntimeImageProbesAndOwner() throws Exception {
         CloudService svc = service("""

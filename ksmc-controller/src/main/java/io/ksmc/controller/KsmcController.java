@@ -110,7 +110,24 @@ public final class KsmcController {
         health.register(nats);
 
         NetworkBackups.applyPending(client, config.namespace(), Path.of(config.dataDir()));
-        FileArtifactStorage storage = new FileArtifactStorage(Path.of(config.dataDir())).removeUnfinishedWrites();
+        FileArtifactStorage volume = new FileArtifactStorage(Path.of(config.dataDir())).removeUnfinishedWrites();
+        // Stockage S3 principal : templates et sauvegardes du volume déplacés (templates avant tout, sauvegardes en arrière-plan).
+        io.ksmc.api.spi.ArtifactStorage primary = volume;
+        var primaryS3 = S3Config.primary(System.getenv());
+        if (primaryS3.isPresent()) {
+            S3ArtifactStorage s3 = new S3ArtifactStorage(primaryS3.get(), clock);
+            io.ksmc.controller.storage.StorageMigration.moveTemplates(Path.of(config.dataDir()), s3);
+            Thread.ofVirtual().name("ksmc-storage-migration").start(() -> {
+                try {
+                    io.ksmc.controller.storage.StorageMigration.copyMissing(volume, s3, "backups/");
+                } catch (IOException | RuntimeException e) {
+                    LOG.warn("Recopie des sauvegardes du volume vers S3 : {} (reprise au prochain démarrage)", e.toString());
+                }
+            });
+            primary = s3;
+            LOG.info("Stockage principal : S3 {}", primaryS3.get());
+        }
+        io.ksmc.api.spi.ArtifactStorage storage = primary;
         HttpClient httpClient = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build();
         // Extensions des modules (SPI) : reliées aux registres des consommateurs.
         ExtensionRegistry extensions = new ExtensionRegistry(e -> LOG.warn("Module : {}", e.toString()));

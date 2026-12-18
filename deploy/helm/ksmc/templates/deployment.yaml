@@ -80,6 +80,19 @@ spec:
             - name: KSMC_NATS_SERVICE_USER
               value: {{ .Values.nats.enabled | ternary "service" .Values.nats.externalAuth.serviceUser | quote }}
             {{- end }}
+            {{- with .Values.storage.s3 }}
+            {{- if .bucket }}
+            {{- $secret := required "storage.s3.existingSecret est requis (clés access-key et secret-key)" .existingSecret }}
+            - {name: KSMC_STORAGE_S3_BUCKET, value: {{ .bucket | quote }}}
+            - {name: KSMC_STORAGE_S3_ENDPOINT, value: {{ required "storage.s3.endpoint est requis" .endpoint | quote }}}
+            - {name: KSMC_STORAGE_S3_REGION, value: {{ .region | quote }}}
+            - {name: KSMC_STORAGE_S3_PREFIX, value: {{ .prefix | quote }}}
+            - name: KSMC_STORAGE_S3_ACCESS_KEY
+              valueFrom: {secretKeyRef: {name: {{ $secret }}, key: access-key}}
+            - name: KSMC_STORAGE_S3_SECRET_KEY
+              valueFrom: {secretKeyRef: {name: {{ $secret }}, key: secret-key}}
+            {{- end }}
+            {{- end }}
             - name: KSMC_DATA_DIR
               value: /data
             - name: KSMC_RUNTIME_IMAGE

@@ -18,8 +18,8 @@ Un correctif urgent (sécurité, panne) sort tout de suite, dans une version `0.
 - [x] **Traçage** OpenTelemetry des réconciliations et de l'API ([réglages](OBSERVABILITY.md#traçage-opentelemetry)).
 - [x] **Sponge** (SpongeVanilla) dans le catalogue des logiciels, forwarding Velocity et BungeeCord compris ; pas encore de bridge.
 - [x] **Snapshots de volumes** (CSI), quand le stockage du cluster les permet ([réglages](USAGE.md#snapshots-de-volume-csi)).
-- [ ] **Templates et artefacts directement sur S3**, sans volume partagé (base :
-  [copie des sauvegardes](USAGE.md#copie-des-sauvegardes-hors-du-cluster)).
+- [x] **Templates, artefacts et sauvegardes directement sur S3** ([réglages](USAGE.md#stockage-s3)). Le volume du controller reste
+  pour les données des modules.
 
 **Terminé quand** : l'[essai de charge](PERFORMANCE.md) passe avec plusieurs proxies Bedrock, sans ralentir par rapport à la v0.8.0.
 

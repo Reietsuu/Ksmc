@@ -29,6 +29,17 @@ public record S3Config(URI endpoint, String bucket, String region, String prefix
                 required(env, "KSMC_BACKUP_S3_ACCESS_KEY"), required(env, "KSMC_BACKUP_S3_SECRET_KEY")));
     }
 
+    /** Stockage principal des templates, artefacts et sauvegardes ({@code KSMC_STORAGE_S3_*}) ; vide : le volume du controller. */
+    public static Optional<S3Config> primary(Map<String, String> env) {
+        String bucket = env.getOrDefault("KSMC_STORAGE_S3_BUCKET", "");
+        if (bucket.isBlank()) {
+            return Optional.empty();
+        }
+        return Optional.of(new S3Config(URI.create(required(env, "KSMC_STORAGE_S3_ENDPOINT")), bucket,
+                env.getOrDefault("KSMC_STORAGE_S3_REGION", "us-east-1"), env.get("KSMC_STORAGE_S3_PREFIX"),
+                required(env, "KSMC_STORAGE_S3_ACCESS_KEY"), required(env, "KSMC_STORAGE_S3_SECRET_KEY")));
+    }
+
     private static String required(Map<String, String> env, String name) {
         String v = env.get(name);
         if (v == null || v.isBlank()) {
