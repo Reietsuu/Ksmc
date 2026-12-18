@@ -14,8 +14,9 @@ Un correctif urgent (sécurité, panne) sort tout de suite, dans une version `0.
 
 Aucune grande nouveauté : cette version fige ce qui existe.
 
-Version candidate : **v1.0.0-rc.1** (2026-12-18), à faire tourner sur un vrai réseau. Un bug bloquant donne une `rc.2` ; sinon, la
-v1.0.0 sort un mois plus tard, à l'identique.
+Version candidate : **v1.0.0-rc.2** (2026-12-18), à faire tourner sur un vrai réseau : la rc.1 plus deux correctifs (proxies
+remplacés quand le répartiteur est activé, version des bridges). Un bug bloquant donne une `rc.3` ; sinon, la v1.0.0 sort un mois
+plus tard, à l'identique. Les correctifs de la série 1.0 se font sur la branche `release/1.0`.
 
 - [ ] **Imports validés** avec un vrai export LuckPerms et de vraies données CloudNet, donc plus « expérimentaux ».
 - [x] **Ressources Kubernetes en `ksmc.io/v1`** ; `v1alpha1`, même schéma, reste acceptée mais dépréciée.
