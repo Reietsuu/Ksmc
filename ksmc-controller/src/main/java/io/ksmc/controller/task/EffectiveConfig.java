@@ -93,8 +93,19 @@ public record EffectiveConfig(List<String> groups, CloudServiceSpec serviceSpec,
                 hashed.remove("properties"); // même JSON que sans la propriété (champ vide omis)
             }
         }
+        // PROXY protocol des proxies (expose.proxyProtocol ou répartiteur) : lu au démarrage du proxy, donc à remplacer
+        // quand il change. Absent du hash quand il est désactivé : les autres tasks gardent la même empreinte.
+        if (proxyProtocol(spec)) {
+            hashed.put("proxyProtocol", true);
+        }
         String hash = Digests.sha256(hashed.toString()).substring(0, 16);
         return new EffectiveConfig(new ArrayList<>(order), out, hash);
+    }
+
+    /** Les proxies de la task reçoivent-ils les connexions en PROXY protocol ? (même règle que leur manifeste) */
+    public static boolean proxyProtocol(ServiceTaskSpec spec) {
+        return spec.environment == Environment.PROXY && spec.expose != null
+                && (spec.expose.proxyProtocol || spec.expose.gateway != null);
     }
 
     /** Ajoute une couche de configuration (groupe ou task) par-dessus l'accumulateur. */

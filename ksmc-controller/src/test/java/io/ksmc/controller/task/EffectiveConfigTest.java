@@ -78,6 +78,34 @@ class EffectiveConfigTest {
                 .isInstanceOf(EffectiveConfig.GroupNotFoundException.class).hasMessageContaining("absent");
     }
 
+    static ServiceTask proxy(String expose) {
+        return Serialization.unmarshal("""
+                apiVersion: ksmc.io/v1
+                kind: ServiceTask
+                metadata: {name: proxy}
+                spec:
+                  environment: proxy
+                  software: {name: velocity}
+                  expose: %s
+                """.formatted(expose), ServiceTask.class);
+    }
+
+    @Test
+    void proxiesAreReplacedWhenTheirProxyProtocolChanges() throws Exception {
+        String plain = EffectiveConfig.resolve(proxy("{type: LoadBalancer, port: 25565}"), groups).hash();
+        String gateway = EffectiveConfig.resolve(proxy("{type: LoadBalancer, port: 25565, gateway: {replicas: 2}}"), groups).hash();
+        String proxyProtocol = EffectiveConfig.resolve(proxy("{type: LoadBalancer, port: 25565, proxyProtocol: true}"), groups).hash();
+        String bigger = EffectiveConfig.resolve(proxy("{type: LoadBalancer, port: 25565, gateway: {replicas: 4}}"), groups).hash();
+
+        // le répartiteur active le PROXY protocol des proxies, lu à leur démarrage : ils doivent être remplacés
+        assertThat(gateway).isNotEqualTo(plain);
+        assertThat(proxyProtocol).isEqualTo(gateway);
+        // le nombre de répartiteurs ne touche pas les proxies
+        assertThat(bigger).isEqualTo(gateway);
+        // sans PROXY protocol, l'empreinte ne change pas d'une version à l'autre (pas de remplacement à la mise à jour)
+        assertThat(plain).isEqualTo(EffectiveConfig.resolve(proxy("{type: NodePort, nodePort: 30565}"), groups).hash());
+    }
+
     @Test
     void hashChangesWithConfigurationOnly() throws Exception {
         String a = EffectiveConfig.resolve(task("minServiceCount: 2"), groups).hash();

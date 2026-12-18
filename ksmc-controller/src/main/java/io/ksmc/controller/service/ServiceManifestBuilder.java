@@ -253,7 +253,7 @@ public final class ServiceManifestBuilder implements ManifestProvider {
             net.forwarding = override != null ? override : "bungeecord".equals(m.family) ? "legacy" : "modern";
             if (task != null && task.getSpec().expose != null) {
                 // le répartiteur envoie toujours l'adresse du joueur en PROXY protocol
-                net.proxyProtocol = task.getSpec().expose.proxyProtocol || task.getSpec().expose.gateway != null;
+                net.proxyProtocol = io.ksmc.controller.task.EffectiveConfig.proxyProtocol(task.getSpec());
                 net.maxPlayers = task.getSpec().expose.maxPlayers;
             }
             net.motd = svc.getSpec().properties.get("ksmc.motd");

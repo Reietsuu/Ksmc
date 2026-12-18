@@ -61,7 +61,7 @@ import net.kyori.adventure.title.Title;
 import org.slf4j.Logger;
 
 /** Bridge Ksmc pour Velocity : enregistrement dynamique des serveurs, routage, joueurs. */
-@Plugin(id = "ksmc-bridge", name = "Ksmc Bridge", version = "0.1.0",
+@Plugin(id = "ksmc-bridge", name = "Ksmc Bridge", version = io.ksmc.bridge.BridgeVersion.VERSION,
         description = "Intégration de Velocity au cloud Ksmc", authors = {"Ksmc"})
 public final class KsmcVelocityBridge implements Platform {
     private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.legacyAmpersand();
