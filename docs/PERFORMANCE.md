@@ -28,6 +28,23 @@ simulés. Les valeurs varient d'un passage à l'autre : y lire un ordre de grand
 | Controller avec les joueurs | 0,40 cœur, 464 Mio | 0,40 cœur, 470 Mio |
 | NATS avec les joueurs | 0,95 cœur, 1111 Mio | 0,73 cœur, 661 Mio |
 
+### v0.12.0 : proxies Bedrock
+
+Le 17 décembre 2026, même machine, les deux passages l'un après l'autre. En v0.12.0, les 4 proxies acceptent les joueurs Bedrock
+(`expose.bedrock` en NodePort : un Service UDP par proxy). La machine portait d'autres services : les écarts restent dans le bruit.
+
+| 200 serveurs, 4 proxies, 2000 joueurs | v0.11.0 | v0.12.0, proxies Bedrock |
+|---|---|---|
+| Démarrage de tous les services | 22,4 s | 22,2 s |
+| Connexion des 2000 joueurs | 3,6 s | 4,3 s |
+| Connexion d'un joueur (médiane) | 45 ms | 51 ms |
+| État d'un serveur vu par un proxy (médiane) | 45 ms | 65 ms |
+| Liste des joueurs par l'API (médiane) | 66 ms | 74 ms |
+| Liste des services par l'API (médiane) | 113 ms | 122 ms |
+| Remplacement de 40 Pods perdus d'un coup | 7,2 s | 7,6 s |
+| Controller avec les joueurs | 0,69 cœur, 443 Mio | 0,56 cœur, 462 Mio |
+| NATS avec les joueurs | 0,88 cœur, 670 Mio | 0,91 cœur, 655 Mio |
+
 ## Dimensionner
 
 - **Controller** : la limite de mémoire par défaut du chart (768 Mio) suffit à cette taille.

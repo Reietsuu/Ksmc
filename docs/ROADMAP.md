@@ -1,27 +1,14 @@
 # Feuille de route
 
-Dernière version publiée : **v0.11.0**. Ce document dit ce qui est prévu, dans quelle version, et à quoi on saura que c'est fini.
+Dernière version publiée : **v0.12.0**. Ce document dit ce qui est prévu, dans quelle version, et à quoi on saura que c'est fini.
 
 | Version | Objectif | État |
 |---|---|---|
-| [v0.12.0](#v0120--plus-grands-réseaux) | Tenir et surveiller de plus grands réseaux | prévue |
 | [v1.0.0](#v100--version-stable) | Garantir la stabilité | prévue |
 | [Après la v1.0](#après-la-v10) | Chantiers lourds | idées |
 
 Il n'y a pas de date : une version sort quand ses objectifs sont atteints. L'ordre et le contenu peuvent changer selon les retours.
 Un correctif urgent (sécurité, panne) sort tout de suite, dans une version `0.x.y`.
-
-## v0.12.0 — Plus grands réseaux
-
-- [x] **Plusieurs proxies pour les joueurs Bedrock**, chacun avec son adresse UDP ([réglages](USAGE.md#joueurs-bedrock-téléphone-console-windows)).
-- [x] **Autoscaling sur des métriques externes** avec KEDA ([exemple](USAGE.md#autoscaling-avec-keda)).
-- [x] **Traçage** OpenTelemetry des réconciliations et de l'API ([réglages](OBSERVABILITY.md#traçage-opentelemetry)).
-- [x] **Sponge** (SpongeVanilla) dans le catalogue des logiciels, forwarding Velocity et BungeeCord compris ; pas encore de bridge.
-- [x] **Snapshots de volumes** (CSI), quand le stockage du cluster les permet ([réglages](USAGE.md#snapshots-de-volume-csi)).
-- [x] **Templates, artefacts et sauvegardes directement sur S3** ([réglages](USAGE.md#stockage-s3)). Le volume du controller reste
-  pour les données des modules.
-
-**Terminé quand** : l'[essai de charge](PERFORMANCE.md) passe avec plusieurs proxies Bedrock, sans ralentir par rapport à la v0.8.0.
 
 ## v1.0.0 — Version stable
 
@@ -52,6 +39,7 @@ Idées non planifiées, ouvertes aux contributions.
 
 | Version | Date | Apports principaux |
 |---|---|---|
+| v0.12.0 | 2026-12-17 | Plusieurs proxies Bedrock, Sponge, KEDA, traçage OpenTelemetry, snapshots CSI, stockage S3 |
 | v0.11.0 | 2026-12-17 | Liste Tab et tableau des scores du réseau, blocs colorés, skin des PNJ, import CloudPerms |
 | v0.10.0 | 2026-12-17 | Mise à jour directe depuis toute version, sauvegardes incrémentales, registre des joueurs signé |
 | v0.9.1 | 2026-12-17 | Connexion `admin` : NATS externe sans authentification, mot de passe perdu |

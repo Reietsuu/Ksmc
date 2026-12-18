@@ -4,13 +4,17 @@ Dernière mise à jour : 2026-12-17
 
 ## Où en est le projet
 
-- **v0.11.0** : version préparée (PR `chore/release-v0.11.0`) ; le tag attend l'accord du propriétaire. La suite est dans `docs/ROADMAP.md` :
-  v0.12.0. Les changes p01 à p42 sont archivés. L'historique est dans les notes de version et dans `openspec/changes/archive/`.
+- **v0.11.0** publiée. **v0.12.0** prête : PR empilées à merger dans l'ordre #79 (p43 Bedrock), #80 (p44 Sponge), #81 (p45 KEDA),
+  #82 (p46 OpenTelemetry), #83 (p47 snapshots CSI), #84 (p48 S3), puis la préparation `chore/release-0.12.0` (p43 à p48 archivés,
+  version 0.12.0, essai de charge comparé dans `docs/PERFORMANCE.md`). Le tag attend l'accord du propriétaire.
+- **v1.0.0** commencée, sur la v0.12.0 : #85 (p49 `ksmc.io/v1`), #86 (p50 API figées, `docs/COMPATIBILITY.md`). Restent les objectifs
+  qui demandent le propriétaire : imports validés (vrai export LuckPerms, vraies données CloudNet), essais réels, un mois sur un vrai réseau.
 - **À essayer par le propriétaire** (il préviendra ; ne pas relancer) :
   - client Java récent : liste Tab du réseau, tableau des scores, skin des PNJ, blocs derrière les panneaux (v0.11.0) ;
   - client Java récent : clic sur un panneau, permissions et mute sur Paper, transfert de joueurs entre proxies (1.20.5+) ;
   - client Bedrock ; connexion SSO dans un navigateur ; sauvegarde vers un vrai compte S3 ;
   - import d'un vrai `/lp export`, puis retirer la mention « expérimental » de `docs/PERMISSIONS.md`.
+  - v0.12.0 : client Bedrock sur plusieurs proxies (NodePort + pare-feu UDP 30000-32767), serveur Sponge derrière Velocity.
 - **Plus tard, sur une branche dédiée** (décision du propriétaire) : OpenSpec 1.14.1 → 2.x.
 
 ## CI et publication
@@ -26,6 +30,10 @@ Dernière mise à jour : 2026-12-17
 - La v0.6.0 est incomplète (pas de Maven) et la v0.7.0 fait planter NeoForge 26.1 et 26.2 : utiliser la v0.6.1 et la v0.7.1.
 
 ## Pièges du code
+
+- Partie `procedures` de la CI : `e2e-keda.sh` (installe KEDA), `e2e-snapshots.sh` (csi-driver-host-path), `e2e-s3-storage.sh`
+  (SeaweedFS ; MinIO ne publie plus d'images sur Docker Hub, et le script fait un `helm upgrade` du controller vers le bucket).
+- `ksmc:freeze` du wrapper : la requête NATS expire en 5 s, d'où l'interrogation `ksmc:freeze-ready` ; reprise seule après 180 s.
 
 - Minecraft 26.4 a refondu les commandes (`Commands.getDispatcher()` supprimé) : un bridge compilé contre 26.3 doit attraper aussi
   `LinkageError`. NeoForge 26.4 (bêta) : `CommandEvent.getParseResults()` a changé de type.
