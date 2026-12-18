@@ -1,0 +1,150 @@
+io.ksmc.plugin.Channels : public abstract io.ksmc.plugin.Subscription subscribe(java.lang.String,io.ksmc.plugin.Channels$Handler)
+io.ksmc.plugin.Channels : public abstract java.util.concurrent.CompletableFuture<io.ksmc.plugin.Message> request(java.lang.String,java.lang.String,java.lang.String,java.lang.String,long)
+io.ksmc.plugin.Channels : public abstract void send(java.lang.String,java.lang.String,java.lang.String)
+io.ksmc.plugin.Channels : public abstract void send(java.lang.String,java.lang.String,java.lang.String,java.lang.String)
+io.ksmc.plugin.Channels : public interface
+io.ksmc.plugin.Channels.Handler : public abstract io.ksmc.plugin.Message handle(io.ksmc.plugin.Message)
+io.ksmc.plugin.Channels.Handler : public static interface
+io.ksmc.plugin.CloudEventInfo : public <init>(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,long)
+io.ksmc.plugin.CloudEventInfo : public final class
+io.ksmc.plugin.CloudEventInfo : public java.lang.String data()
+io.ksmc.plugin.CloudEventInfo : public java.lang.String environment()
+io.ksmc.plugin.CloudEventInfo : public java.lang.String subject()
+io.ksmc.plugin.CloudEventInfo : public java.lang.String task()
+io.ksmc.plugin.CloudEventInfo : public java.lang.String type()
+io.ksmc.plugin.CloudEventInfo : public long timestamp()
+io.ksmc.plugin.CloudServiceInfo : public <init>(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,int,int,int,java.lang.String,java.lang.String,java.lang.Double,boolean,boolean,java.util.Map<java.lang.String, java.lang.String>)
+io.ksmc.plugin.CloudServiceInfo : public <init>(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,int,int,int,java.lang.String,java.lang.String,java.lang.Double,java.lang.Long,java.lang.Long,java.lang.Long,java.lang.Long,boolean,boolean,java.util.Map<java.lang.String, java.lang.String>)
+io.ksmc.plugin.CloudServiceInfo : public boolean isFallback()
+io.ksmc.plugin.CloudServiceInfo : public boolean isMaintenance()
+io.ksmc.plugin.CloudServiceInfo : public boolean isRunning()
+io.ksmc.plugin.CloudServiceInfo : public final class
+io.ksmc.plugin.CloudServiceInfo : public int maxPlayers()
+io.ksmc.plugin.CloudServiceInfo : public int onlinePlayers()
+io.ksmc.plugin.CloudServiceInfo : public int port()
+io.ksmc.plugin.CloudServiceInfo : public java.lang.Double tps()
+io.ksmc.plugin.CloudServiceInfo : public java.lang.Long gcCount()
+io.ksmc.plugin.CloudServiceInfo : public java.lang.Long gcTimeMillis()
+io.ksmc.plugin.CloudServiceInfo : public java.lang.Long heapMaxBytes()
+io.ksmc.plugin.CloudServiceInfo : public java.lang.Long heapUsedBytes()
+io.ksmc.plugin.CloudServiceInfo : public java.lang.String environment()
+io.ksmc.plugin.CloudServiceInfo : public java.lang.String host()
+io.ksmc.plugin.CloudServiceInfo : public java.lang.String motd()
+io.ksmc.plugin.CloudServiceInfo : public java.lang.String name()
+io.ksmc.plugin.CloudServiceInfo : public java.lang.String phase()
+io.ksmc.plugin.CloudServiceInfo : public java.lang.String property(java.lang.String)
+io.ksmc.plugin.CloudServiceInfo : public java.lang.String state()
+io.ksmc.plugin.CloudServiceInfo : public java.lang.String task()
+io.ksmc.plugin.CloudServiceInfo : public java.lang.String toString()
+io.ksmc.plugin.CloudServiceInfo : public java.util.Map<java.lang.String, java.lang.String> properties()
+io.ksmc.plugin.Events : public abstract io.ksmc.plugin.Subscription subscribe(java.lang.String,io.ksmc.plugin.Events$Listener)
+io.ksmc.plugin.Events : public interface
+io.ksmc.plugin.Events.Listener : public abstract void onEvent(io.ksmc.plugin.CloudEventInfo)
+io.ksmc.plugin.Events.Listener : public static interface
+io.ksmc.plugin.KeyValue : public abstract io.ksmc.plugin.Subscription watch(java.lang.String,io.ksmc.plugin.KeyValue$Watcher)
+io.ksmc.plugin.KeyValue : public abstract java.util.concurrent.CompletableFuture<java.lang.String> get(java.lang.String)
+io.ksmc.plugin.KeyValue : public abstract java.util.concurrent.CompletableFuture<java.lang.Void> delete(java.lang.String)
+io.ksmc.plugin.KeyValue : public abstract java.util.concurrent.CompletableFuture<java.lang.Void> put(java.lang.String,java.lang.String)
+io.ksmc.plugin.KeyValue : public interface
+io.ksmc.plugin.KeyValue.Watcher : public abstract void changed(java.lang.String,java.lang.String)
+io.ksmc.plugin.KeyValue.Watcher : public static interface
+io.ksmc.plugin.Ksmc : field public static final java.lang.String API_VERSION
+io.ksmc.plugin.Ksmc : public final class
+io.ksmc.plugin.Ksmc : public static boolean isAvailable()
+io.ksmc.plugin.Ksmc : public static io.ksmc.plugin.KsmcPluginApi get()
+io.ksmc.plugin.Ksmc : public static void register(io.ksmc.plugin.KsmcPluginApi)
+io.ksmc.plugin.Ksmc : public static void unregister(io.ksmc.plugin.KsmcPluginApi)
+io.ksmc.plugin.KsmcPluginApi : public abstract boolean isConnected()
+io.ksmc.plugin.KsmcPluginApi : public abstract io.ksmc.plugin.Channels channels()
+io.ksmc.plugin.KsmcPluginApi : public abstract io.ksmc.plugin.CloudServiceInfo currentService()
+io.ksmc.plugin.KsmcPluginApi : public abstract io.ksmc.plugin.CloudServiceInfo service(java.lang.String)
+io.ksmc.plugin.KsmcPluginApi : public abstract io.ksmc.plugin.Events events()
+io.ksmc.plugin.KsmcPluginApi : public abstract io.ksmc.plugin.KeyValue keyValue(java.lang.String)
+io.ksmc.plugin.KsmcPluginApi : public abstract io.ksmc.plugin.ServiceState state()
+io.ksmc.plugin.KsmcPluginApi : public abstract java.util.List<io.ksmc.plugin.CloudServiceInfo> services()
+io.ksmc.plugin.KsmcPluginApi : public abstract java.util.List<io.ksmc.plugin.CloudServiceInfo> services(io.ksmc.plugin.ServiceQuery)
+io.ksmc.plugin.KsmcPluginApi : public abstract java.util.List<io.ksmc.plugin.TaskInfo> tasks()
+io.ksmc.plugin.KsmcPluginApi : public abstract java.util.concurrent.CompletableFuture<io.ksmc.plugin.PlayerInfo> player(java.lang.String)
+io.ksmc.plugin.KsmcPluginApi : public abstract java.util.concurrent.CompletableFuture<java.util.List<io.ksmc.plugin.PlayerInfo>> players()
+io.ksmc.plugin.KsmcPluginApi : public abstract java.util.concurrent.Executor mainThread()
+io.ksmc.plugin.KsmcPluginApi : public default io.ksmc.plugin.Metrics metrics(java.lang.String)
+io.ksmc.plugin.KsmcPluginApi : public default io.ksmc.plugin.Permissions permissions()
+io.ksmc.plugin.KsmcPluginApi : public interface
+io.ksmc.plugin.Message : public <init>(java.lang.String,java.lang.String,java.lang.String,java.lang.String)
+io.ksmc.plugin.Message : public final class
+io.ksmc.plugin.Message : public io.ksmc.plugin.Message reply(java.lang.String)
+io.ksmc.plugin.Message : public io.ksmc.plugin.Message reply(java.lang.String,java.lang.String)
+io.ksmc.plugin.Message : public java.lang.String channel()
+io.ksmc.plugin.Message : public java.lang.String data()
+io.ksmc.plugin.Message : public java.lang.String message()
+io.ksmc.plugin.Message : public java.lang.String senderService()
+io.ksmc.plugin.Metrics : public abstract io.ksmc.plugin.Metrics$Counter counter(java.lang.String,java.lang.String...)
+io.ksmc.plugin.Metrics : public abstract io.ksmc.plugin.Metrics$Timer timer(java.lang.String,java.lang.String...)
+io.ksmc.plugin.Metrics : public abstract void gauge(java.lang.String,java.util.function.Supplier<? extends java.lang.Number>,java.lang.String...)
+io.ksmc.plugin.Metrics : public interface
+io.ksmc.plugin.Metrics.Counter : public abstract void increment()
+io.ksmc.plugin.Metrics.Counter : public abstract void increment(double)
+io.ksmc.plugin.Metrics.Counter : public static interface
+io.ksmc.plugin.Metrics.Timer : public abstract void record(java.time.Duration)
+io.ksmc.plugin.Metrics.Timer : public abstract void record(long,java.util.concurrent.TimeUnit)
+io.ksmc.plugin.Metrics.Timer : public static interface
+io.ksmc.plugin.MetricsRegistry : field public static final java.lang.String PREFIX
+io.ksmc.plugin.MetricsRegistry : public <init>(java.util.function.Consumer<java.lang.String>)
+io.ksmc.plugin.MetricsRegistry : public final class
+io.ksmc.plugin.MetricsRegistry : public io.ksmc.plugin.Metrics forPlugin(java.lang.String)
+io.ksmc.plugin.MetricsRegistry : public java.util.List<io.ksmc.plugin.MetricsRegistry$Sample> samples()
+io.ksmc.plugin.MetricsRegistry.Sample : field public final double sum
+io.ksmc.plugin.MetricsRegistry.Sample : field public final double value
+io.ksmc.plugin.MetricsRegistry.Sample : field public final io.ksmc.plugin.MetricsRegistry$Type type
+io.ksmc.plugin.MetricsRegistry.Sample : field public final java.lang.String name
+io.ksmc.plugin.MetricsRegistry.Sample : field public final java.util.Map<java.lang.String, java.lang.String> tags
+io.ksmc.plugin.MetricsRegistry.Sample : field public final long count
+io.ksmc.plugin.MetricsRegistry.Sample : public static final class
+io.ksmc.plugin.MetricsRegistry.Type : field public static final io.ksmc.plugin.MetricsRegistry$Type COUNTER
+io.ksmc.plugin.MetricsRegistry.Type : field public static final io.ksmc.plugin.MetricsRegistry$Type GAUGE
+io.ksmc.plugin.MetricsRegistry.Type : field public static final io.ksmc.plugin.MetricsRegistry$Type TIMER
+io.ksmc.plugin.MetricsRegistry.Type : public static final enum
+io.ksmc.plugin.MetricsRegistry.Type : public static io.ksmc.plugin.MetricsRegistry$Type valueOf(java.lang.String)
+io.ksmc.plugin.MetricsRegistry.Type : public static io.ksmc.plugin.MetricsRegistry$Type[] values()
+io.ksmc.plugin.Permissions : public abstract io.ksmc.plugin.Permissions$Result check(java.lang.String,java.lang.String)
+io.ksmc.plugin.Permissions : public abstract java.lang.String prefix(java.lang.String)
+io.ksmc.plugin.Permissions : public abstract java.lang.String suffix(java.lang.String)
+io.ksmc.plugin.Permissions : public abstract java.util.List<java.lang.String> groups(java.lang.String)
+io.ksmc.plugin.Permissions : public interface
+io.ksmc.plugin.Permissions.Result : field public static final io.ksmc.plugin.Permissions$Result ALLOWED
+io.ksmc.plugin.Permissions.Result : field public static final io.ksmc.plugin.Permissions$Result DENIED
+io.ksmc.plugin.Permissions.Result : field public static final io.ksmc.plugin.Permissions$Result UNDEFINED
+io.ksmc.plugin.Permissions.Result : public static final enum
+io.ksmc.plugin.Permissions.Result : public static io.ksmc.plugin.Permissions$Result valueOf(java.lang.String)
+io.ksmc.plugin.Permissions.Result : public static io.ksmc.plugin.Permissions$Result[] values()
+io.ksmc.plugin.PlayerInfo : public <init>(java.lang.String,java.lang.String,java.lang.String,java.lang.String,long)
+io.ksmc.plugin.PlayerInfo : public final class
+io.ksmc.plugin.PlayerInfo : public java.lang.String name()
+io.ksmc.plugin.PlayerInfo : public java.lang.String proxy()
+io.ksmc.plugin.PlayerInfo : public java.lang.String server()
+io.ksmc.plugin.PlayerInfo : public java.lang.String uuid()
+io.ksmc.plugin.PlayerInfo : public long connectedAt()
+io.ksmc.plugin.ServiceQuery : public <init>()
+io.ksmc.plugin.ServiceQuery : public boolean matches(io.ksmc.plugin.CloudServiceInfo)
+io.ksmc.plugin.ServiceQuery : public final class
+io.ksmc.plugin.ServiceQuery : public io.ksmc.plugin.ServiceQuery environment(java.lang.String)
+io.ksmc.plugin.ServiceQuery : public io.ksmc.plugin.ServiceQuery running()
+io.ksmc.plugin.ServiceQuery : public io.ksmc.plugin.ServiceQuery state(java.lang.String)
+io.ksmc.plugin.ServiceQuery : public io.ksmc.plugin.ServiceQuery withTask(java.lang.String)
+io.ksmc.plugin.ServiceQuery : public static io.ksmc.plugin.ServiceQuery all()
+io.ksmc.plugin.ServiceQuery : public static io.ksmc.plugin.ServiceQuery task(java.lang.String)
+io.ksmc.plugin.ServiceState : public abstract java.lang.String state()
+io.ksmc.plugin.ServiceState : public abstract java.util.Map<java.lang.String, java.lang.String> properties()
+io.ksmc.plugin.ServiceState : public abstract void setMotd(java.lang.String)
+io.ksmc.plugin.ServiceState : public abstract void setProperty(java.lang.String,java.lang.String)
+io.ksmc.plugin.ServiceState : public abstract void setState(java.lang.String)
+io.ksmc.plugin.ServiceState : public interface
+io.ksmc.plugin.Subscription : public abstract void close()
+io.ksmc.plugin.Subscription : public interface extends java.lang.AutoCloseable
+io.ksmc.plugin.TaskInfo : public <init>(java.lang.String,java.lang.String,int,int,int)
+io.ksmc.plugin.TaskInfo : public final class
+io.ksmc.plugin.TaskInfo : public int onlinePlayers()
+io.ksmc.plugin.TaskInfo : public int runningServices()
+io.ksmc.plugin.TaskInfo : public int services()
+io.ksmc.plugin.TaskInfo : public java.lang.String environment()
+io.ksmc.plugin.TaskInfo : public java.lang.String name()

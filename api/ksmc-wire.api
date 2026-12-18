@@ -1,0 +1,553 @@
+io.ksmc.wire.Wire : field public static final com.google.gson.Gson GSON
+io.ksmc.wire.Wire : public final class
+io.ksmc.wire.Wire : public static <T> T fromJson(java.lang.String,java.lang.Class<T>)
+io.ksmc.wire.Wire : public static java.lang.String toJson(java.lang.Object)
+io.ksmc.wire.bridge.BridgeSubjects : field public static final java.lang.String PLAYERS_BUCKET
+io.ksmc.wire.bridge.BridgeSubjects : field public static final java.lang.String SERVICES_BUCKET
+io.ksmc.wire.bridge.BridgeSubjects : public final class
+io.ksmc.wire.bridge.BridgeSubjects : public static java.lang.String broadcast(java.lang.String)
+io.ksmc.wire.bridge.BridgeSubjects : public static java.lang.String legacyPlayerEvent(java.lang.String,java.lang.String)
+io.ksmc.wire.bridge.BridgeSubjects : public static java.lang.String moduleRequest(java.lang.String,java.lang.String,java.lang.String)
+io.ksmc.wire.bridge.BridgeSubjects : public static java.lang.String playerEvent(java.lang.String,java.lang.String,java.lang.String)
+io.ksmc.wire.bridge.BridgeSubjects : public static java.lang.String playerEvents(java.lang.String)
+io.ksmc.wire.bridge.BridgeSubjects : public static java.lang.String playerRpc(java.lang.String,java.lang.String)
+io.ksmc.wire.bridge.BridgeSubjects : public static java.lang.String report(java.lang.String,java.lang.String)
+io.ksmc.wire.bridge.BridgeSubjects : public static java.lang.String reports(java.lang.String)
+io.ksmc.wire.bridge.MetricSample : field public java.lang.Double sum
+io.ksmc.wire.bridge.MetricSample : field public java.lang.Double value
+io.ksmc.wire.bridge.MetricSample : field public java.lang.Long count
+io.ksmc.wire.bridge.MetricSample : field public java.lang.String name
+io.ksmc.wire.bridge.MetricSample : field public java.lang.String type
+io.ksmc.wire.bridge.MetricSample : field public java.util.Map<java.lang.String, java.lang.String> tags
+io.ksmc.wire.bridge.MetricSample : field public static final java.lang.String COUNTER
+io.ksmc.wire.bridge.MetricSample : field public static final java.lang.String GAUGE
+io.ksmc.wire.bridge.MetricSample : field public static final java.lang.String TIMER
+io.ksmc.wire.bridge.MetricSample : public <init>()
+io.ksmc.wire.bridge.MetricSample : public class
+io.ksmc.wire.bridge.PlayerAction : field public boolean reserved
+io.ksmc.wire.bridge.PlayerAction : field public io.ksmc.wire.bridge.PlayerAction$Type type
+io.ksmc.wire.bridge.PlayerAction : field public java.lang.String player
+io.ksmc.wire.bridge.PlayerAction : field public java.lang.String subtitle
+io.ksmc.wire.bridge.PlayerAction : field public java.lang.String targetService
+io.ksmc.wire.bridge.PlayerAction : field public java.lang.String targetTask
+io.ksmc.wire.bridge.PlayerAction : field public java.lang.String text
+io.ksmc.wire.bridge.PlayerAction : public <init>()
+io.ksmc.wire.bridge.PlayerAction : public class
+io.ksmc.wire.bridge.PlayerAction : public static io.ksmc.wire.bridge.PlayerAction of(io.ksmc.wire.bridge.PlayerAction$Type,java.lang.String)
+io.ksmc.wire.bridge.PlayerAction.Type : field public static final io.ksmc.wire.bridge.PlayerAction$Type KICK
+io.ksmc.wire.bridge.PlayerAction.Type : field public static final io.ksmc.wire.bridge.PlayerAction$Type MESSAGE
+io.ksmc.wire.bridge.PlayerAction.Type : field public static final io.ksmc.wire.bridge.PlayerAction$Type SEND
+io.ksmc.wire.bridge.PlayerAction.Type : field public static final io.ksmc.wire.bridge.PlayerAction$Type TITLE
+io.ksmc.wire.bridge.PlayerAction.Type : public static final enum
+io.ksmc.wire.bridge.PlayerAction.Type : public static io.ksmc.wire.bridge.PlayerAction$Type valueOf(java.lang.String)
+io.ksmc.wire.bridge.PlayerAction.Type : public static io.ksmc.wire.bridge.PlayerAction$Type[] values()
+io.ksmc.wire.bridge.PlayerInfo : field public int protocolVersion
+io.ksmc.wire.bridge.PlayerInfo : field public java.lang.String name
+io.ksmc.wire.bridge.PlayerInfo : field public java.lang.String proxy
+io.ksmc.wire.bridge.PlayerInfo : field public java.lang.String server
+io.ksmc.wire.bridge.PlayerInfo : field public java.lang.String uuid
+io.ksmc.wire.bridge.PlayerInfo : field public long connectedAt
+io.ksmc.wire.bridge.PlayerInfo : public <init>()
+io.ksmc.wire.bridge.PlayerInfo : public class
+io.ksmc.wire.bridge.ServiceInfo : field public boolean fallback
+io.ksmc.wire.bridge.ServiceInfo : field public boolean maintenance
+io.ksmc.wire.bridge.ServiceInfo : field public boolean prepared
+io.ksmc.wire.bridge.ServiceInfo : field public int fallbackPriority
+io.ksmc.wire.bridge.ServiceInfo : field public int maxPlayers
+io.ksmc.wire.bridge.ServiceInfo : field public int onlinePlayers
+io.ksmc.wire.bridge.ServiceInfo : field public int port
+io.ksmc.wire.bridge.ServiceInfo : field public java.lang.Double tps
+io.ksmc.wire.bridge.ServiceInfo : field public java.lang.Long gcCount
+io.ksmc.wire.bridge.ServiceInfo : field public java.lang.Long gcTimeMillis
+io.ksmc.wire.bridge.ServiceInfo : field public java.lang.Long heapMaxBytes
+io.ksmc.wire.bridge.ServiceInfo : field public java.lang.Long heapUsedBytes
+io.ksmc.wire.bridge.ServiceInfo : field public java.lang.String environment
+io.ksmc.wire.bridge.ServiceInfo : field public java.lang.String fallbackPermission
+io.ksmc.wire.bridge.ServiceInfo : field public java.lang.String host
+io.ksmc.wire.bridge.ServiceInfo : field public java.lang.String motd
+io.ksmc.wire.bridge.ServiceInfo : field public java.lang.String name
+io.ksmc.wire.bridge.ServiceInfo : field public java.lang.String phase
+io.ksmc.wire.bridge.ServiceInfo : field public java.lang.String playerKey
+io.ksmc.wire.bridge.ServiceInfo : field public java.lang.String state
+io.ksmc.wire.bridge.ServiceInfo : field public java.lang.String task
+io.ksmc.wire.bridge.ServiceInfo : field public java.util.Map<java.lang.String, java.lang.String> properties
+io.ksmc.wire.bridge.ServiceInfo : field public long updatedAt
+io.ksmc.wire.bridge.ServiceInfo : public <init>()
+io.ksmc.wire.bridge.ServiceInfo : public boolean isRunning()
+io.ksmc.wire.bridge.ServiceInfo : public boolean isServer()
+io.ksmc.wire.bridge.ServiceInfo : public class
+io.ksmc.wire.bridge.ServiceInfo : public double fillRatio()
+io.ksmc.wire.bridge.ServiceReport : field public int maxPlayers
+io.ksmc.wire.bridge.ServiceReport : field public int metricsDropped
+io.ksmc.wire.bridge.ServiceReport : field public int onlinePlayers
+io.ksmc.wire.bridge.ServiceReport : field public java.lang.Double tps
+io.ksmc.wire.bridge.ServiceReport : field public java.lang.Long gcCount
+io.ksmc.wire.bridge.ServiceReport : field public java.lang.Long gcTimeMillis
+io.ksmc.wire.bridge.ServiceReport : field public java.lang.Long heapMaxBytes
+io.ksmc.wire.bridge.ServiceReport : field public java.lang.Long heapUsedBytes
+io.ksmc.wire.bridge.ServiceReport : field public java.lang.String frozen
+io.ksmc.wire.bridge.ServiceReport : field public java.lang.String motd
+io.ksmc.wire.bridge.ServiceReport : field public java.lang.String playerKey
+io.ksmc.wire.bridge.ServiceReport : field public java.lang.String service
+io.ksmc.wire.bridge.ServiceReport : field public java.lang.String state
+io.ksmc.wire.bridge.ServiceReport : field public java.util.List<io.ksmc.wire.bridge.MetricSample> metrics
+io.ksmc.wire.bridge.ServiceReport : field public java.util.Map<java.lang.String, java.lang.String> properties
+io.ksmc.wire.bridge.ServiceReport : field public long timestamp
+io.ksmc.wire.bridge.ServiceReport : public <init>()
+io.ksmc.wire.bridge.ServiceReport : public class
+io.ksmc.wire.manifest.BackupRequest : field public java.lang.String id
+io.ksmc.wire.manifest.BackupRequest : field public java.util.List<java.lang.String> excludes
+io.ksmc.wire.manifest.BackupRequest : field public static final java.lang.String COMMAND
+io.ksmc.wire.manifest.BackupRequest : field public static final java.lang.String FREEZE
+io.ksmc.wire.manifest.BackupRequest : field public static final java.lang.String FREEZE_READY
+io.ksmc.wire.manifest.BackupRequest : field public static final java.lang.String ID_PATTERN
+io.ksmc.wire.manifest.BackupRequest : field public static final java.lang.String THAW
+io.ksmc.wire.manifest.BackupRequest : public <init>()
+io.ksmc.wire.manifest.BackupRequest : public class
+io.ksmc.wire.manifest.ServiceManifest : field public boolean acceptEula
+io.ksmc.wire.manifest.ServiceManifest : field public boolean staticService
+io.ksmc.wire.manifest.ServiceManifest : field public int v
+io.ksmc.wire.manifest.ServiceManifest : field public io.ksmc.wire.manifest.ServiceManifest$Deploy deployOnStop
+io.ksmc.wire.manifest.ServiceManifest : field public io.ksmc.wire.manifest.ServiceManifest$Launch launch
+io.ksmc.wire.manifest.ServiceManifest : field public io.ksmc.wire.manifest.ServiceManifest$NetworkConfig network
+io.ksmc.wire.manifest.ServiceManifest : field public io.ksmc.wire.manifest.ServiceManifest$Restore restore
+io.ksmc.wire.manifest.ServiceManifest : field public java.lang.String environment
+io.ksmc.wire.manifest.ServiceManifest : field public java.lang.String family
+io.ksmc.wire.manifest.ServiceManifest : field public java.lang.String namespace
+io.ksmc.wire.manifest.ServiceManifest : field public java.lang.String service
+io.ksmc.wire.manifest.ServiceManifest : field public java.lang.String softwareBuild
+io.ksmc.wire.manifest.ServiceManifest : field public java.lang.String softwareVersion
+io.ksmc.wire.manifest.ServiceManifest : field public java.lang.String task
+io.ksmc.wire.manifest.ServiceManifest : field public java.util.List<io.ksmc.wire.manifest.ServiceManifest$Artifact> artifacts
+io.ksmc.wire.manifest.ServiceManifest : field public java.util.List<io.ksmc.wire.manifest.ServiceManifest$Template> templates
+io.ksmc.wire.manifest.ServiceManifest : field public java.util.Map<java.lang.String, java.lang.String> properties
+io.ksmc.wire.manifest.ServiceManifest : public <init>()
+io.ksmc.wire.manifest.ServiceManifest : public class
+io.ksmc.wire.manifest.ServiceManifest.Artifact : field public boolean extract
+io.ksmc.wire.manifest.ServiceManifest.Artifact : field public java.lang.String sha256
+io.ksmc.wire.manifest.ServiceManifest.Artifact : field public java.lang.String target
+io.ksmc.wire.manifest.ServiceManifest.Artifact : field public java.lang.String url
+io.ksmc.wire.manifest.ServiceManifest.Artifact : public <init>()
+io.ksmc.wire.manifest.ServiceManifest.Artifact : public static class
+io.ksmc.wire.manifest.ServiceManifest.Deploy : field public java.lang.String url
+io.ksmc.wire.manifest.ServiceManifest.Deploy : field public java.util.List<java.lang.String> excludes
+io.ksmc.wire.manifest.ServiceManifest.Deploy : public <init>()
+io.ksmc.wire.manifest.ServiceManifest.Deploy : public static class
+io.ksmc.wire.manifest.ServiceManifest.Launch : field public int stopTimeoutSeconds
+io.ksmc.wire.manifest.ServiceManifest.Launch : field public java.lang.String stopCommand
+io.ksmc.wire.manifest.ServiceManifest.Launch : field public java.util.List<java.lang.String> args
+io.ksmc.wire.manifest.ServiceManifest.Launch : field public java.util.List<java.lang.String> jvmOptions
+io.ksmc.wire.manifest.ServiceManifest.Launch : public <init>()
+io.ksmc.wire.manifest.ServiceManifest.Launch : public static class
+io.ksmc.wire.manifest.ServiceManifest.NetworkConfig : field public boolean proxyProtocol
+io.ksmc.wire.manifest.ServiceManifest.NetworkConfig : field public int port
+io.ksmc.wire.manifest.ServiceManifest.NetworkConfig : field public java.lang.Integer maxPlayers
+io.ksmc.wire.manifest.ServiceManifest.NetworkConfig : field public java.lang.String forwarding
+io.ksmc.wire.manifest.ServiceManifest.NetworkConfig : field public java.lang.String forwardingSecretFile
+io.ksmc.wire.manifest.ServiceManifest.NetworkConfig : field public java.lang.String motd
+io.ksmc.wire.manifest.ServiceManifest.NetworkConfig : field public static final java.lang.String BUNGEE_PLACEHOLDER_SERVER
+io.ksmc.wire.manifest.ServiceManifest.NetworkConfig : public <init>()
+io.ksmc.wire.manifest.ServiceManifest.NetworkConfig : public static class
+io.ksmc.wire.manifest.ServiceManifest.Restore : field public java.lang.String request
+io.ksmc.wire.manifest.ServiceManifest.Restore : field public java.lang.String url
+io.ksmc.wire.manifest.ServiceManifest.Restore : field public java.util.List<java.lang.String> excludes
+io.ksmc.wire.manifest.ServiceManifest.Restore : public <init>()
+io.ksmc.wire.manifest.ServiceManifest.Restore : public static class
+io.ksmc.wire.manifest.ServiceManifest.Template : field public boolean optional
+io.ksmc.wire.manifest.ServiceManifest.Template : field public java.lang.String localPath
+io.ksmc.wire.manifest.ServiceManifest.Template : field public java.lang.String name
+io.ksmc.wire.manifest.ServiceManifest.Template : field public java.lang.String url
+io.ksmc.wire.manifest.ServiceManifest.Template : public <init>()
+io.ksmc.wire.manifest.ServiceManifest.Template : public static class
+io.ksmc.wire.messaging.ChannelApi : public abstract io.ksmc.wire.messaging.Subscription subscribe(java.lang.String,io.ksmc.wire.messaging.ChannelApi$Handler)
+io.ksmc.wire.messaging.ChannelApi : public abstract io.ksmc.wire.messaging.Subscription subscribeAll(java.lang.String,io.ksmc.wire.messaging.ChannelApi$Handler)
+io.ksmc.wire.messaging.ChannelApi : public abstract java.util.concurrent.CompletableFuture<io.ksmc.wire.messaging.ChannelMessage> request(io.ksmc.wire.messaging.ChannelMessage,long)
+io.ksmc.wire.messaging.ChannelApi : public abstract void send(io.ksmc.wire.messaging.ChannelMessage)
+io.ksmc.wire.messaging.ChannelApi : public interface
+io.ksmc.wire.messaging.ChannelApi.Handler : public abstract io.ksmc.wire.messaging.ChannelMessage handle(io.ksmc.wire.messaging.ChannelMessage)
+io.ksmc.wire.messaging.ChannelApi.Handler : public static interface
+io.ksmc.wire.messaging.ChannelMessage : field public com.google.gson.JsonElement data
+io.ksmc.wire.messaging.ChannelMessage : field public int v
+io.ksmc.wire.messaging.ChannelMessage : field public io.ksmc.wire.messaging.Sender sender
+io.ksmc.wire.messaging.ChannelMessage : field public io.ksmc.wire.messaging.Target target
+io.ksmc.wire.messaging.ChannelMessage : field public java.lang.String channel
+io.ksmc.wire.messaging.ChannelMessage : field public java.lang.String id
+io.ksmc.wire.messaging.ChannelMessage : field public java.lang.String message
+io.ksmc.wire.messaging.ChannelMessage : field public long timestamp
+io.ksmc.wire.messaging.ChannelMessage : field public static final int VERSION
+io.ksmc.wire.messaging.ChannelMessage : public <T> T data(java.lang.Class<T>)
+io.ksmc.wire.messaging.ChannelMessage : public <init>()
+io.ksmc.wire.messaging.ChannelMessage : public final class
+io.ksmc.wire.messaging.ChannelMessage : public io.ksmc.wire.messaging.ChannelMessage data(java.lang.Object)
+io.ksmc.wire.messaging.ChannelMessage : public io.ksmc.wire.messaging.ChannelMessage reply(java.lang.String)
+io.ksmc.wire.messaging.ChannelMessage : public io.ksmc.wire.messaging.ChannelMessage target(io.ksmc.wire.messaging.Target)
+io.ksmc.wire.messaging.ChannelMessage : public java.lang.String toString()
+io.ksmc.wire.messaging.ChannelMessage : public static io.ksmc.wire.messaging.ChannelMessage of(java.lang.String,java.lang.String)
+io.ksmc.wire.messaging.CloudEvent : field public com.google.gson.JsonElement data
+io.ksmc.wire.messaging.CloudEvent : field public int v
+io.ksmc.wire.messaging.CloudEvent : field public java.lang.String environment
+io.ksmc.wire.messaging.CloudEvent : field public java.lang.String id
+io.ksmc.wire.messaging.CloudEvent : field public java.lang.String namespace
+io.ksmc.wire.messaging.CloudEvent : field public java.lang.String subject
+io.ksmc.wire.messaging.CloudEvent : field public java.lang.String task
+io.ksmc.wire.messaging.CloudEvent : field public java.lang.String type
+io.ksmc.wire.messaging.CloudEvent : field public long timestamp
+io.ksmc.wire.messaging.CloudEvent : field public static final int VERSION
+io.ksmc.wire.messaging.CloudEvent : field public transient long sequence
+io.ksmc.wire.messaging.CloudEvent : public <init>()
+io.ksmc.wire.messaging.CloudEvent : public final class
+io.ksmc.wire.messaging.CloudEvent : public java.lang.String toString()
+io.ksmc.wire.messaging.CloudEvent : public static io.ksmc.wire.messaging.CloudEvent of(java.lang.String,java.lang.String)
+io.ksmc.wire.messaging.EventApi : public abstract io.ksmc.wire.messaging.Subscription subscribe(io.ksmc.wire.messaging.EventFilter,io.ksmc.wire.messaging.EventApi$Handler)
+io.ksmc.wire.messaging.EventApi : public abstract void publish(io.ksmc.wire.messaging.CloudEvent)
+io.ksmc.wire.messaging.EventApi : public interface
+io.ksmc.wire.messaging.EventApi.Handler : public abstract void handle(io.ksmc.wire.messaging.CloudEvent)
+io.ksmc.wire.messaging.EventApi.Handler : public static interface
+io.ksmc.wire.messaging.EventFilter : field public java.lang.String environment
+io.ksmc.wire.messaging.EventFilter : field public java.lang.String task
+io.ksmc.wire.messaging.EventFilter : field public java.lang.String type
+io.ksmc.wire.messaging.EventFilter : field public long sinceSequence
+io.ksmc.wire.messaging.EventFilter : field public long sinceTime
+io.ksmc.wire.messaging.EventFilter : public <init>()
+io.ksmc.wire.messaging.EventFilter : public boolean matches(io.ksmc.wire.messaging.CloudEvent)
+io.ksmc.wire.messaging.EventFilter : public final class
+io.ksmc.wire.messaging.EventFilter : public io.ksmc.wire.messaging.EventFilter environment(java.lang.String)
+io.ksmc.wire.messaging.EventFilter : public io.ksmc.wire.messaging.EventFilter sinceSequence(long)
+io.ksmc.wire.messaging.EventFilter : public io.ksmc.wire.messaging.EventFilter sinceTime(long)
+io.ksmc.wire.messaging.EventFilter : public io.ksmc.wire.messaging.EventFilter task(java.lang.String)
+io.ksmc.wire.messaging.EventFilter : public static io.ksmc.wire.messaging.EventFilter type(java.lang.String)
+io.ksmc.wire.messaging.Identity : field public final io.ksmc.wire.messaging.Sender sender
+io.ksmc.wire.messaging.Identity : field public final java.lang.String environment
+io.ksmc.wire.messaging.Identity : field public final java.lang.String namespace
+io.ksmc.wire.messaging.Identity : field public final java.lang.String task
+io.ksmc.wire.messaging.Identity : public <init>(java.lang.String,io.ksmc.wire.messaging.Sender,java.lang.String,java.lang.String)
+io.ksmc.wire.messaging.Identity : public boolean isController()
+io.ksmc.wire.messaging.Identity : public final class
+io.ksmc.wire.messaging.Identity : public static io.ksmc.wire.messaging.Identity controller(java.lang.String)
+io.ksmc.wire.messaging.Identity : public static io.ksmc.wire.messaging.Identity service(java.lang.String,java.lang.String,java.lang.String,java.lang.String)
+io.ksmc.wire.messaging.KeyValueApi : public abstract io.ksmc.wire.messaging.KeyValueApi$Entry get(java.lang.String)
+io.ksmc.wire.messaging.KeyValueApi : public abstract io.ksmc.wire.messaging.Subscription watch(java.lang.String,io.ksmc.wire.messaging.KeyValueApi$Watcher)
+io.ksmc.wire.messaging.KeyValueApi : public abstract io.ksmc.wire.messaging.Subscription watchWithCurrent(java.lang.String,io.ksmc.wire.messaging.KeyValueApi$Watcher)
+io.ksmc.wire.messaging.KeyValueApi : public abstract long put(java.lang.String,byte[])
+io.ksmc.wire.messaging.KeyValueApi : public abstract long update(java.lang.String,byte[],long)
+io.ksmc.wire.messaging.KeyValueApi : public abstract void delete(java.lang.String)
+io.ksmc.wire.messaging.KeyValueApi : public interface
+io.ksmc.wire.messaging.KeyValueApi.Entry : field public final byte[] value
+io.ksmc.wire.messaging.KeyValueApi.Entry : field public final java.lang.String key
+io.ksmc.wire.messaging.KeyValueApi.Entry : field public final long revision
+io.ksmc.wire.messaging.KeyValueApi.Entry : public <init>(java.lang.String,byte[],long)
+io.ksmc.wire.messaging.KeyValueApi.Entry : public java.lang.String valueAsString()
+io.ksmc.wire.messaging.KeyValueApi.Entry : public static final class
+io.ksmc.wire.messaging.KeyValueApi.Watcher : public abstract void changed(io.ksmc.wire.messaging.KeyValueApi$Entry)
+io.ksmc.wire.messaging.KeyValueApi.Watcher : public static interface
+io.ksmc.wire.messaging.MessagingException : public <init>(java.lang.String,java.lang.String)
+io.ksmc.wire.messaging.MessagingException : public <init>(java.lang.String,java.lang.String,java.lang.Throwable)
+io.ksmc.wire.messaging.MessagingException : public class extends java.lang.RuntimeException
+io.ksmc.wire.messaging.MessagingException : public java.lang.String code()
+io.ksmc.wire.messaging.MessagingTransport : public abstract boolean isConnected()
+io.ksmc.wire.messaging.MessagingTransport : public abstract io.ksmc.wire.messaging.ChannelApi channels()
+io.ksmc.wire.messaging.MessagingTransport : public abstract io.ksmc.wire.messaging.EventApi events()
+io.ksmc.wire.messaging.MessagingTransport : public abstract io.ksmc.wire.messaging.Identity identity()
+io.ksmc.wire.messaging.MessagingTransport : public abstract io.ksmc.wire.messaging.KeyValueApi keyValue(java.lang.String)
+io.ksmc.wire.messaging.MessagingTransport : public abstract void close()
+io.ksmc.wire.messaging.MessagingTransport : public interface extends java.lang.AutoCloseable
+io.ksmc.wire.messaging.Sender : field public io.ksmc.wire.messaging.Sender$Type type
+io.ksmc.wire.messaging.Sender : field public java.lang.String name
+io.ksmc.wire.messaging.Sender : public <init>()
+io.ksmc.wire.messaging.Sender : public <init>(<init>$Type,java.lang.String)
+io.ksmc.wire.messaging.Sender : public final class
+io.ksmc.wire.messaging.Sender : public java.lang.String toString()
+io.ksmc.wire.messaging.Sender.Type : field public static final io.ksmc.wire.messaging.Sender$Type CONTROLLER
+io.ksmc.wire.messaging.Sender.Type : field public static final io.ksmc.wire.messaging.Sender$Type MODULE
+io.ksmc.wire.messaging.Sender.Type : field public static final io.ksmc.wire.messaging.Sender$Type SERVICE
+io.ksmc.wire.messaging.Sender.Type : public static final enum
+io.ksmc.wire.messaging.Sender.Type : public static io.ksmc.wire.messaging.Sender$Type valueOf(java.lang.String)
+io.ksmc.wire.messaging.Sender.Type : public static io.ksmc.wire.messaging.Sender$Type[] values()
+io.ksmc.wire.messaging.SignedValue : field public final java.lang.String payload
+io.ksmc.wire.messaging.SignedValue : field public final long issuedAt
+io.ksmc.wire.messaging.SignedValue : public final class
+io.ksmc.wire.messaging.SignedValue : public static io.ksmc.wire.messaging.SignedValue open(java.security.PublicKey,java.lang.String,java.lang.String,java.lang.String)
+io.ksmc.wire.messaging.SignedValue : public static java.lang.String sign(java.security.PrivateKey,java.lang.String,java.lang.String,java.lang.String,long)
+io.ksmc.wire.messaging.SignedValue : public static java.security.PublicKey publicKey(java.lang.String)
+io.ksmc.wire.messaging.Subscription : public abstract void close()
+io.ksmc.wire.messaging.Subscription : public interface extends java.lang.AutoCloseable
+io.ksmc.wire.messaging.Target : field public io.ksmc.wire.messaging.Target$Type type
+io.ksmc.wire.messaging.Target : field public java.lang.String name
+io.ksmc.wire.messaging.Target : public <init>()
+io.ksmc.wire.messaging.Target : public final class
+io.ksmc.wire.messaging.Target : public java.lang.String toString()
+io.ksmc.wire.messaging.Target : public static io.ksmc.wire.messaging.Target all()
+io.ksmc.wire.messaging.Target : public static io.ksmc.wire.messaging.Target controller()
+io.ksmc.wire.messaging.Target : public static io.ksmc.wire.messaging.Target environment(java.lang.String)
+io.ksmc.wire.messaging.Target : public static io.ksmc.wire.messaging.Target parse(java.lang.String)
+io.ksmc.wire.messaging.Target : public static io.ksmc.wire.messaging.Target service(java.lang.String)
+io.ksmc.wire.messaging.Target : public static io.ksmc.wire.messaging.Target task(java.lang.String)
+io.ksmc.wire.messaging.Target.Type : field public static final io.ksmc.wire.messaging.Target$Type ALL
+io.ksmc.wire.messaging.Target.Type : field public static final io.ksmc.wire.messaging.Target$Type CONTROLLER
+io.ksmc.wire.messaging.Target.Type : field public static final io.ksmc.wire.messaging.Target$Type ENVIRONMENT
+io.ksmc.wire.messaging.Target.Type : field public static final io.ksmc.wire.messaging.Target$Type SERVICE
+io.ksmc.wire.messaging.Target.Type : field public static final io.ksmc.wire.messaging.Target$Type TASK
+io.ksmc.wire.messaging.Target.Type : public static final enum
+io.ksmc.wire.messaging.Target.Type : public static io.ksmc.wire.messaging.Target$Type valueOf(java.lang.String)
+io.ksmc.wire.messaging.Target.Type : public static io.ksmc.wire.messaging.Target$Type[] values()
+io.ksmc.wire.party.Party : field public java.lang.String leader
+io.ksmc.wire.party.Party : field public java.util.Map<java.lang.String, java.lang.String> members
+io.ksmc.wire.party.Party : field public static final java.lang.String BUCKET
+io.ksmc.wire.party.Party : field public static final java.lang.String MODULE
+io.ksmc.wire.party.Party : field public static final java.lang.String PARTY_KEY
+io.ksmc.wire.party.Party : field public static final java.lang.String SETTINGS_KEY
+io.ksmc.wire.party.Party : public <init>()
+io.ksmc.wire.party.Party : public class
+io.ksmc.wire.party.Party.Settings : field public boolean followToLobby
+io.ksmc.wire.party.Party.Settings : public <init>()
+io.ksmc.wire.party.Party.Settings : public static class
+io.ksmc.wire.party.PartyRequest : field public io.ksmc.wire.party.PartyRequest$Action action
+io.ksmc.wire.party.PartyRequest : field public java.lang.String name
+io.ksmc.wire.party.PartyRequest : field public java.lang.String target
+io.ksmc.wire.party.PartyRequest : field public java.lang.String uuid
+io.ksmc.wire.party.PartyRequest : public <init>()
+io.ksmc.wire.party.PartyRequest : public class
+io.ksmc.wire.party.PartyRequest.Action : field public static final io.ksmc.wire.party.PartyRequest$Action ACCEPT
+io.ksmc.wire.party.PartyRequest.Action : field public static final io.ksmc.wire.party.PartyRequest$Action INVITE
+io.ksmc.wire.party.PartyRequest.Action : field public static final io.ksmc.wire.party.PartyRequest$Action KICK
+io.ksmc.wire.party.PartyRequest.Action : field public static final io.ksmc.wire.party.PartyRequest$Action LEAVE
+io.ksmc.wire.party.PartyRequest.Action : public static final enum
+io.ksmc.wire.party.PartyRequest.Action : public static io.ksmc.wire.party.PartyRequest$Action valueOf(java.lang.String)
+io.ksmc.wire.party.PartyRequest.Action : public static io.ksmc.wire.party.PartyRequest$Action[] values()
+io.ksmc.wire.party.PartyRequest.Reply : field public java.lang.String error
+io.ksmc.wire.party.PartyRequest.Reply : field public java.util.List<java.lang.String> lines
+io.ksmc.wire.party.PartyRequest.Reply : field public java.util.Map<java.lang.String, java.lang.String> notify
+io.ksmc.wire.party.PartyRequest.Reply : public <init>()
+io.ksmc.wire.party.PartyRequest.Reply : public static class
+io.ksmc.wire.permissions.PermissionEntry : field public boolean value
+io.ksmc.wire.permissions.PermissionEntry : field public java.lang.String permission
+io.ksmc.wire.permissions.PermissionEntry : field public java.lang.String task
+io.ksmc.wire.permissions.PermissionEntry : field public long expiresAt
+io.ksmc.wire.permissions.PermissionEntry : public <init>()
+io.ksmc.wire.permissions.PermissionEntry : public <init>(java.lang.String,boolean,java.lang.String,long)
+io.ksmc.wire.permissions.PermissionEntry : public class
+io.ksmc.wire.permissions.PermissionGroup : field public boolean isDefault
+io.ksmc.wire.permissions.PermissionGroup : field public int priority
+io.ksmc.wire.permissions.PermissionGroup : field public java.lang.String name
+io.ksmc.wire.permissions.PermissionGroup : field public java.lang.String prefix
+io.ksmc.wire.permissions.PermissionGroup : field public java.lang.String suffix
+io.ksmc.wire.permissions.PermissionGroup : field public java.util.List<io.ksmc.wire.permissions.PermissionEntry> permissions
+io.ksmc.wire.permissions.PermissionGroup : field public java.util.List<java.lang.String> inherits
+io.ksmc.wire.permissions.PermissionGroup : public <init>()
+io.ksmc.wire.permissions.PermissionGroup : public class
+io.ksmc.wire.permissions.PermissionPlayer : field public java.lang.String name
+io.ksmc.wire.permissions.PermissionPlayer : field public java.lang.String uuid
+io.ksmc.wire.permissions.PermissionPlayer : field public java.util.List<io.ksmc.wire.permissions.PermissionEntry> permissions
+io.ksmc.wire.permissions.PermissionPlayer : field public java.util.List<io.ksmc.wire.permissions.PermissionPlayer$Membership> groups
+io.ksmc.wire.permissions.PermissionPlayer : public <init>()
+io.ksmc.wire.permissions.PermissionPlayer : public class
+io.ksmc.wire.permissions.PermissionPlayer.Membership : field public java.lang.String group
+io.ksmc.wire.permissions.PermissionPlayer.Membership : field public long expiresAt
+io.ksmc.wire.permissions.PermissionPlayer.Membership : public <init>()
+io.ksmc.wire.permissions.PermissionPlayer.Membership : public <init>(java.lang.String,long)
+io.ksmc.wire.permissions.PermissionPlayer.Membership : public static class
+io.ksmc.wire.permissions.PermissionResolver : field public static final java.lang.String BUCKET
+io.ksmc.wire.permissions.PermissionResolver : field public static final java.lang.String GROUP_KEY
+io.ksmc.wire.permissions.PermissionResolver : field public static final java.lang.String PLAYER_KEY
+io.ksmc.wire.permissions.PermissionResolver : public <init>(java.lang.String,<init>$Clock)
+io.ksmc.wire.permissions.PermissionResolver : public boolean isEmpty()
+io.ksmc.wire.permissions.PermissionResolver : public final class
+io.ksmc.wire.permissions.PermissionResolver : public io.ksmc.wire.permissions.PermissionGroup group(java.lang.String)
+io.ksmc.wire.permissions.PermissionResolver : public io.ksmc.wire.permissions.PermissionResolver$Decision check(java.lang.String,java.lang.String)
+io.ksmc.wire.permissions.PermissionResolver : public io.ksmc.wire.permissions.PermissionResolver$Decision checkGroup(java.lang.String,java.lang.String)
+io.ksmc.wire.permissions.PermissionResolver : public java.lang.String prefix(java.lang.String)
+io.ksmc.wire.permissions.PermissionResolver : public java.lang.String suffix(java.lang.String)
+io.ksmc.wire.permissions.PermissionResolver : public java.util.List<io.ksmc.wire.permissions.PermissionGroup> groupsOf(java.lang.String)
+io.ksmc.wire.permissions.PermissionResolver : public java.util.List<java.lang.String> groupNames()
+io.ksmc.wire.permissions.PermissionResolver : public void apply(java.lang.String,java.lang.String)
+io.ksmc.wire.permissions.PermissionResolver.Clock : public abstract long millis()
+io.ksmc.wire.permissions.PermissionResolver.Clock : public static interface
+io.ksmc.wire.permissions.PermissionResolver.Decision : field public final boolean value
+io.ksmc.wire.permissions.PermissionResolver.Decision : field public final java.lang.String group
+io.ksmc.wire.permissions.PermissionResolver.Decision : field public final java.lang.String matched
+io.ksmc.wire.permissions.PermissionResolver.Decision : public static final class
+io.ksmc.wire.queue.QueueReply : field public java.util.Map<java.lang.String, io.ksmc.wire.queue.QueueReply$Ticket> tickets
+io.ksmc.wire.queue.QueueReply : public <init>()
+io.ksmc.wire.queue.QueueReply : public class
+io.ksmc.wire.queue.QueueReply.Ticket : field public int position
+io.ksmc.wire.queue.QueueReply.Ticket : field public int size
+io.ksmc.wire.queue.QueueReply.Ticket : field public java.lang.String service
+io.ksmc.wire.queue.QueueReply.Ticket : public <init>()
+io.ksmc.wire.queue.QueueReply.Ticket : public static class
+io.ksmc.wire.queue.QueueRequest : field public java.util.List<io.ksmc.wire.queue.QueueRequest$Waiting> waiting
+io.ksmc.wire.queue.QueueRequest : public <init>()
+io.ksmc.wire.queue.QueueRequest : public class
+io.ksmc.wire.queue.QueueRequest.Waiting : field public boolean priority
+io.ksmc.wire.queue.QueueRequest.Waiting : field public int size
+io.ksmc.wire.queue.QueueRequest.Waiting : field public java.lang.String name
+io.ksmc.wire.queue.QueueRequest.Waiting : field public java.lang.String task
+io.ksmc.wire.queue.QueueRequest.Waiting : field public java.lang.String uuid
+io.ksmc.wire.queue.QueueRequest.Waiting : field public long since
+io.ksmc.wire.queue.QueueRequest.Waiting : public <init>()
+io.ksmc.wire.queue.QueueRequest.Waiting : public static class
+io.ksmc.wire.queue.QueueSettings : field public java.lang.String positionMessage
+io.ksmc.wire.queue.QueueSettings : field public java.lang.String sendingMessage
+io.ksmc.wire.queue.QueueSettings : field public java.lang.String waitingTask
+io.ksmc.wire.queue.QueueSettings : field public java.util.List<java.lang.String> closedStates
+io.ksmc.wire.queue.QueueSettings : field public static final java.lang.String BUCKET
+io.ksmc.wire.queue.QueueSettings : field public static final java.lang.String MODULE
+io.ksmc.wire.queue.QueueSettings : field public static final java.lang.String SETTINGS_KEY
+io.ksmc.wire.queue.QueueSettings : field public static final java.lang.String WAITING_KEY
+io.ksmc.wire.queue.QueueSettings : public <init>()
+io.ksmc.wire.queue.QueueSettings : public class
+io.ksmc.wire.queue.QueueSettings : public int free(io.ksmc.wire.bridge.ServiceInfo)
+io.ksmc.wire.sanctions.Durations : public final class
+io.ksmc.wire.sanctions.Durations : public static boolean isDuration(java.lang.String)
+io.ksmc.wire.sanctions.Durations : public static java.lang.String end(long,long)
+io.ksmc.wire.sanctions.Durations : public static long parse(java.lang.String)
+io.ksmc.wire.sanctions.Report : field public java.lang.String closedBy
+io.ksmc.wire.sanctions.Report : field public java.lang.String id
+io.ksmc.wire.sanctions.Report : field public java.lang.String player
+io.ksmc.wire.sanctions.Report : field public java.lang.String reason
+io.ksmc.wire.sanctions.Report : field public java.lang.String reporter
+io.ksmc.wire.sanctions.Report : field public java.lang.String reporterUuid
+io.ksmc.wire.sanctions.Report : field public java.lang.String server
+io.ksmc.wire.sanctions.Report : field public java.lang.String uuid
+io.ksmc.wire.sanctions.Report : field public long closedAt
+io.ksmc.wire.sanctions.Report : field public long createdAt
+io.ksmc.wire.sanctions.Report : public <init>()
+io.ksmc.wire.sanctions.Report : public class
+io.ksmc.wire.sanctions.Sanction : field public io.ksmc.wire.sanctions.Sanction$Type type
+io.ksmc.wire.sanctions.Sanction : field public java.lang.String id
+io.ksmc.wire.sanctions.Sanction : field public java.lang.String issuer
+io.ksmc.wire.sanctions.Sanction : field public java.lang.String player
+io.ksmc.wire.sanctions.Sanction : field public java.lang.String reason
+io.ksmc.wire.sanctions.Sanction : field public java.lang.String revokedBy
+io.ksmc.wire.sanctions.Sanction : field public java.lang.String uuid
+io.ksmc.wire.sanctions.Sanction : field public long createdAt
+io.ksmc.wire.sanctions.Sanction : field public long expiresAt
+io.ksmc.wire.sanctions.Sanction : field public long revokedAt
+io.ksmc.wire.sanctions.Sanction : public <init>()
+io.ksmc.wire.sanctions.Sanction : public boolean activeAt(long)
+io.ksmc.wire.sanctions.Sanction : public class
+io.ksmc.wire.sanctions.Sanction.Type : field public static final io.ksmc.wire.sanctions.Sanction$Type BAN
+io.ksmc.wire.sanctions.Sanction.Type : field public static final io.ksmc.wire.sanctions.Sanction$Type MUTE
+io.ksmc.wire.sanctions.Sanction.Type : field public static final io.ksmc.wire.sanctions.Sanction$Type WARN
+io.ksmc.wire.sanctions.Sanction.Type : public static final enum
+io.ksmc.wire.sanctions.Sanction.Type : public static io.ksmc.wire.sanctions.Sanction$Type valueOf(java.lang.String)
+io.ksmc.wire.sanctions.Sanction.Type : public static io.ksmc.wire.sanctions.Sanction$Type[] values()
+io.ksmc.wire.sanctions.SanctionList : field public static final java.lang.String BUCKET
+io.ksmc.wire.sanctions.SanctionList : field public static final java.lang.String MODULE
+io.ksmc.wire.sanctions.SanctionList : field public static final java.lang.String REPORT_KEY
+io.ksmc.wire.sanctions.SanctionList : field public static final java.lang.String SETTINGS_KEY
+io.ksmc.wire.sanctions.SanctionList : public <init>()
+io.ksmc.wire.sanctions.SanctionList : public boolean mutedCommand(java.lang.String)
+io.ksmc.wire.sanctions.SanctionList : public final class
+io.ksmc.wire.sanctions.SanctionList : public io.ksmc.wire.sanctions.Report report(java.lang.String)
+io.ksmc.wire.sanctions.SanctionList : public io.ksmc.wire.sanctions.Sanction active(io.ksmc.wire.sanctions.Sanction$Type,java.lang.String,long)
+io.ksmc.wire.sanctions.SanctionList : public io.ksmc.wire.sanctions.SanctionSettings settings()
+io.ksmc.wire.sanctions.SanctionList : public java.lang.String message(io.ksmc.wire.sanctions.Sanction,long)
+io.ksmc.wire.sanctions.SanctionList : public java.util.List<io.ksmc.wire.sanctions.Report> reports()
+io.ksmc.wire.sanctions.SanctionList : public static java.lang.String key(io.ksmc.wire.sanctions.Sanction$Type,java.lang.String)
+io.ksmc.wire.sanctions.SanctionList : public static java.lang.String published(io.ksmc.wire.sanctions.Report)
+io.ksmc.wire.sanctions.SanctionList : public static java.lang.String published(io.ksmc.wire.sanctions.Sanction)
+io.ksmc.wire.sanctions.SanctionList : public void apply(java.lang.String,java.lang.String)
+io.ksmc.wire.sanctions.SanctionRequest : field public io.ksmc.wire.sanctions.Sanction$Type type
+io.ksmc.wire.sanctions.SanctionRequest : field public io.ksmc.wire.sanctions.SanctionRequest$Action action
+io.ksmc.wire.sanctions.SanctionRequest : field public java.lang.String duration
+io.ksmc.wire.sanctions.SanctionRequest : field public java.lang.String issuer
+io.ksmc.wire.sanctions.SanctionRequest : field public java.lang.String issuerUuid
+io.ksmc.wire.sanctions.SanctionRequest : field public java.lang.String player
+io.ksmc.wire.sanctions.SanctionRequest : field public java.lang.String reason
+io.ksmc.wire.sanctions.SanctionRequest : field public java.lang.String report
+io.ksmc.wire.sanctions.SanctionRequest : field public java.lang.String server
+io.ksmc.wire.sanctions.SanctionRequest : public <init>()
+io.ksmc.wire.sanctions.SanctionRequest : public class
+io.ksmc.wire.sanctions.SanctionRequest.Action : field public static final io.ksmc.wire.sanctions.SanctionRequest$Action ADD
+io.ksmc.wire.sanctions.SanctionRequest.Action : field public static final io.ksmc.wire.sanctions.SanctionRequest$Action CLOSE_REPORT
+io.ksmc.wire.sanctions.SanctionRequest.Action : field public static final io.ksmc.wire.sanctions.SanctionRequest$Action HISTORY
+io.ksmc.wire.sanctions.SanctionRequest.Action : field public static final io.ksmc.wire.sanctions.SanctionRequest$Action REPORT
+io.ksmc.wire.sanctions.SanctionRequest.Action : field public static final io.ksmc.wire.sanctions.SanctionRequest$Action REVOKE
+io.ksmc.wire.sanctions.SanctionRequest.Action : public static final enum
+io.ksmc.wire.sanctions.SanctionRequest.Action : public static io.ksmc.wire.sanctions.SanctionRequest$Action valueOf(java.lang.String)
+io.ksmc.wire.sanctions.SanctionRequest.Action : public static io.ksmc.wire.sanctions.SanctionRequest$Action[] values()
+io.ksmc.wire.sanctions.SanctionRequest.Reply : field public java.lang.String error
+io.ksmc.wire.sanctions.SanctionRequest.Reply : field public java.util.List<io.ksmc.wire.sanctions.Sanction> sanctions
+io.ksmc.wire.sanctions.SanctionRequest.Reply : public <init>()
+io.ksmc.wire.sanctions.SanctionRequest.Reply : public static class
+io.ksmc.wire.sanctions.SanctionSettings : field public boolean commands
+io.ksmc.wire.sanctions.SanctionSettings : field public java.lang.String banMessage
+io.ksmc.wire.sanctions.SanctionSettings : field public java.lang.String muteMessage
+io.ksmc.wire.sanctions.SanctionSettings : field public java.lang.String reportMessage
+io.ksmc.wire.sanctions.SanctionSettings : field public java.lang.String warnMessage
+io.ksmc.wire.sanctions.SanctionSettings : field public java.util.List<java.lang.String> mutedCommands
+io.ksmc.wire.sanctions.SanctionSettings : public <init>()
+io.ksmc.wire.sanctions.SanctionSettings : public class
+io.ksmc.wire.signs.NpcInfo : field public double x
+io.ksmc.wire.signs.NpcInfo : field public double y
+io.ksmc.wire.signs.NpcInfo : field public double z
+io.ksmc.wire.signs.NpcInfo : field public float yaw
+io.ksmc.wire.signs.NpcInfo : field public java.lang.String id
+io.ksmc.wire.signs.NpcInfo : field public java.lang.String skin
+io.ksmc.wire.signs.NpcInfo : field public java.lang.String target
+io.ksmc.wire.signs.NpcInfo : field public java.lang.String task
+io.ksmc.wire.signs.NpcInfo : field public java.lang.String type
+io.ksmc.wire.signs.NpcInfo : field public java.lang.String world
+io.ksmc.wire.signs.NpcInfo : field public long createdAt
+io.ksmc.wire.signs.NpcInfo : public <init>()
+io.ksmc.wire.signs.NpcInfo : public class
+io.ksmc.wire.signs.NpcInfo : public java.lang.String computeId()
+io.ksmc.wire.signs.SignBoard : field public static final java.lang.String BUCKET
+io.ksmc.wire.signs.SignBoard : field public static final java.lang.String CHANNEL
+io.ksmc.wire.signs.SignBoard : field public static final java.lang.String NPC_KEY
+io.ksmc.wire.signs.SignBoard : field public static final java.lang.String SETTINGS_KEY
+io.ksmc.wire.signs.SignBoard : field public static final java.lang.String SIGN_KEY
+io.ksmc.wire.signs.SignBoard : public <init>(java.lang.String,java.lang.String)
+io.ksmc.wire.signs.SignBoard : public final class
+io.ksmc.wire.signs.SignBoard : public synchronized boolean isEmpty()
+io.ksmc.wire.signs.SignBoard : public synchronized java.util.List<io.ksmc.wire.signs.SignBoard$NpcView> npcs(java.util.Collection<io.ksmc.wire.bridge.ServiceInfo>)
+io.ksmc.wire.signs.SignBoard : public synchronized java.util.List<io.ksmc.wire.signs.SignBoard$View> update(java.util.Collection<io.ksmc.wire.bridge.ServiceInfo>)
+io.ksmc.wire.signs.SignBoard : public synchronized void apply(java.lang.String,java.lang.String)
+io.ksmc.wire.signs.SignBoard.NpcView : field public final io.ksmc.wire.signs.NpcInfo npc
+io.ksmc.wire.signs.SignBoard.NpcView : field public final io.ksmc.wire.signs.SignBoard$View destination
+io.ksmc.wire.signs.SignBoard.NpcView : field public final java.lang.String text
+io.ksmc.wire.signs.SignBoard.NpcView : public static final class
+io.ksmc.wire.signs.SignBoard.View : field public final io.ksmc.wire.bridge.ServiceInfo service
+io.ksmc.wire.signs.SignBoard.View : field public final io.ksmc.wire.signs.SignInfo sign
+io.ksmc.wire.signs.SignBoard.View : field public final java.lang.String color
+io.ksmc.wire.signs.SignBoard.View : field public final java.lang.String situation
+io.ksmc.wire.signs.SignBoard.View : field public final java.util.List<java.lang.String> lines
+io.ksmc.wire.signs.SignBoard.View : public static final class
+io.ksmc.wire.signs.SignInfo : field public int x
+io.ksmc.wire.signs.SignInfo : field public int y
+io.ksmc.wire.signs.SignInfo : field public int z
+io.ksmc.wire.signs.SignInfo : field public java.lang.String id
+io.ksmc.wire.signs.SignInfo : field public java.lang.String target
+io.ksmc.wire.signs.SignInfo : field public java.lang.String task
+io.ksmc.wire.signs.SignInfo : field public java.lang.String world
+io.ksmc.wire.signs.SignInfo : field public long createdAt
+io.ksmc.wire.signs.SignInfo : public <init>()
+io.ksmc.wire.signs.SignInfo : public <init>(java.lang.String,java.lang.String,int,int,int,java.lang.String)
+io.ksmc.wire.signs.SignInfo : public class
+io.ksmc.wire.signs.SignInfo : public static java.lang.String id(java.lang.String,java.lang.String,int,int,int)
+io.ksmc.wire.signs.SignSettings : field public java.lang.String npcText
+io.ksmc.wire.signs.SignSettings : field public java.util.List<java.lang.String> hiddenStates
+io.ksmc.wire.signs.SignSettings : field public java.util.Map<java.lang.String, java.lang.String> blocks
+io.ksmc.wire.signs.SignSettings : field public java.util.Map<java.lang.String, java.util.List<java.lang.String>> layouts
+io.ksmc.wire.signs.SignSettings : field public static final java.lang.String FULL
+io.ksmc.wire.signs.SignSettings : field public static final java.lang.String MAINTENANCE
+io.ksmc.wire.signs.SignSettings : field public static final java.lang.String ONLINE
+io.ksmc.wire.signs.SignSettings : field public static final java.lang.String SEARCHING
+io.ksmc.wire.signs.SignSettings : field public static final java.lang.String STARTING
+io.ksmc.wire.signs.SignSettings : field public static final java.util.List<java.lang.String> COLORS
+io.ksmc.wire.signs.SignSettings : public <init>()
+io.ksmc.wire.signs.SignSettings : public class
+io.ksmc.wire.signs.SignSettings : public static java.util.Set<java.lang.String> situations()
+io.ksmc.wire.tablist.TablistSettings : field public boolean sortByGroup
+io.ksmc.wire.tablist.TablistSettings : field public int refreshSeconds
+io.ksmc.wire.tablist.TablistSettings : field public java.lang.String otherServersFormat
+io.ksmc.wire.tablist.TablistSettings : field public java.lang.String playerFormat
+io.ksmc.wire.tablist.TablistSettings : field public java.lang.String sidebarTitle
+io.ksmc.wire.tablist.TablistSettings : field public java.util.List<java.lang.String> footer
+io.ksmc.wire.tablist.TablistSettings : field public java.util.List<java.lang.String> header
+io.ksmc.wire.tablist.TablistSettings : field public java.util.List<java.lang.String> sidebar
+io.ksmc.wire.tablist.TablistSettings : field public java.util.List<java.lang.String> sidebarTasks
+io.ksmc.wire.tablist.TablistSettings : field public static final java.lang.String BUCKET
+io.ksmc.wire.tablist.TablistSettings : field public static final java.lang.String SETTINGS_KEY
+io.ksmc.wire.tablist.TablistSettings : public <init>()
+io.ksmc.wire.tablist.TablistSettings : public class

@@ -1,0 +1,631 @@
+io.ksmc.api.model.CloudService : public <init>()
+io.ksmc.api.model.CloudService : public class extends io.fabric8.kubernetes.client.CustomResource<io.ksmc.api.model.CloudServiceSpec, io.ksmc.api.model.CloudServiceStatus> implements io.fabric8.kubernetes.api.model.Namespaced
+io.ksmc.api.model.CloudServiceSpec : field public boolean staticService
+io.ksmc.api.model.CloudServiceSpec : field public int memoryMb
+io.ksmc.api.model.CloudServiceSpec : field public int stopTimeoutSeconds
+io.ksmc.api.model.CloudServiceSpec : field public io.fabric8.kubernetes.api.model.ResourceRequirements resources
+io.ksmc.api.model.CloudServiceSpec : field public io.ksmc.api.model.CloudServiceSpec$DesiredState desiredState
+io.ksmc.api.model.CloudServiceSpec : field public io.ksmc.api.model.CloudServiceSpec$RestartPolicy restartPolicy
+io.ksmc.api.model.CloudServiceSpec : field public io.ksmc.api.model.Environment environment
+io.ksmc.api.model.CloudServiceSpec : field public io.ksmc.api.model.ServiceTaskSpec$Bridge bridge
+io.ksmc.api.model.CloudServiceSpec : field public io.ksmc.api.model.ServiceTaskSpec$DeployOnStop deployOnStop
+io.ksmc.api.model.CloudServiceSpec : field public io.ksmc.api.model.ServiceTaskSpec$StorageSpec storage
+io.ksmc.api.model.CloudServiceSpec : field public io.ksmc.api.model.SoftwareRef software
+io.ksmc.api.model.CloudServiceSpec : field public java.lang.String task
+io.ksmc.api.model.CloudServiceSpec : public <init>()
+io.ksmc.api.model.CloudServiceSpec : public class extends io.ksmc.api.model.RuntimeConfig
+io.ksmc.api.model.CloudServiceSpec.DesiredState : field public static final io.ksmc.api.model.CloudServiceSpec$DesiredState Running
+io.ksmc.api.model.CloudServiceSpec.DesiredState : field public static final io.ksmc.api.model.CloudServiceSpec$DesiredState Stopped
+io.ksmc.api.model.CloudServiceSpec.DesiredState : public static final enum
+io.ksmc.api.model.CloudServiceSpec.DesiredState : public static io.ksmc.api.model.CloudServiceSpec$DesiredState valueOf(java.lang.String)
+io.ksmc.api.model.CloudServiceSpec.DesiredState : public static io.ksmc.api.model.CloudServiceSpec$DesiredState[] values()
+io.ksmc.api.model.CloudServiceSpec.RestartPolicy : field public static final io.ksmc.api.model.CloudServiceSpec$RestartPolicy Always
+io.ksmc.api.model.CloudServiceSpec.RestartPolicy : field public static final io.ksmc.api.model.CloudServiceSpec$RestartPolicy Never
+io.ksmc.api.model.CloudServiceSpec.RestartPolicy : field public static final io.ksmc.api.model.CloudServiceSpec$RestartPolicy OnFailure
+io.ksmc.api.model.CloudServiceSpec.RestartPolicy : public static final enum
+io.ksmc.api.model.CloudServiceSpec.RestartPolicy : public static io.ksmc.api.model.CloudServiceSpec$RestartPolicy valueOf(java.lang.String)
+io.ksmc.api.model.CloudServiceSpec.RestartPolicy : public static io.ksmc.api.model.CloudServiceSpec$RestartPolicy[] values()
+io.ksmc.api.model.CloudServiceStatus : field public io.ksmc.api.model.CloudServiceStatus$Phase phase
+io.ksmc.api.model.CloudServiceStatus : field public java.lang.Double tps
+io.ksmc.api.model.CloudServiceStatus : field public java.lang.Integer javaVersion
+io.ksmc.api.model.CloudServiceStatus : field public java.lang.Integer maxPlayers
+io.ksmc.api.model.CloudServiceStatus : field public java.lang.Integer onlinePlayers
+io.ksmc.api.model.CloudServiceStatus : field public java.lang.Integer restartCount
+io.ksmc.api.model.CloudServiceStatus : field public java.lang.Long gcCount
+io.ksmc.api.model.CloudServiceStatus : field public java.lang.Long gcTimeMillis
+io.ksmc.api.model.CloudServiceStatus : field public java.lang.Long heapMaxBytes
+io.ksmc.api.model.CloudServiceStatus : field public java.lang.Long heapUsedBytes
+io.ksmc.api.model.CloudServiceStatus : field public java.lang.String address
+io.ksmc.api.model.CloudServiceStatus : field public java.lang.String image
+io.ksmc.api.model.CloudServiceStatus : field public java.lang.String lastExitAt
+io.ksmc.api.model.CloudServiceStatus : field public java.lang.String lastPlayerAt
+io.ksmc.api.model.CloudServiceStatus : field public java.lang.String message
+io.ksmc.api.model.CloudServiceStatus : field public java.lang.String motd
+io.ksmc.api.model.CloudServiceStatus : field public java.lang.String players
+io.ksmc.api.model.CloudServiceStatus : field public java.lang.String podName
+io.ksmc.api.model.CloudServiceStatus : field public java.lang.String readyAt
+io.ksmc.api.model.CloudServiceStatus : field public java.lang.String reason
+io.ksmc.api.model.CloudServiceStatus : field public java.lang.String softwareVersion
+io.ksmc.api.model.CloudServiceStatus : field public java.lang.String startedAt
+io.ksmc.api.model.CloudServiceStatus : field public java.lang.String state
+io.ksmc.api.model.CloudServiceStatus : field public java.util.Map<java.lang.String, java.lang.String> properties
+io.ksmc.api.model.CloudServiceStatus : public <init>()
+io.ksmc.api.model.CloudServiceStatus : public class extends io.ksmc.api.model.KsmcStatus
+io.ksmc.api.model.CloudServiceStatus.Phase : field public static final io.ksmc.api.model.CloudServiceStatus$Phase Failed
+io.ksmc.api.model.CloudServiceStatus.Phase : field public static final io.ksmc.api.model.CloudServiceStatus$Phase Pending
+io.ksmc.api.model.CloudServiceStatus.Phase : field public static final io.ksmc.api.model.CloudServiceStatus$Phase Preparing
+io.ksmc.api.model.CloudServiceStatus.Phase : field public static final io.ksmc.api.model.CloudServiceStatus$Phase Running
+io.ksmc.api.model.CloudServiceStatus.Phase : field public static final io.ksmc.api.model.CloudServiceStatus$Phase Starting
+io.ksmc.api.model.CloudServiceStatus.Phase : field public static final io.ksmc.api.model.CloudServiceStatus$Phase Stopped
+io.ksmc.api.model.CloudServiceStatus.Phase : field public static final io.ksmc.api.model.CloudServiceStatus$Phase Stopping
+io.ksmc.api.model.CloudServiceStatus.Phase : public static final enum
+io.ksmc.api.model.CloudServiceStatus.Phase : public static io.ksmc.api.model.CloudServiceStatus$Phase valueOf(java.lang.String)
+io.ksmc.api.model.CloudServiceStatus.Phase : public static io.ksmc.api.model.CloudServiceStatus$Phase[] values()
+io.ksmc.api.model.Environment : field public static final io.ksmc.api.model.Environment PROXY
+io.ksmc.api.model.Environment : field public static final io.ksmc.api.model.Environment SERVER
+io.ksmc.api.model.Environment : public final enum
+io.ksmc.api.model.Environment : public static io.ksmc.api.model.Environment valueOf(java.lang.String)
+io.ksmc.api.model.Environment : public static io.ksmc.api.model.Environment[] values()
+io.ksmc.api.model.Extensible : public abstract java.util.Map<java.lang.String, com.fasterxml.jackson.databind.JsonNode> extensions()
+io.ksmc.api.model.Extensible : public interface
+io.ksmc.api.model.Ksmc : field public static final java.lang.String ANNOTATION_CONFIG_HASH
+io.ksmc.api.model.Ksmc : field public static final java.lang.String ANNOTATION_RESTORE
+io.ksmc.api.model.Ksmc : field public static final java.lang.String ANNOTATION_RESTORE_SNAPSHOT
+io.ksmc.api.model.Ksmc : field public static final java.lang.String ANNOTATION_START_REQUESTS
+io.ksmc.api.model.Ksmc : field public static final java.lang.String API_VERSION
+io.ksmc.api.model.Ksmc : field public static final java.lang.String GROUP
+io.ksmc.api.model.Ksmc : field public static final java.lang.String LABEL_ENVIRONMENT
+io.ksmc.api.model.Ksmc : field public static final java.lang.String LABEL_LEADER
+io.ksmc.api.model.Ksmc : field public static final java.lang.String LABEL_MANAGED_BY
+io.ksmc.api.model.Ksmc : field public static final java.lang.String LABEL_PREPARED
+io.ksmc.api.model.Ksmc : field public static final java.lang.String LABEL_SERVICE
+io.ksmc.api.model.Ksmc : field public static final java.lang.String LABEL_SNAPSHOT_TYPE
+io.ksmc.api.model.Ksmc : field public static final java.lang.String LABEL_TASK
+io.ksmc.api.model.Ksmc : field public static final java.lang.String LEGACY_VERSION
+io.ksmc.api.model.Ksmc : field public static final java.lang.String MANAGED_BY
+io.ksmc.api.model.Ksmc : field public static final java.lang.String VERSION
+io.ksmc.api.model.Ksmc : field public static final java.util.List<java.lang.Class<? extends io.fabric8.kubernetes.client.CustomResource<?, ?>>> RESOURCE_TYPES
+io.ksmc.api.model.Ksmc : public final class
+io.ksmc.api.model.KsmcModule : public <init>()
+io.ksmc.api.model.KsmcModule : public class extends io.fabric8.kubernetes.client.CustomResource<io.ksmc.api.model.KsmcModuleSpec, io.ksmc.api.model.KsmcModuleStatus> implements io.fabric8.kubernetes.api.model.Namespaced
+io.ksmc.api.model.KsmcModuleSpec : field public boolean enabled
+io.ksmc.api.model.KsmcModuleSpec : field public com.fasterxml.jackson.databind.node.ObjectNode config
+io.ksmc.api.model.KsmcModuleSpec : field public io.ksmc.api.model.KsmcModuleSpec$Source source
+io.ksmc.api.model.KsmcModuleSpec : field public io.ksmc.api.model.KsmcModuleSpec$Type type
+io.ksmc.api.model.KsmcModuleSpec : public <init>()
+io.ksmc.api.model.KsmcModuleSpec : public class
+io.ksmc.api.model.KsmcModuleSpec.Source : field public java.lang.String builtin
+io.ksmc.api.model.KsmcModuleSpec.Source : field public java.lang.String maven
+io.ksmc.api.model.KsmcModuleSpec.Source : field public java.lang.String mavenRepository
+io.ksmc.api.model.KsmcModuleSpec.Source : field public java.lang.String sha256
+io.ksmc.api.model.KsmcModuleSpec.Source : field public java.lang.String store
+io.ksmc.api.model.KsmcModuleSpec.Source : field public java.lang.String url
+io.ksmc.api.model.KsmcModuleSpec.Source : public <init>()
+io.ksmc.api.model.KsmcModuleSpec.Source : public static class
+io.ksmc.api.model.KsmcModuleSpec.Type : field public static final io.ksmc.api.model.KsmcModuleSpec$Type Container
+io.ksmc.api.model.KsmcModuleSpec.Type : field public static final io.ksmc.api.model.KsmcModuleSpec$Type Jar
+io.ksmc.api.model.KsmcModuleSpec.Type : public static final enum
+io.ksmc.api.model.KsmcModuleSpec.Type : public static io.ksmc.api.model.KsmcModuleSpec$Type valueOf(java.lang.String)
+io.ksmc.api.model.KsmcModuleSpec.Type : public static io.ksmc.api.model.KsmcModuleSpec$Type[] values()
+io.ksmc.api.model.KsmcModuleStatus : field public io.ksmc.api.model.KsmcModuleStatus$Phase phase
+io.ksmc.api.model.KsmcModuleStatus : field public java.lang.String loadedVersion
+io.ksmc.api.model.KsmcModuleStatus : field public java.lang.String message
+io.ksmc.api.model.KsmcModuleStatus : field public java.lang.String moduleId
+io.ksmc.api.model.KsmcModuleStatus : field public java.lang.String reason
+io.ksmc.api.model.KsmcModuleStatus : public <init>()
+io.ksmc.api.model.KsmcModuleStatus : public class extends io.ksmc.api.model.KsmcStatus
+io.ksmc.api.model.KsmcModuleStatus.Phase : field public static final io.ksmc.api.model.KsmcModuleStatus$Phase Disabled
+io.ksmc.api.model.KsmcModuleStatus.Phase : field public static final io.ksmc.api.model.KsmcModuleStatus$Phase Enabled
+io.ksmc.api.model.KsmcModuleStatus.Phase : field public static final io.ksmc.api.model.KsmcModuleStatus$Phase Failed
+io.ksmc.api.model.KsmcModuleStatus.Phase : field public static final io.ksmc.api.model.KsmcModuleStatus$Phase Loaded
+io.ksmc.api.model.KsmcModuleStatus.Phase : field public static final io.ksmc.api.model.KsmcModuleStatus$Phase Pending
+io.ksmc.api.model.KsmcModuleStatus.Phase : public static final enum
+io.ksmc.api.model.KsmcModuleStatus.Phase : public static io.ksmc.api.model.KsmcModuleStatus$Phase valueOf(java.lang.String)
+io.ksmc.api.model.KsmcModuleStatus.Phase : public static io.ksmc.api.model.KsmcModuleStatus$Phase[] values()
+io.ksmc.api.model.KsmcStatus : field public java.lang.Long observedGeneration
+io.ksmc.api.model.KsmcStatus : field public java.util.List<io.fabric8.kubernetes.api.model.Condition> conditions
+io.ksmc.api.model.KsmcStatus : public <init>()
+io.ksmc.api.model.KsmcStatus : public class
+io.ksmc.api.model.MinecraftVersions : field public static final java.util.Comparator<java.lang.String> COMPARATOR
+io.ksmc.api.model.MinecraftVersions : public final class
+io.ksmc.api.model.MinecraftVersions : public static boolean inRange(java.lang.String,java.lang.String)
+io.ksmc.api.model.MinecraftVersions : public static int compare(java.lang.String,java.lang.String)
+io.ksmc.api.model.MinecraftVersions : public static int javaFor(java.lang.String,java.util.List<io.ksmc.api.model.SoftwareDefinitionSpec$JavaVersionRule>,int)
+io.ksmc.api.model.RuntimeConfig : field public com.fasterxml.jackson.databind.node.ObjectNode podTemplate
+io.ksmc.api.model.RuntimeConfig : field public java.util.List<io.ksmc.api.model.TemplateRef> templates
+io.ksmc.api.model.RuntimeConfig : field public java.util.List<java.lang.String> jvmOptions
+io.ksmc.api.model.RuntimeConfig : field public java.util.List<java.lang.String> processArgs
+io.ksmc.api.model.RuntimeConfig : field public java.util.Map<java.lang.String, com.fasterxml.jackson.databind.JsonNode> extensions
+io.ksmc.api.model.RuntimeConfig : field public java.util.Map<java.lang.String, java.lang.String> env
+io.ksmc.api.model.RuntimeConfig : field public java.util.Map<java.lang.String, java.lang.String> properties
+io.ksmc.api.model.RuntimeConfig : public <init>()
+io.ksmc.api.model.RuntimeConfig : public abstract class implements io.ksmc.api.model.Extensible
+io.ksmc.api.model.RuntimeConfig : public java.util.Map<java.lang.String, com.fasterxml.jackson.databind.JsonNode> extensions()
+io.ksmc.api.model.ServiceGroup : public <init>()
+io.ksmc.api.model.ServiceGroup : public class extends io.fabric8.kubernetes.client.CustomResource<io.ksmc.api.model.ServiceGroupSpec, io.ksmc.api.model.KsmcStatus> implements io.fabric8.kubernetes.api.model.Namespaced
+io.ksmc.api.model.ServiceGroupSpec : field public java.util.List<io.ksmc.api.model.Environment> targetEnvironments
+io.ksmc.api.model.ServiceGroupSpec : public <init>()
+io.ksmc.api.model.ServiceGroupSpec : public class extends io.ksmc.api.model.RuntimeConfig
+io.ksmc.api.model.ServiceTask : public <init>()
+io.ksmc.api.model.ServiceTask : public class extends io.fabric8.kubernetes.client.CustomResource<io.ksmc.api.model.ServiceTaskSpec, io.ksmc.api.model.ServiceTaskStatus> implements io.fabric8.kubernetes.api.model.Namespaced
+io.ksmc.api.model.ServiceTaskSpec : field public boolean enabled
+io.ksmc.api.model.ServiceTaskSpec : field public boolean maintenance
+io.ksmc.api.model.ServiceTaskSpec : field public boolean staticServices
+io.ksmc.api.model.ServiceTaskSpec : field public int extraServices
+io.ksmc.api.model.ServiceTaskSpec : field public int maxServiceCount
+io.ksmc.api.model.ServiceTaskSpec : field public int memoryMb
+io.ksmc.api.model.ServiceTaskSpec : field public int minServiceCount
+io.ksmc.api.model.ServiceTaskSpec : field public int stopTimeoutSeconds
+io.ksmc.api.model.ServiceTaskSpec : field public io.fabric8.kubernetes.api.model.ResourceRequirements resources
+io.ksmc.api.model.ServiceTaskSpec : field public io.ksmc.api.model.Environment environment
+io.ksmc.api.model.ServiceTaskSpec : field public io.ksmc.api.model.ServiceTaskSpec$Autoscaling autoscaling
+io.ksmc.api.model.ServiceTaskSpec : field public io.ksmc.api.model.ServiceTaskSpec$Backup backup
+io.ksmc.api.model.ServiceTaskSpec : field public io.ksmc.api.model.ServiceTaskSpec$Bridge bridge
+io.ksmc.api.model.ServiceTaskSpec : field public io.ksmc.api.model.ServiceTaskSpec$DeployOnStop deployOnStop
+io.ksmc.api.model.ServiceTaskSpec : field public io.ksmc.api.model.ServiceTaskSpec$Expose expose
+io.ksmc.api.model.ServiceTaskSpec : field public io.ksmc.api.model.ServiceTaskSpec$Fallback fallback
+io.ksmc.api.model.ServiceTaskSpec : field public io.ksmc.api.model.ServiceTaskSpec$StorageSpec storage
+io.ksmc.api.model.ServiceTaskSpec : field public io.ksmc.api.model.ServiceTaskSpec$UpdateStrategy updateStrategy
+io.ksmc.api.model.ServiceTaskSpec : field public io.ksmc.api.model.SoftwareRef software
+io.ksmc.api.model.ServiceTaskSpec : field public java.util.List<java.lang.String> groups
+io.ksmc.api.model.ServiceTaskSpec : field public java.util.Map<java.lang.String, java.lang.String> forcedHosts
+io.ksmc.api.model.ServiceTaskSpec : public <init>()
+io.ksmc.api.model.ServiceTaskSpec : public class extends io.ksmc.api.model.RuntimeConfig
+io.ksmc.api.model.ServiceTaskSpec.Autoscaling : field public java.lang.Double scaleUpThreshold
+io.ksmc.api.model.ServiceTaskSpec.Autoscaling : field public java.lang.Integer cooldownSeconds
+io.ksmc.api.model.ServiceTaskSpec.Autoscaling : field public java.lang.Integer idleStopSeconds
+io.ksmc.api.model.ServiceTaskSpec.Autoscaling : field public java.lang.Integer maxConcurrentStarts
+io.ksmc.api.model.ServiceTaskSpec.Autoscaling : field public java.lang.Integer preparedServices
+io.ksmc.api.model.ServiceTaskSpec.Autoscaling : field public java.util.List<io.ksmc.api.model.ServiceTaskSpec$ScheduleRule> schedule
+io.ksmc.api.model.ServiceTaskSpec.Autoscaling : field public java.util.List<java.lang.String> strategies
+io.ksmc.api.model.ServiceTaskSpec.Autoscaling : public <init>()
+io.ksmc.api.model.ServiceTaskSpec.Autoscaling : public static class
+io.ksmc.api.model.ServiceTaskSpec.Backup : field public boolean archives
+io.ksmc.api.model.ServiceTaskSpec.Backup : field public int fullEvery
+io.ksmc.api.model.ServiceTaskSpec.Backup : field public int keep
+io.ksmc.api.model.ServiceTaskSpec.Backup : field public io.ksmc.api.model.ServiceTaskSpec$VolumeSnapshots volumeSnapshots
+io.ksmc.api.model.ServiceTaskSpec.Backup : field public java.lang.String schedule
+io.ksmc.api.model.ServiceTaskSpec.Backup : field public java.lang.String timeZone
+io.ksmc.api.model.ServiceTaskSpec.Backup : field public java.util.List<java.lang.String> excludes
+io.ksmc.api.model.ServiceTaskSpec.Backup : public <init>()
+io.ksmc.api.model.ServiceTaskSpec.Backup : public static class
+io.ksmc.api.model.ServiceTaskSpec.Bedrock : field public int port
+io.ksmc.api.model.ServiceTaskSpec.Bedrock : field public java.lang.Integer nodePort
+io.ksmc.api.model.ServiceTaskSpec.Bedrock : field public java.util.List<java.lang.String> advertiseAddresses
+io.ksmc.api.model.ServiceTaskSpec.Bedrock : public <init>()
+io.ksmc.api.model.ServiceTaskSpec.Bedrock : public static class
+io.ksmc.api.model.ServiceTaskSpec.Bridge : field public boolean enabled
+io.ksmc.api.model.ServiceTaskSpec.Bridge : field public java.lang.String forwarding
+io.ksmc.api.model.ServiceTaskSpec.Bridge : public <init>()
+io.ksmc.api.model.ServiceTaskSpec.Bridge : public static class
+io.ksmc.api.model.ServiceTaskSpec.DeployOnStop : field public java.lang.String template
+io.ksmc.api.model.ServiceTaskSpec.DeployOnStop : field public java.util.List<java.lang.String> excludes
+io.ksmc.api.model.ServiceTaskSpec.DeployOnStop : public <init>()
+io.ksmc.api.model.ServiceTaskSpec.DeployOnStop : public static class
+io.ksmc.api.model.ServiceTaskSpec.Expose : field public boolean proxyProtocol
+io.ksmc.api.model.ServiceTaskSpec.Expose : field public int port
+io.ksmc.api.model.ServiceTaskSpec.Expose : field public io.ksmc.api.model.ServiceTaskSpec$Bedrock bedrock
+io.ksmc.api.model.ServiceTaskSpec.Expose : field public io.ksmc.api.model.ServiceTaskSpec$Expose$Type type
+io.ksmc.api.model.ServiceTaskSpec.Expose : field public java.lang.Integer maxPlayers
+io.ksmc.api.model.ServiceTaskSpec.Expose : field public java.lang.Integer nodePort
+io.ksmc.api.model.ServiceTaskSpec.Expose : field public java.lang.String externalTrafficPolicy
+io.ksmc.api.model.ServiceTaskSpec.Expose : field public java.util.List<java.lang.String> loadBalancerSourceRanges
+io.ksmc.api.model.ServiceTaskSpec.Expose : field public java.util.Map<java.lang.String, java.lang.String> annotations
+io.ksmc.api.model.ServiceTaskSpec.Expose : field public java.util.Map<java.lang.String, java.lang.String> labels
+io.ksmc.api.model.ServiceTaskSpec.Expose : public <init>()
+io.ksmc.api.model.ServiceTaskSpec.Expose : public static class
+io.ksmc.api.model.ServiceTaskSpec.Expose.Type : field public static final io.ksmc.api.model.ServiceTaskSpec$Expose$Type ClusterIP
+io.ksmc.api.model.ServiceTaskSpec.Expose.Type : field public static final io.ksmc.api.model.ServiceTaskSpec$Expose$Type LoadBalancer
+io.ksmc.api.model.ServiceTaskSpec.Expose.Type : field public static final io.ksmc.api.model.ServiceTaskSpec$Expose$Type NodePort
+io.ksmc.api.model.ServiceTaskSpec.Expose.Type : public static final enum
+io.ksmc.api.model.ServiceTaskSpec.Expose.Type : public static io.ksmc.api.model.ServiceTaskSpec$Expose$Type valueOf(java.lang.String)
+io.ksmc.api.model.ServiceTaskSpec.Expose.Type : public static io.ksmc.api.model.ServiceTaskSpec$Expose$Type[] values()
+io.ksmc.api.model.ServiceTaskSpec.Fallback : field public boolean enabled
+io.ksmc.api.model.ServiceTaskSpec.Fallback : field public int priority
+io.ksmc.api.model.ServiceTaskSpec.Fallback : field public java.lang.String permission
+io.ksmc.api.model.ServiceTaskSpec.Fallback : public <init>()
+io.ksmc.api.model.ServiceTaskSpec.Fallback : public static class
+io.ksmc.api.model.ServiceTaskSpec.ScheduleRule : field public int minServiceCount
+io.ksmc.api.model.ServiceTaskSpec.ScheduleRule : field public java.lang.String from
+io.ksmc.api.model.ServiceTaskSpec.ScheduleRule : field public java.lang.String timeZone
+io.ksmc.api.model.ServiceTaskSpec.ScheduleRule : field public java.lang.String to
+io.ksmc.api.model.ServiceTaskSpec.ScheduleRule : public <init>()
+io.ksmc.api.model.ServiceTaskSpec.ScheduleRule : public static class
+io.ksmc.api.model.ServiceTaskSpec.StorageSpec : field public java.lang.String size
+io.ksmc.api.model.ServiceTaskSpec.StorageSpec : field public java.lang.String storageClassName
+io.ksmc.api.model.ServiceTaskSpec.StorageSpec : public <init>()
+io.ksmc.api.model.ServiceTaskSpec.StorageSpec : public static class
+io.ksmc.api.model.ServiceTaskSpec.UpdateStrategy : field public int maxUnavailable
+io.ksmc.api.model.ServiceTaskSpec.UpdateStrategy : field public int progressDeadlineSeconds
+io.ksmc.api.model.ServiceTaskSpec.UpdateStrategy : field public io.ksmc.api.model.ServiceTaskSpec$UpdateStrategy$Type type
+io.ksmc.api.model.ServiceTaskSpec.UpdateStrategy : public <init>()
+io.ksmc.api.model.ServiceTaskSpec.UpdateStrategy : public static class
+io.ksmc.api.model.ServiceTaskSpec.UpdateStrategy.Type : field public static final io.ksmc.api.model.ServiceTaskSpec$UpdateStrategy$Type OnRestart
+io.ksmc.api.model.ServiceTaskSpec.UpdateStrategy.Type : field public static final io.ksmc.api.model.ServiceTaskSpec$UpdateStrategy$Type Recreate
+io.ksmc.api.model.ServiceTaskSpec.UpdateStrategy.Type : field public static final io.ksmc.api.model.ServiceTaskSpec$UpdateStrategy$Type RollingUpdate
+io.ksmc.api.model.ServiceTaskSpec.UpdateStrategy.Type : public static final enum
+io.ksmc.api.model.ServiceTaskSpec.UpdateStrategy.Type : public static io.ksmc.api.model.ServiceTaskSpec$UpdateStrategy$Type valueOf(java.lang.String)
+io.ksmc.api.model.ServiceTaskSpec.UpdateStrategy.Type : public static io.ksmc.api.model.ServiceTaskSpec$UpdateStrategy$Type[] values()
+io.ksmc.api.model.ServiceTaskSpec.VolumeSnapshots : field public java.lang.Integer keep
+io.ksmc.api.model.ServiceTaskSpec.VolumeSnapshots : field public java.lang.String className
+io.ksmc.api.model.ServiceTaskSpec.VolumeSnapshots : public <init>()
+io.ksmc.api.model.ServiceTaskSpec.VolumeSnapshots : public static class
+io.ksmc.api.model.ServiceTaskStatus : field public io.ksmc.api.model.ServiceTaskStatus$AutoscalingState autoscaling
+io.ksmc.api.model.ServiceTaskStatus : field public io.ksmc.api.model.ServiceTaskStatus$Effective effective
+io.ksmc.api.model.ServiceTaskStatus : field public io.ksmc.api.model.ServiceTaskStatus$FailureWindow failureWindow
+io.ksmc.api.model.ServiceTaskStatus : field public java.lang.Integer onlinePlayers
+io.ksmc.api.model.ServiceTaskStatus : field public java.lang.Integer readyServices
+io.ksmc.api.model.ServiceTaskStatus : field public java.lang.Integer totalServices
+io.ksmc.api.model.ServiceTaskStatus : field public java.lang.String ready
+io.ksmc.api.model.ServiceTaskStatus : field public java.lang.String selector
+io.ksmc.api.model.ServiceTaskStatus : field public java.util.Map<java.lang.String, java.lang.Integer> phases
+io.ksmc.api.model.ServiceTaskStatus : public <init>()
+io.ksmc.api.model.ServiceTaskStatus : public class extends io.ksmc.api.model.KsmcStatus
+io.ksmc.api.model.ServiceTaskStatus.AutoscalingState : field public java.lang.Double observedFill
+io.ksmc.api.model.ServiceTaskStatus.AutoscalingState : field public java.lang.Integer desiredServices
+io.ksmc.api.model.ServiceTaskStatus.AutoscalingState : field public java.lang.Integer preparedServices
+io.ksmc.api.model.ServiceTaskStatus.AutoscalingState : field public java.lang.String lastDecision
+io.ksmc.api.model.ServiceTaskStatus.AutoscalingState : field public java.lang.String lastReason
+io.ksmc.api.model.ServiceTaskStatus.AutoscalingState : field public java.lang.String lastScaleTime
+io.ksmc.api.model.ServiceTaskStatus.AutoscalingState : field public java.util.Map<java.lang.String, java.lang.String> emptySince
+io.ksmc.api.model.ServiceTaskStatus.AutoscalingState : public <init>()
+io.ksmc.api.model.ServiceTaskStatus.AutoscalingState : public static class
+io.ksmc.api.model.ServiceTaskStatus.Effective : field public java.lang.String configHash
+io.ksmc.api.model.ServiceTaskStatus.Effective : field public java.util.List<java.lang.String> groups
+io.ksmc.api.model.ServiceTaskStatus.Effective : field public java.util.List<java.lang.String> templates
+io.ksmc.api.model.ServiceTaskStatus.Effective : public <init>()
+io.ksmc.api.model.ServiceTaskStatus.Effective : public static class
+io.ksmc.api.model.ServiceTaskStatus.FailureWindow : field public java.lang.Integer failures
+io.ksmc.api.model.ServiceTaskStatus.FailureWindow : field public java.lang.String lastReason
+io.ksmc.api.model.ServiceTaskStatus.FailureWindow : field public java.lang.String nextAttemptAfter
+io.ksmc.api.model.ServiceTaskStatus.FailureWindow : field public java.lang.String windowStart
+io.ksmc.api.model.ServiceTaskStatus.FailureWindow : public <init>()
+io.ksmc.api.model.ServiceTaskStatus.FailureWindow : public static class
+io.ksmc.api.model.ServiceTemplate : public <init>()
+io.ksmc.api.model.ServiceTemplate : public class extends io.fabric8.kubernetes.client.CustomResource<io.ksmc.api.model.ServiceTemplateSpec, io.ksmc.api.model.ServiceTemplateStatus> implements io.fabric8.kubernetes.api.model.Namespaced
+io.ksmc.api.model.ServiceTemplateSpec : field public io.ksmc.api.model.ServiceTemplateSpec$ConfigMapSource configMap
+io.ksmc.api.model.ServiceTemplateSpec : field public io.ksmc.api.model.ServiceTemplateSpec$Git git
+io.ksmc.api.model.ServiceTemplateSpec : field public io.ksmc.api.model.ServiceTemplateSpec$Http http
+io.ksmc.api.model.ServiceTemplateSpec : field public io.ksmc.api.model.ServiceTemplateSpec$Image image
+io.ksmc.api.model.ServiceTemplateSpec : field public io.ksmc.api.model.ServiceTemplateSpec$Storage storage
+io.ksmc.api.model.ServiceTemplateSpec : field public java.util.Map<java.lang.String, com.fasterxml.jackson.databind.JsonNode> extensions
+io.ksmc.api.model.ServiceTemplateSpec : public <init>()
+io.ksmc.api.model.ServiceTemplateSpec : public class implements io.ksmc.api.model.Extensible
+io.ksmc.api.model.ServiceTemplateSpec : public java.util.Map<java.lang.String, com.fasterxml.jackson.databind.JsonNode> extensions()
+io.ksmc.api.model.ServiceTemplateSpec.ConfigMapSource : field public java.lang.String name
+io.ksmc.api.model.ServiceTemplateSpec.ConfigMapSource : public <init>()
+io.ksmc.api.model.ServiceTemplateSpec.ConfigMapSource : public static class
+io.ksmc.api.model.ServiceTemplateSpec.Git : field public java.lang.String path
+io.ksmc.api.model.ServiceTemplateSpec.Git : field public java.lang.String ref
+io.ksmc.api.model.ServiceTemplateSpec.Git : field public java.lang.String secretRef
+io.ksmc.api.model.ServiceTemplateSpec.Git : field public java.lang.String url
+io.ksmc.api.model.ServiceTemplateSpec.Git : public <init>()
+io.ksmc.api.model.ServiceTemplateSpec.Git : public static class
+io.ksmc.api.model.ServiceTemplateSpec.Http : field public java.lang.String sha256
+io.ksmc.api.model.ServiceTemplateSpec.Http : field public java.lang.String url
+io.ksmc.api.model.ServiceTemplateSpec.Http : public <init>()
+io.ksmc.api.model.ServiceTemplateSpec.Http : public static class
+io.ksmc.api.model.ServiceTemplateSpec.Image : field public java.lang.String image
+io.ksmc.api.model.ServiceTemplateSpec.Image : field public java.lang.String path
+io.ksmc.api.model.ServiceTemplateSpec.Image : public <init>()
+io.ksmc.api.model.ServiceTemplateSpec.Image : public static class
+io.ksmc.api.model.ServiceTemplateSpec.Storage : field public java.lang.String path
+io.ksmc.api.model.ServiceTemplateSpec.Storage : public <init>()
+io.ksmc.api.model.ServiceTemplateSpec.Storage : public static class
+io.ksmc.api.model.ServiceTemplateStatus : field public java.lang.String digest
+io.ksmc.api.model.ServiceTemplateStatus : field public java.lang.String lastResolved
+io.ksmc.api.model.ServiceTemplateStatus : public <init>()
+io.ksmc.api.model.ServiceTemplateStatus : public class extends io.ksmc.api.model.KsmcStatus
+io.ksmc.api.model.SoftwareDefinition : public <init>()
+io.ksmc.api.model.SoftwareDefinition : public class extends io.fabric8.kubernetes.client.CustomResource<io.ksmc.api.model.SoftwareDefinitionSpec, io.ksmc.api.model.SoftwareDefinitionStatus> implements io.fabric8.kubernetes.api.model.Namespaced
+io.ksmc.api.model.SoftwareDefinitionSpec : field public io.ksmc.api.model.Environment environment
+io.ksmc.api.model.SoftwareDefinitionSpec : field public io.ksmc.api.model.SoftwareDefinitionSpec$Family family
+io.ksmc.api.model.SoftwareDefinitionSpec : field public io.ksmc.api.model.SoftwareDefinitionSpec$Launch launch
+io.ksmc.api.model.SoftwareDefinitionSpec : field public io.ksmc.api.model.SoftwareDefinitionSpec$Resolver resolver
+io.ksmc.api.model.SoftwareDefinitionSpec : field public java.util.List<io.ksmc.api.model.SoftwareDefinitionSpec$JavaVersionRule> javaVersions
+io.ksmc.api.model.SoftwareDefinitionSpec : public <init>()
+io.ksmc.api.model.SoftwareDefinitionSpec : public class
+io.ksmc.api.model.SoftwareDefinitionSpec.Family : field public static final io.ksmc.api.model.SoftwareDefinitionSpec$Family BUNGEECORD
+io.ksmc.api.model.SoftwareDefinitionSpec.Family : field public static final io.ksmc.api.model.SoftwareDefinitionSpec$Family FABRIC
+io.ksmc.api.model.SoftwareDefinitionSpec.Family : field public static final io.ksmc.api.model.SoftwareDefinitionSpec$Family FORGE
+io.ksmc.api.model.SoftwareDefinitionSpec.Family : field public static final io.ksmc.api.model.SoftwareDefinitionSpec$Family GENERIC
+io.ksmc.api.model.SoftwareDefinitionSpec.Family : field public static final io.ksmc.api.model.SoftwareDefinitionSpec$Family NEOFORGE
+io.ksmc.api.model.SoftwareDefinitionSpec.Family : field public static final io.ksmc.api.model.SoftwareDefinitionSpec$Family PAPER
+io.ksmc.api.model.SoftwareDefinitionSpec.Family : field public static final io.ksmc.api.model.SoftwareDefinitionSpec$Family SPIGOT
+io.ksmc.api.model.SoftwareDefinitionSpec.Family : field public static final io.ksmc.api.model.SoftwareDefinitionSpec$Family SPONGE
+io.ksmc.api.model.SoftwareDefinitionSpec.Family : field public static final io.ksmc.api.model.SoftwareDefinitionSpec$Family VELOCITY
+io.ksmc.api.model.SoftwareDefinitionSpec.Family : public static final enum
+io.ksmc.api.model.SoftwareDefinitionSpec.Family : public static io.ksmc.api.model.SoftwareDefinitionSpec$Family valueOf(java.lang.String)
+io.ksmc.api.model.SoftwareDefinitionSpec.Family : public static io.ksmc.api.model.SoftwareDefinitionSpec$Family[] values()
+io.ksmc.api.model.SoftwareDefinitionSpec.JavaVersionRule : field public int java
+io.ksmc.api.model.SoftwareDefinitionSpec.JavaVersionRule : field public java.lang.String minecraft
+io.ksmc.api.model.SoftwareDefinitionSpec.JavaVersionRule : public <init>()
+io.ksmc.api.model.SoftwareDefinitionSpec.JavaVersionRule : public static class
+io.ksmc.api.model.SoftwareDefinitionSpec.Launch : field public java.lang.String stopCommand
+io.ksmc.api.model.SoftwareDefinitionSpec.Launch : field public java.util.List<java.lang.String> args
+io.ksmc.api.model.SoftwareDefinitionSpec.Launch : field public java.util.List<java.lang.String> jvmOptions
+io.ksmc.api.model.SoftwareDefinitionSpec.Launch : public <init>()
+io.ksmc.api.model.SoftwareDefinitionSpec.Launch : public static class
+io.ksmc.api.model.SoftwareDefinitionSpec.Resolver : field public java.lang.String type
+io.ksmc.api.model.SoftwareDefinitionSpec.Resolver : field public java.util.Map<java.lang.String, java.lang.String> params
+io.ksmc.api.model.SoftwareDefinitionSpec.Resolver : public <init>()
+io.ksmc.api.model.SoftwareDefinitionSpec.Resolver : public static class
+io.ksmc.api.model.SoftwareDefinitionStatus : field public java.lang.String lastRefresh
+io.ksmc.api.model.SoftwareDefinitionStatus : field public java.lang.String latest
+io.ksmc.api.model.SoftwareDefinitionStatus : field public java.util.List<java.lang.String> versions
+io.ksmc.api.model.SoftwareDefinitionStatus : public <init>()
+io.ksmc.api.model.SoftwareDefinitionStatus : public class extends io.ksmc.api.model.KsmcStatus
+io.ksmc.api.model.SoftwareRef : field public java.lang.String image
+io.ksmc.api.model.SoftwareRef : field public java.lang.String name
+io.ksmc.api.model.SoftwareRef : field public java.lang.String version
+io.ksmc.api.model.SoftwareRef : public <init>()
+io.ksmc.api.model.SoftwareRef : public <init>(java.lang.String,java.lang.String)
+io.ksmc.api.model.SoftwareRef : public class
+io.ksmc.api.model.TemplateRef : field public java.lang.Boolean optional
+io.ksmc.api.model.TemplateRef : field public java.lang.String name
+io.ksmc.api.model.TemplateRef : public <init>()
+io.ksmc.api.model.TemplateRef : public <init>(java.lang.String)
+io.ksmc.api.model.TemplateRef : public class
+io.ksmc.api.module.CliCommand : public <init>(java.lang.String,java.lang.String,java.util.List<<init>$Argument>,java.lang.String,java.lang.String)
+io.ksmc.api.module.CliCommand : public final boolean equals(java.lang.Object)
+io.ksmc.api.module.CliCommand : public final int hashCode()
+io.ksmc.api.module.CliCommand : public final java.lang.String toString()
+io.ksmc.api.module.CliCommand : public final record
+io.ksmc.api.module.CliCommand : public java.lang.String description()
+io.ksmc.api.module.CliCommand : public java.lang.String httpMethod()
+io.ksmc.api.module.CliCommand : public java.lang.String name()
+io.ksmc.api.module.CliCommand : public java.lang.String path()
+io.ksmc.api.module.CliCommand : public java.util.List<io.ksmc.api.module.CliCommand$Argument> args()
+io.ksmc.api.module.CliCommand.Argument : public <init>(java.lang.String,java.lang.String,boolean)
+io.ksmc.api.module.CliCommand.Argument : public <init>(java.lang.String,java.lang.String,boolean,boolean)
+io.ksmc.api.module.CliCommand.Argument : public boolean file()
+io.ksmc.api.module.CliCommand.Argument : public boolean required()
+io.ksmc.api.module.CliCommand.Argument : public final boolean equals(java.lang.Object)
+io.ksmc.api.module.CliCommand.Argument : public final int hashCode()
+io.ksmc.api.module.CliCommand.Argument : public final java.lang.String toString()
+io.ksmc.api.module.CliCommand.Argument : public java.lang.String description()
+io.ksmc.api.module.CliCommand.Argument : public java.lang.String name()
+io.ksmc.api.module.CliCommand.Argument : public static final record
+io.ksmc.api.module.CliCommand.Argument : public static io.ksmc.api.module.CliCommand$Argument file(java.lang.String,java.lang.String)
+io.ksmc.api.module.DashboardPage : public <init>(java.lang.String,java.lang.String,java.lang.String)
+io.ksmc.api.module.DashboardPage : public final boolean equals(java.lang.Object)
+io.ksmc.api.module.DashboardPage : public final int hashCode()
+io.ksmc.api.module.DashboardPage : public final java.lang.String toString()
+io.ksmc.api.module.DashboardPage : public final record
+io.ksmc.api.module.DashboardPage : public java.lang.String bundleResource()
+io.ksmc.api.module.DashboardPage : public java.lang.String icon()
+io.ksmc.api.module.DashboardPage : public java.lang.String title()
+io.ksmc.api.module.Experimental : public @interface extends java.lang.annotation.Annotation
+io.ksmc.api.module.ExtensionRegistry : public <T> java.util.List<T> all(java.lang.Class<T>)
+io.ksmc.api.module.ExtensionRegistry : public <T> void bind(java.lang.Class<T>,java.util.function.Consumer<T>,java.util.function.Consumer<T>)
+io.ksmc.api.module.ExtensionRegistry : public <init>()
+io.ksmc.api.module.ExtensionRegistry : public <init>(java.util.function.Consumer<java.lang.Throwable>)
+io.ksmc.api.module.ExtensionRegistry : public final class
+io.ksmc.api.module.ExtensionRegistry : public int count(java.lang.String)
+io.ksmc.api.module.ExtensionRegistry : public io.ksmc.api.module.Registry scope(java.lang.String)
+io.ksmc.api.module.ExtensionRegistry : public void closeScope(java.lang.String)
+io.ksmc.api.module.KnownPlayers : public <init>()
+io.ksmc.api.module.KnownPlayers : public final class
+io.ksmc.api.module.KnownPlayers : public io.ksmc.wire.bridge.PlayerInfo byName(java.lang.String)
+io.ksmc.api.module.KnownPlayers : public java.lang.String nameOf(java.lang.String)
+io.ksmc.api.module.KnownPlayers : public void watch(io.ksmc.api.module.ModuleContext)
+io.ksmc.api.module.KsmcApiVersion : field public static final io.ksmc.api.module.SemVer CURRENT
+io.ksmc.api.module.KsmcApiVersion : public final class
+io.ksmc.api.module.KsmcModule : public abstract void onEnable(io.ksmc.api.module.ModuleContext) throws java.lang.Exception
+io.ksmc.api.module.KsmcModule : public default void onConfigChanged(com.fasterxml.jackson.databind.JsonNode) throws java.lang.Exception
+io.ksmc.api.module.KsmcModule : public default void onDisable() throws java.lang.Exception
+io.ksmc.api.module.KsmcModule : public interface
+io.ksmc.api.module.ModuleContext : public abstract com.fasterxml.jackson.databind.JsonNode config()
+io.ksmc.api.module.ModuleContext : public abstract io.fabric8.kubernetes.client.KubernetesClient kubernetes()
+io.ksmc.api.module.ModuleContext : public abstract io.ksmc.api.module.ModuleDescriptor descriptor()
+io.ksmc.api.module.ModuleContext : public abstract io.ksmc.api.module.ModuleMetrics metrics()
+io.ksmc.api.module.ModuleContext : public abstract io.ksmc.api.module.Registry registry()
+io.ksmc.api.module.ModuleContext : public abstract io.ksmc.api.module.RestRoutes rest()
+io.ksmc.api.module.ModuleContext : public abstract io.ksmc.wire.messaging.EventApi events()
+io.ksmc.api.module.ModuleContext : public abstract io.ksmc.wire.messaging.KeyValueApi kv(java.lang.String)
+io.ksmc.api.module.ModuleContext : public abstract io.ksmc.wire.messaging.MessagingTransport messaging()
+io.ksmc.api.module.ModuleContext : public abstract java.lang.String namespace()
+io.ksmc.api.module.ModuleContext : public abstract java.nio.file.Path dataDirectory()
+io.ksmc.api.module.ModuleContext : public abstract org.slf4j.Logger logger()
+io.ksmc.api.module.ModuleContext : public abstract void cliCommand(io.ksmc.api.module.CliCommand)
+io.ksmc.api.module.ModuleContext : public abstract void dashboardPage(io.ksmc.api.module.DashboardPage)
+io.ksmc.api.module.ModuleContext : public default io.ksmc.wire.messaging.KeyValueApi signedKv(java.lang.String)
+io.ksmc.api.module.ModuleContext : public default void serviceRequests(java.util.function.Function<io.ksmc.api.module.ServiceRequest, java.lang.String>)
+io.ksmc.api.module.ModuleContext : public interface
+io.ksmc.api.module.ModuleDescriptor : field public java.lang.String apiVersion
+io.ksmc.api.module.ModuleDescriptor : field public java.lang.String description
+io.ksmc.api.module.ModuleDescriptor : field public java.lang.String id
+io.ksmc.api.module.ModuleDescriptor : field public java.lang.String main
+io.ksmc.api.module.ModuleDescriptor : field public java.lang.String name
+io.ksmc.api.module.ModuleDescriptor : field public java.lang.String version
+io.ksmc.api.module.ModuleDescriptor : field public java.util.List<io.ksmc.api.module.ModuleDescriptor$Dependency> dependencies
+io.ksmc.api.module.ModuleDescriptor : field public static final java.lang.String FILE
+io.ksmc.api.module.ModuleDescriptor : public <init>()
+io.ksmc.api.module.ModuleDescriptor : public boolean compatibleWith(io.ksmc.api.module.SemVer)
+io.ksmc.api.module.ModuleDescriptor : public class
+io.ksmc.api.module.ModuleDescriptor : public io.ksmc.api.module.SemVer semVer()
+io.ksmc.api.module.ModuleDescriptor : public io.ksmc.api.module.VersionRange apiRange()
+io.ksmc.api.module.ModuleDescriptor : public static io.ksmc.api.module.ModuleDescriptor read(java.io.InputStream) throws java.io.IOException
+io.ksmc.api.module.ModuleDescriptor : public void validate()
+io.ksmc.api.module.ModuleDescriptor.Dependency : field public boolean optional
+io.ksmc.api.module.ModuleDescriptor.Dependency : field public java.lang.String id
+io.ksmc.api.module.ModuleDescriptor.Dependency : field public java.lang.String version
+io.ksmc.api.module.ModuleDescriptor.Dependency : public <init>()
+io.ksmc.api.module.ModuleDescriptor.Dependency : public static class
+io.ksmc.api.module.ModuleMetrics : public abstract io.ksmc.api.module.ModuleMetrics$Counter counter(java.lang.String,java.lang.String...)
+io.ksmc.api.module.ModuleMetrics : public abstract io.ksmc.api.module.ModuleMetrics$Timer timer(java.lang.String,java.lang.String...)
+io.ksmc.api.module.ModuleMetrics : public abstract void gauge(java.lang.String,java.util.function.Supplier<? extends java.lang.Number>,java.lang.String...)
+io.ksmc.api.module.ModuleMetrics : public interface
+io.ksmc.api.module.ModuleMetrics.Counter : public abstract void increment(double)
+io.ksmc.api.module.ModuleMetrics.Counter : public default void increment()
+io.ksmc.api.module.ModuleMetrics.Counter : public static interface
+io.ksmc.api.module.ModuleMetrics.Timer : public abstract void record(java.time.Duration)
+io.ksmc.api.module.ModuleMetrics.Timer : public static interface
+io.ksmc.api.module.Registry : public abstract <T> io.ksmc.api.module.Registry$Registration register(java.lang.Class<T>,T)
+io.ksmc.api.module.Registry : public abstract io.ksmc.api.module.Registry$Registration onDisable(java.lang.AutoCloseable)
+io.ksmc.api.module.Registry : public interface
+io.ksmc.api.module.Registry.Registration : public abstract void close()
+io.ksmc.api.module.Registry.Registration : public static interface extends java.lang.AutoCloseable
+io.ksmc.api.module.RestRoutes : public abstract void route(io.ksmc.api.module.RestRoutes$Method,java.lang.String,java.lang.String,io.ksmc.api.module.RestRoutes$Handler)
+io.ksmc.api.module.RestRoutes : public default void get(java.lang.String,java.lang.String,io.ksmc.api.module.RestRoutes$Handler)
+io.ksmc.api.module.RestRoutes : public default void post(java.lang.String,java.lang.String,io.ksmc.api.module.RestRoutes$Handler)
+io.ksmc.api.module.RestRoutes : public interface
+io.ksmc.api.module.RestRoutes.Handler : public abstract io.ksmc.api.module.RestRoutes$Response handle(io.ksmc.api.module.RestRoutes$Request) throws java.lang.Exception
+io.ksmc.api.module.RestRoutes.Handler : public static interface
+io.ksmc.api.module.RestRoutes.Method : field public static final io.ksmc.api.module.RestRoutes$Method DELETE
+io.ksmc.api.module.RestRoutes.Method : field public static final io.ksmc.api.module.RestRoutes$Method GET
+io.ksmc.api.module.RestRoutes.Method : field public static final io.ksmc.api.module.RestRoutes$Method PATCH
+io.ksmc.api.module.RestRoutes.Method : field public static final io.ksmc.api.module.RestRoutes$Method POST
+io.ksmc.api.module.RestRoutes.Method : field public static final io.ksmc.api.module.RestRoutes$Method PUT
+io.ksmc.api.module.RestRoutes.Method : public static final enum
+io.ksmc.api.module.RestRoutes.Method : public static io.ksmc.api.module.RestRoutes$Method valueOf(java.lang.String)
+io.ksmc.api.module.RestRoutes.Method : public static io.ksmc.api.module.RestRoutes$Method[] values()
+io.ksmc.api.module.RestRoutes.Request : public <init>(io.ksmc.api.module.RestRoutes$Method,java.lang.String,java.util.Map<java.lang.String, java.lang.String>,java.util.Map<java.lang.String, java.util.List<java.lang.String>>,java.util.Map<java.lang.String, java.lang.String>,java.lang.String,java.lang.String)
+io.ksmc.api.module.RestRoutes.Request : public final boolean equals(java.lang.Object)
+io.ksmc.api.module.RestRoutes.Request : public final int hashCode()
+io.ksmc.api.module.RestRoutes.Request : public final java.lang.String toString()
+io.ksmc.api.module.RestRoutes.Request : public io.ksmc.api.module.RestRoutes$Method method()
+io.ksmc.api.module.RestRoutes.Request : public java.lang.String body()
+io.ksmc.api.module.RestRoutes.Request : public java.lang.String path()
+io.ksmc.api.module.RestRoutes.Request : public java.lang.String pathParam(java.lang.String)
+io.ksmc.api.module.RestRoutes.Request : public java.lang.String queryParam(java.lang.String)
+io.ksmc.api.module.RestRoutes.Request : public java.lang.String user()
+io.ksmc.api.module.RestRoutes.Request : public java.util.Map<java.lang.String, java.lang.String> headers()
+io.ksmc.api.module.RestRoutes.Request : public java.util.Map<java.lang.String, java.lang.String> pathParams()
+io.ksmc.api.module.RestRoutes.Request : public java.util.Map<java.lang.String, java.util.List<java.lang.String>> query()
+io.ksmc.api.module.RestRoutes.Request : public static final record
+io.ksmc.api.module.RestRoutes.Response : public <init>(int,java.lang.Object)
+io.ksmc.api.module.RestRoutes.Response : public final boolean equals(java.lang.Object)
+io.ksmc.api.module.RestRoutes.Response : public final int hashCode()
+io.ksmc.api.module.RestRoutes.Response : public final java.lang.String toString()
+io.ksmc.api.module.RestRoutes.Response : public int status()
+io.ksmc.api.module.RestRoutes.Response : public java.lang.Object body()
+io.ksmc.api.module.RestRoutes.Response : public static final record
+io.ksmc.api.module.RestRoutes.Response : public static io.ksmc.api.module.RestRoutes$Response ok(java.lang.Object)
+io.ksmc.api.module.RestRoutes.Response : public static io.ksmc.api.module.RestRoutes$Response status(int,java.lang.Object)
+io.ksmc.api.module.SemVer : public <init>(int,int,int,java.lang.String)
+io.ksmc.api.module.SemVer : public final boolean equals(java.lang.Object)
+io.ksmc.api.module.SemVer : public final int hashCode()
+io.ksmc.api.module.SemVer : public final record implements java.lang.Comparable<io.ksmc.api.module.SemVer>
+io.ksmc.api.module.SemVer : public int compareTo(io.ksmc.api.module.SemVer)
+io.ksmc.api.module.SemVer : public int major()
+io.ksmc.api.module.SemVer : public int minor()
+io.ksmc.api.module.SemVer : public int patch()
+io.ksmc.api.module.SemVer : public java.lang.String preRelease()
+io.ksmc.api.module.SemVer : public java.lang.String toString()
+io.ksmc.api.module.SemVer : public static io.ksmc.api.module.SemVer parse(java.lang.String)
+io.ksmc.api.module.ServiceRequest : public <init>(java.lang.String,java.lang.String,java.lang.String,java.lang.String)
+io.ksmc.api.module.ServiceRequest : public boolean fromProxy()
+io.ksmc.api.module.ServiceRequest : public final boolean equals(java.lang.Object)
+io.ksmc.api.module.ServiceRequest : public final int hashCode()
+io.ksmc.api.module.ServiceRequest : public final java.lang.String toString()
+io.ksmc.api.module.ServiceRequest : public final record
+io.ksmc.api.module.ServiceRequest : public java.lang.String body()
+io.ksmc.api.module.ServiceRequest : public java.lang.String environment()
+io.ksmc.api.module.ServiceRequest : public java.lang.String service()
+io.ksmc.api.module.ServiceRequest : public java.lang.String task()
+io.ksmc.api.module.SignedMirror : public <init>(io.ksmc.api.module.ModuleContext,java.lang.String,java.util.function.Supplier<java.util.Map<java.lang.String, java.lang.String>>,java.lang.Runnable)
+io.ksmc.api.module.SignedMirror : public final class
+io.ksmc.api.module.SignedMirror : public void changed(java.lang.String)
+io.ksmc.api.module.SignedMirror : public void start()
+io.ksmc.api.module.SignedMirror : public void stop()
+io.ksmc.api.module.VersionRange : public boolean matches(io.ksmc.api.module.SemVer)
+io.ksmc.api.module.VersionRange : public final class
+io.ksmc.api.module.VersionRange : public java.lang.String toString()
+io.ksmc.api.module.VersionRange : public static io.ksmc.api.module.VersionRange parse(java.lang.String)
+io.ksmc.api.spi.ArtifactPlan : public abstract java.lang.String cacheKey()
+io.ksmc.api.spi.ArtifactPlan : public interface
+io.ksmc.api.spi.ArtifactPlan.BuildJob : public <init>(int,java.util.Map<java.lang.String, java.lang.String>,java.util.List<java.lang.String>,java.lang.String,java.lang.String)
+io.ksmc.api.spi.ArtifactPlan.BuildJob : public <init>(int,java.util.Map<java.lang.String, java.lang.String>,java.util.List<java.lang.String>,java.lang.String,java.lang.String,boolean)
+io.ksmc.api.spi.ArtifactPlan.BuildJob : public boolean jdk()
+io.ksmc.api.spi.ArtifactPlan.BuildJob : public final boolean equals(java.lang.Object)
+io.ksmc.api.spi.ArtifactPlan.BuildJob : public final int hashCode()
+io.ksmc.api.spi.ArtifactPlan.BuildJob : public final java.lang.String toString()
+io.ksmc.api.spi.ArtifactPlan.BuildJob : public int javaVersion()
+io.ksmc.api.spi.ArtifactPlan.BuildJob : public java.lang.String cacheKey()
+io.ksmc.api.spi.ArtifactPlan.BuildJob : public java.lang.String outputDir()
+io.ksmc.api.spi.ArtifactPlan.BuildJob : public java.util.List<java.lang.String> javaArgs()
+io.ksmc.api.spi.ArtifactPlan.BuildJob : public java.util.Map<java.lang.String, java.lang.String> downloads()
+io.ksmc.api.spi.ArtifactPlan.BuildJob : public static final record implements io.ksmc.api.spi.ArtifactPlan
+io.ksmc.api.spi.ArtifactPlan.Download : public <init>(java.lang.String,java.lang.String,java.lang.String,java.lang.String)
+io.ksmc.api.spi.ArtifactPlan.Download : public final boolean equals(java.lang.Object)
+io.ksmc.api.spi.ArtifactPlan.Download : public final int hashCode()
+io.ksmc.api.spi.ArtifactPlan.Download : public final java.lang.String toString()
+io.ksmc.api.spi.ArtifactPlan.Download : public java.lang.String cacheKey()
+io.ksmc.api.spi.ArtifactPlan.Download : public java.lang.String sha256()
+io.ksmc.api.spi.ArtifactPlan.Download : public java.lang.String target()
+io.ksmc.api.spi.ArtifactPlan.Download : public java.lang.String url()
+io.ksmc.api.spi.ArtifactPlan.Download : public static final record implements io.ksmc.api.spi.ArtifactPlan
+io.ksmc.api.spi.ArtifactStorage : public abstract boolean exists(java.lang.String) throws java.io.IOException
+io.ksmc.api.spi.ArtifactStorage : public abstract java.util.List<java.lang.String> list(java.lang.String) throws java.io.IOException
+io.ksmc.api.spi.ArtifactStorage : public abstract java.util.Optional<java.io.InputStream> open(java.lang.String) throws java.io.IOException
+io.ksmc.api.spi.ArtifactStorage : public abstract long lastModified(java.lang.String) throws java.io.IOException
+io.ksmc.api.spi.ArtifactStorage : public abstract long size(java.lang.String) throws java.io.IOException
+io.ksmc.api.spi.ArtifactStorage : public abstract void delete(java.lang.String) throws java.io.IOException
+io.ksmc.api.spi.ArtifactStorage : public abstract void write(java.lang.String,java.io.InputStream) throws java.io.IOException
+io.ksmc.api.spi.ArtifactStorage : public default java.util.Map<java.lang.String, java.lang.Long> sizes(java.lang.String) throws java.io.IOException
+io.ksmc.api.spi.ArtifactStorage : public interface
+io.ksmc.api.spi.ArtifactStorage : public static java.lang.String normalize(java.lang.String)
+io.ksmc.api.spi.AuditSink : public abstract void record(io.ksmc.api.spi.AuditSink$Entry)
+io.ksmc.api.spi.AuditSink : public interface
+io.ksmc.api.spi.AuditSink.Entry : public <init>(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)
+io.ksmc.api.spi.AuditSink.Entry : public final boolean equals(java.lang.Object)
+io.ksmc.api.spi.AuditSink.Entry : public final int hashCode()
+io.ksmc.api.spi.AuditSink.Entry : public final java.lang.String toString()
+io.ksmc.api.spi.AuditSink.Entry : public java.lang.String action()
+io.ksmc.api.spi.AuditSink.Entry : public java.lang.String detail()
+io.ksmc.api.spi.AuditSink.Entry : public java.lang.String result()
+io.ksmc.api.spi.AuditSink.Entry : public java.lang.String target()
+io.ksmc.api.spi.AuditSink.Entry : public java.lang.String time()
+io.ksmc.api.spi.AuditSink.Entry : public java.lang.String user()
+io.ksmc.api.spi.AuditSink.Entry : public static final record
+io.ksmc.api.spi.ResolvedSoftware : public <init>(java.lang.String,java.lang.String,io.ksmc.api.spi.ArtifactPlan,int,java.util.List<java.lang.String>)
+io.ksmc.api.spi.ResolvedSoftware : public final boolean equals(java.lang.Object)
+io.ksmc.api.spi.ResolvedSoftware : public final int hashCode()
+io.ksmc.api.spi.ResolvedSoftware : public final java.lang.String toString()
+io.ksmc.api.spi.ResolvedSoftware : public final record
+io.ksmc.api.spi.ResolvedSoftware : public int javaVersion()
+io.ksmc.api.spi.ResolvedSoftware : public io.ksmc.api.spi.ArtifactPlan plan()
+io.ksmc.api.spi.ResolvedSoftware : public java.lang.String build()
+io.ksmc.api.spi.ResolvedSoftware : public java.lang.String version()
+io.ksmc.api.spi.ResolvedSoftware : public java.util.List<java.lang.String> launch()
+io.ksmc.api.spi.ResolvedSoftware : public static java.util.List<java.lang.String> jarLaunch()
+io.ksmc.api.spi.ResolverContext : public abstract java.lang.String getString(java.lang.String) throws java.io.IOException
+io.ksmc.api.spi.ResolverContext : public default java.lang.String getStringOrNull(java.lang.String) throws java.io.IOException
+io.ksmc.api.spi.ResolverContext : public interface
+io.ksmc.api.spi.ResolverContext.HttpStatusException : public <init>(int,java.lang.String)
+io.ksmc.api.spi.ResolverContext.HttpStatusException : public int status()
+io.ksmc.api.spi.ResolverContext.HttpStatusException : public static class extends java.io.IOException
+io.ksmc.api.spi.ScalingStrategy : field public static final int NO_OPINION
+io.ksmc.api.spi.ScalingStrategy : public abstract int desiredServices(io.ksmc.api.spi.ScalingStrategy$Context)
+io.ksmc.api.spi.ScalingStrategy : public abstract java.lang.String name()
+io.ksmc.api.spi.ScalingStrategy : public interface
+io.ksmc.api.spi.ScalingStrategy.Context : public <init>(io.ksmc.api.model.ServiceTask,java.util.List<io.ksmc.api.model.CloudService>,java.time.Instant)
+io.ksmc.api.spi.ScalingStrategy.Context : public final boolean equals(java.lang.Object)
+io.ksmc.api.spi.ScalingStrategy.Context : public final int hashCode()
+io.ksmc.api.spi.ScalingStrategy.Context : public final java.lang.String toString()
+io.ksmc.api.spi.ScalingStrategy.Context : public io.ksmc.api.model.ServiceTask task()
+io.ksmc.api.spi.ScalingStrategy.Context : public java.time.Instant now()
+io.ksmc.api.spi.ScalingStrategy.Context : public java.util.List<io.ksmc.api.model.CloudService> services()
+io.ksmc.api.spi.ScalingStrategy.Context : public static final record
+io.ksmc.api.spi.ServicePodCustomizer : public abstract void customize(io.ksmc.api.model.CloudService,io.fabric8.kubernetes.api.model.Pod)
+io.ksmc.api.spi.ServicePodCustomizer : public interface
+io.ksmc.api.spi.SoftwareResolver : public abstract io.ksmc.api.spi.ResolvedSoftware resolve(io.ksmc.api.model.SoftwareDefinition,java.lang.String,io.ksmc.api.spi.ResolverContext) throws java.io.IOException
+io.ksmc.api.spi.SoftwareResolver : public abstract java.lang.String type()
+io.ksmc.api.spi.SoftwareResolver : public abstract java.util.List<java.lang.String> versions(io.ksmc.api.model.SoftwareDefinition,io.ksmc.api.spi.ResolverContext) throws java.io.IOException
+io.ksmc.api.spi.SoftwareResolver : public interface
+io.ksmc.api.spi.SoftwareResolver.VersionNotFoundException : public <init>(java.lang.String)
+io.ksmc.api.spi.SoftwareResolver.VersionNotFoundException : public static class extends java.io.IOException
+io.ksmc.api.spi.TemplateContext : public <init>(java.lang.String,io.fabric8.kubernetes.client.KubernetesClient,io.ksmc.api.spi.ArtifactStorage)
+io.ksmc.api.spi.TemplateContext : public final boolean equals(java.lang.Object)
+io.ksmc.api.spi.TemplateContext : public final int hashCode()
+io.ksmc.api.spi.TemplateContext : public final java.lang.String toString()
+io.ksmc.api.spi.TemplateContext : public final record
+io.ksmc.api.spi.TemplateContext : public io.fabric8.kubernetes.client.KubernetesClient kubernetes()
+io.ksmc.api.spi.TemplateContext : public io.ksmc.api.spi.ArtifactStorage storage()
+io.ksmc.api.spi.TemplateContext : public java.lang.String namespace()
+io.ksmc.api.spi.TemplateSourceProvider : public abstract boolean supports(io.ksmc.api.model.ServiceTemplate)
+io.ksmc.api.spi.TemplateSourceProvider : public abstract java.lang.String digest(io.ksmc.api.model.ServiceTemplate,io.ksmc.api.spi.TemplateContext) throws java.io.IOException
+io.ksmc.api.spi.TemplateSourceProvider : public abstract java.lang.String type()
+io.ksmc.api.spi.TemplateSourceProvider : public abstract void writeArchive(io.ksmc.api.model.ServiceTemplate,io.ksmc.api.spi.TemplateContext,java.io.OutputStream) throws java.io.IOException
+io.ksmc.api.spi.TemplateSourceProvider : public interface

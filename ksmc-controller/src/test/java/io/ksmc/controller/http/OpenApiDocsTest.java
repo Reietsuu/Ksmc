@@ -80,6 +80,26 @@ class OpenApiDocsTest {
         assertThat(routeMissing(api.call("GET", "/api/v1/nexistepas", api.admin, null))).isTrue();
     }
 
+    /** API figée depuis la v1.0.0 : une opération de api/rest-v1.txt ne disparaît pas, une nouvelle y est ajoutée. */
+    @Test
+    void frozenOperationsStayDocumented() throws Exception {
+        JsonNode paths = json(api.call("GET", "/api/v1/openapi.json", null, null)).get("paths");
+        java.util.Set<String> documented = new java.util.TreeSet<>();
+        for (var path = paths.properties().iterator(); path.hasNext(); ) {
+            var entry = path.next();
+            for (var method = entry.getValue().properties().iterator(); method.hasNext(); ) {
+                String m = method.next().getKey();
+                if (List.of("get", "post", "put", "patch", "delete").contains(m)) {
+                    documented.add(m.toUpperCase() + " " + entry.getKey());
+                }
+            }
+        }
+        List<String> frozen = java.nio.file.Files.readAllLines(Path.of("..", "api", "rest-v1.txt")).stream()
+                .filter(l -> !l.isBlank() && !l.startsWith("#")).toList();
+        assertThat(frozen).as("opérations retirées (interdit avant /api/v2)").allMatch(documented::contains);
+        assertThat(documented).as("opérations nouvelles : les ajouter à api/rest-v1.txt").allMatch(frozen::contains);
+    }
+
     @Test
     void everyDocumentedOperationIsARealRoute() {
         JsonNode paths = json(api.call("GET", "/api/v1/openapi.json", null, null)).get("paths");

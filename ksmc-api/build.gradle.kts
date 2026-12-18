@@ -1,6 +1,7 @@
 plugins {
     id("ksmc.java21")
     id("ksmc.publish")
+    id("ksmc.api-signatures")
 }
 
 description = "API des modules Ksmc (modèle CRD, SPI, contexte de module)"
