@@ -318,7 +318,7 @@ Pour aller plus loin : [Utilisation](docs/USAGE.md), [CLI](docs/CLI.md), [haute 
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
-- [Installation](docs/INSTALL.md) · [Utilisation](docs/USAGE.md) · [Permissions](docs/PERMISSIONS.md) · [Panneaux](docs/SIGNS.md) · [Sanctions](docs/SANCTIONS.md) · [File d'attente](docs/QUEUE.md) · [Groupes d'amis](docs/PARTY.md) · [Liste des joueurs](docs/TABLIST.md) · [Haute disponibilité](docs/HA.md)
+- [Installation](docs/INSTALL.md) · [Utilisation](docs/USAGE.md) · [Permissions](docs/PERMISSIONS.md) · [Panneaux](docs/SIGNS.md) · [Sanctions](docs/SANCTIONS.md) · [File d'attente](docs/QUEUE.md) · [Groupes d'amis](docs/PARTY.md) · [Liste des joueurs](docs/TABLIST.md) · [Haute disponibilité](docs/HA.md) · [Multi-cluster](docs/MULTICLUSTER.md)
 - [API REST](docs/API.md) · [CLI](docs/CLI.md) · [Messagerie](docs/MESSAGING.md) · [Modules et plugins](docs/MODULES.md) · [Dashboard](docs/DASHBOARD.md) · [Observabilité](docs/OBSERVABILITY.md) · [Performances](docs/PERFORMANCE.md)
 - [Tests manuels](docs/TESTING.md) · [Feuille de route](docs/ROADMAP.md)
 

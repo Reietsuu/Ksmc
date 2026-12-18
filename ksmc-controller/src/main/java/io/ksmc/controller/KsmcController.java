@@ -118,8 +118,13 @@ public final class KsmcController {
 
         PodAuthenticator podAuth = new PodAuthenticator(client, clock);
         SigningKey signingKey = SigningKey.load(client, config.namespace());
-        NatsConnector nats = new NatsConnector(config, config.natsCallout()
-                ? NatsAuthCallout.create(client, config.namespace(), podAuth, clock) : null, signingKey);
+        // Multi-cluster : le principal répond à l'auth callout (jetons des membres vérifiés par eux) ; un membre ne fait que vérifier.
+        java.util.concurrent.atomic.AtomicReference<NatsConnector> natsRef = new java.util.concurrent.atomic.AtomicReference<>();
+        NatsConnector nats = new NatsConnector(config, config.natsCallout() && !config.clusterMember()
+                ? NatsAuthCallout.create(client, config.namespace(), podAuth, clock,
+                        io.ksmc.controller.cluster.ClusterFederation.remote(() -> natsRef.get().messaging(), config.namespace()))
+                : null, signingKey);
+        natsRef.set(nats);
         health.register(nats);
 
         NetworkBackups.applyPending(client, config.namespace(), Path.of(config.dataDir()));
@@ -158,10 +163,21 @@ public final class KsmcController {
                 .withMods(new ModrinthMods(new JdkResolverContext(), clock))
                 .withGeyser(new GeyserPlugins(new JdkResolverContext(), clock));
         EventRecorder events = new EventRecorder(client);
-        BridgeHub bridges = new BridgeHub(client, config.namespace(), nats, clock).withOwnership(ownership, true);
+        // Multi-cluster : rapports des seuls services de ce cluster ; registre des joueurs tenu par le principal.
+        io.ksmc.controller.cluster.LocalServices localServices = config.clusterName().isEmpty() ? null
+                : new io.ksmc.controller.cluster.LocalServices(client, config.namespace());
+        io.ksmc.controller.shard.Ownership reports = localServices == null ? ownership
+                : key -> localServices.owns(key) && ownership.owns(key);
+        BridgeHub bridges = new BridgeHub(client, config.namespace(), nats, clock).withOwnership(reports, !config.clusterMember());
         nats.onReady(m -> {
             try {
                 bridges.attach(m);
+                if (config.clusterMember()) {
+                    io.ksmc.controller.cluster.ClusterFederation.serve(m, config.namespace(), config.clusterName(),
+                            NatsAuthCallout.localServices(client, config.namespace(), podAuth), clock);
+                } else {
+                    m.ensureBucket(io.ksmc.controller.cluster.ClusterFederation.BUCKET, java.time.Duration.ofMinutes(2));
+                }
             } catch (Exception e) {
                 throw new IllegalStateException("bridge hub: " + e.getMessage(), e);
             }
@@ -225,7 +241,11 @@ public final class KsmcController {
         ModuleSources moduleSources = new ModuleSources(storage, artifacts, httpClient, dataDir.resolve("module-jars"),
                 Path.of(config.builtinModulesDir()));
         KsmcModuleReconciler moduleReconciler = new KsmcModuleReconciler(client, config.namespace(), modules, moduleSources);
-        register(operator, config, moduleReconciler);
+        if (config.clusterMember()) {
+            LOG.info("Cluster membre {} : les modules tournent sur le cluster principal", config.clusterName());
+        } else {
+            register(operator, config, moduleReconciler);
+        }
         Thread.ofVirtual().name("ksmc-module-sweep").start(() -> {
             while (!Thread.currentThread().isInterrupted()) {
                 try {
@@ -233,7 +253,9 @@ public final class KsmcController {
                 } catch (InterruptedException e) {
                     return;
                 }
-                moduleReconciler.sweep();
+                if (!config.clusterMember()) {
+                    moduleReconciler.sweep();
+                }
                 if (membership != null) {
                     // les workers ne chargent pas les modules : leurs extensions de services imposent que le coordinateur fasse tout
                     membership.exclusive(!extensions.all(ServicePodCustomizer.class).isEmpty() || !extensions.all(ScalingStrategy.class).isEmpty()

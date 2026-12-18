@@ -36,7 +36,7 @@ Demandé par le propriétaire. Ne change rien à la v1.0.0 en cours d'essai.
 
 - [x] **Controllers actifs en parallèle** : des workers se partagent les réconciliations avec le controller actif
   ([réglages](HA.md#controllers-actifs-en-parallèle)).
-- [ ] **Multi-cluster** : plusieurs clusters Kubernetes pour un même réseau.
+- [x] **Multi-cluster** : plusieurs clusters Kubernetes pour un même réseau ([installation](MULTICLUSTER.md)).
 
 **Terminé quand** : l'essai de charge passe avec des workers, et un réseau sur deux clusters kind accueille un joueur passé de l'un à l'autre.
 
