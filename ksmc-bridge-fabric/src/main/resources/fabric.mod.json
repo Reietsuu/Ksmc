@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "ksmc-bridge",
-  "version": "0.1.0",
+  "version": "@ksmcVersion@",
   "name": "Ksmc Bridge",
   "description": "Intégration des serveurs Fabric au cloud Ksmc",
   "authors": ["Ksmc"],
