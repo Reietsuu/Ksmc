@@ -208,7 +208,8 @@ public final class KsmcController {
         });
         operator.start();
         ServiceDeletionWatcher deletions = new ServiceDeletionWatcher(nats, bridges).start(client, config.namespace());
-        BackupScheduler backupScheduler = new BackupScheduler(client, config.namespace(), backups, events, clock).start();
+        io.ksmc.controller.backup.VolumeSnapshots snapshots = new io.ksmc.controller.backup.VolumeSnapshots(client, nats::sendCommand, events, clock);
+        BackupScheduler backupScheduler = new BackupScheduler(client, config.namespace(), backups, events, clock).withSnapshots(snapshots).start();
 
         NetworkBackupScheduler networkBackupScheduler = new NetworkBackupScheduler(networkBackups, System.getenv(), clock).start();
 
@@ -233,7 +234,7 @@ public final class KsmcController {
         ResourceApi resourceApi = new ResourceApi(client, config.namespace(), players, audit);
         ActionApi actionApi = new ActionApi(client, config.namespace(), nats::sendCommand, players, audit);
         TemplateFilesApi templateFiles = new TemplateFilesApi(storage, audit);
-        BackupApi backupApi = new BackupApi(client, config.namespace(), backups, audit);
+        BackupApi backupApi = new BackupApi(client, config.namespace(), backups, audit).withSnapshots(snapshots);
         EventsApi eventsApi = new EventsApi(sessions, nats::messaging, audit);
         ConsoleApi consoleApi = new ConsoleApi(client, config.namespace(), sessions,
                 ConsoleApi.kubernetes(client, config.namespace()), nats::sendCommand, audit);

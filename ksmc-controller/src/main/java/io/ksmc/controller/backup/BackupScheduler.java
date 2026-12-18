@@ -41,6 +41,14 @@ public final class BackupScheduler implements AutoCloseable {
     private final Map<String, String> invalid = new HashMap<>();
     private Instant previous;
     private Thread thread;
+    private VolumeSnapshots snapshots;
+    /** Services dont le snapshot planifié est à prendre. */
+    private final java.util.Set<String> snapshotsDue = new java.util.LinkedHashSet<>();
+
+    public BackupScheduler withSnapshots(VolumeSnapshots snapshots) {
+        this.snapshots = snapshots;
+        return this;
+    }
 
     public BackupScheduler(KubernetesClient client, String namespace, BackupManager backups, EventRecorder events, Clock clock) {
         this.client = client;
@@ -88,6 +96,12 @@ public final class BackupScheduler implements AutoCloseable {
                 continue;
             }
             for (CloudService svc : services(task)) {
+                if (previous != null && spec.backup.volumeSnapshots != null && snapshots != null) {
+                    snapshotsDue.add(svc.getMetadata().getName());
+                }
+                if (!spec.backup.archives) {
+                    continue;
+                }
                 // Premier tour : seule une occurrence manquée d'un service déjà sauvegardé est rattrapée.
                 if (previous != null || missed(svc, last.get())) {
                     due.putIfAbsent(svc.getMetadata().getName(), Instant.MAX);
@@ -96,6 +110,28 @@ public final class BackupScheduler implements AutoCloseable {
         }
         previous = now;
         runDue(now);
+        runSnapshots();
+    }
+
+    private void runSnapshots() {
+        for (Iterator<String> it = snapshotsDue.iterator(); it.hasNext();) {
+            String name = it.next();
+            it.remove();
+            CloudService svc = client.resources(CloudService.class).inNamespace(namespace).withName(name).get();
+            if (svc == null) {
+                continue;
+            }
+            try {
+                snapshots.take(svc, false);
+                ServiceTask task = client.resources(ServiceTask.class).inNamespace(namespace).withName(svc.getSpec().task).get();
+                if (task != null && task.getSpec().backup != null && task.getSpec().backup.volumeSnapshots != null) {
+                    Integer keep = task.getSpec().backup.volumeSnapshots.keep;
+                    snapshots.expire(svc, keep != null ? keep : task.getSpec().backup.keep);
+                }
+            } catch (BackupException | RuntimeException e) {
+                events.warning(svc, "VolumeSnapshotFailed", e.getMessage());
+            }
+        }
     }
 
     private Optional<Instant> lastOccurrence(ServiceTask task, Instant now) {

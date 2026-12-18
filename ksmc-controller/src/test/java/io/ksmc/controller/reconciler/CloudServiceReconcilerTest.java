@@ -133,6 +133,39 @@ class CloudServiceReconcilerTest {
     }
 
     @Test
+    void restoresAVolumeSnapshotByRecreatingTheVolume() throws Exception {
+        CloudService svc = reconcileUntilPodCreated(service("environment: server\nsoftware: {name: paper, version: '1.21.4'}\nstatic: true\n"
+                + "storage: {size: 2Gi, storageClassName: csi-hostpath-sc}"));
+        String pvc = io.ksmc.controller.service.PodFactory.pvcName(svc);
+        assertThat(client.persistentVolumeClaims().inNamespace("test").withName(pvc).get()).isNotNull();
+        var snap = new io.fabric8.kubernetes.api.model.GenericKubernetesResource();
+        snap.setApiVersion("snapshot.storage.k8s.io/v1");
+        snap.setKind("VolumeSnapshot");
+        snap.setMetadata(new io.fabric8.kubernetes.api.model.ObjectMetaBuilder().withName("snap-a").withNamespace("test").build());
+        snap.setAdditionalProperty("status", java.util.Map.of("readyToUse", true, "restoreSize", "3Gi"));
+        client.genericKubernetesResources(io.ksmc.controller.backup.VolumeSnapshots.CONTEXT).inNamespace("test").resource(snap).create();
+        svc.getMetadata().setAnnotations(new java.util.HashMap<>(java.util.Map.of("ksmc.io/restore-snapshot", "snap-a@1")));
+        svc = client.resource(svc).update();
+
+        Pod pod = client.pods().inNamespace("test").withName("lobby-1").get();
+        svc = reconciler.reconcile(svc, pod).getResource().orElseThrow();
+        assertThat(svc.getStatus().reason).isEqualTo("RestoringSnapshot");
+        assertThat(client.pods().inNamespace("test").withName("lobby-1").get()).as("Pod arrêté").isNull();
+        svc = reconciler.reconcile(svc, (Pod) null).getResource().orElseThrow();
+        assertThat(client.persistentVolumeClaims().inNamespace("test").withName(pvc).get()).as("ancien volume supprimé").isNull();
+        svc = reconciler.reconcile(svc, (Pod) null).getResource().orElseThrow();
+        var restored = client.persistentVolumeClaims().inNamespace("test").withName(pvc).get();
+        assertThat(restored.getSpec().getDataSource().getName()).isEqualTo("snap-a");
+        assertThat(restored.getSpec().getResources().getRequests().get("storage").toString()).as("taille du snapshot").isEqualTo("3Gi");
+        assertThat(restored.getSpec().getStorageClassName()).isEqualTo("csi-hostpath-sc");
+        assertThat(client.pods().inNamespace("test").withName("lobby-1").get()).as("pas encore redémarré").isNull();
+        svc = reconciler.reconcile(svc, (Pod) null).getResource().orElseThrow();
+        assertThat(client.resources(CloudService.class).inNamespace("test").withName("lobby-1").get().getMetadata().getAnnotations())
+                .doesNotContainKey("ksmc.io/restore-snapshot");
+        reconcileUntilPodCreated(svc);
+    }
+
+    @Test
     void reflectsRunningPodThenStopsOnRequest() throws Exception {
         CloudService svc = reconcileUntilPodCreated(service("environment: server\nsoftware: {name: paper, version: '1.21.4'}"));
         Pod pod = client.pods().inNamespace("test").withName("lobby-1").get();

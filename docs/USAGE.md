@@ -102,6 +102,37 @@ fichiers de configuration.
 - Une restauration en échec (`RestoreFailed`) est retentée à chaque démarrage. Pour y renoncer :
   `kubectl annotate mcsvc survival-1 ksmc.io/restore-backup-`.
 
+### Snapshots de volume (CSI)
+
+Si le stockage du cluster sait faire des snapshots (pilote CSI, CRD `VolumeSnapshot` et snapshot-controller installés), Ksmc peut
+prendre un snapshot du volume de chaque service statique, au même horaire que les sauvegardes. Un snapshot se prend en quelques secondes
+quelle que soit la taille du monde, et il reste dans le stockage du cluster.
+
+```yaml
+spec:
+  static: true
+  storage: {size: 10Gi, storageClassName: csi-rbd}        # une classe dont le pilote CSI fait des snapshots
+  backup:
+    schedule: "0 */6 * * *"
+    archives: false                                       # seulement des snapshots (défaut : true, archives en plus)
+    volumeSnapshots:
+      className: csi-rbd-snapclass                        # vide : la VolumeSnapshotClass par défaut
+      keep: 8                                             # vide : backup.keep
+```
+
+```bash
+ksmc service snapshot create survie-1            # maintenant ; le serveur suspend ses écritures le temps de la prise
+ksmc service snapshot list survie-1
+ksmc service snapshot restore survie-1 survie-1-20261217-030000
+```
+
+- Pendant la prise, le serveur ne sauvegarde plus (`save-off`, `save-all flush`) ; il reprend dès que le stockage a pris le snapshot,
+  et de lui-même après 3 minutes si le controller ne répond plus.
+- La restauration arrête le service, supprime son volume, en crée un nouveau depuis le snapshot, puis redémarre le service.
+  Le nouveau volume fait au moins la taille du snapshot.
+- Les snapshots restent après la suppression du service ; seuls les planifiés sont soumis à `keep`.
+- API : `GET|POST /api/v1/services/<service>/snapshots`, `DELETE .../snapshots/<nom>`, `POST .../snapshots/<nom>/restore`.
+
 ### Copie des sauvegardes hors du cluster
 
 Ksmc peut copier chaque sauvegarde vers un stockage compatible S3 (AWS, OVH, Scaleway, Cloudflare R2, MinIO...). Créez le bucket et une

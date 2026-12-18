@@ -22,6 +22,9 @@ public final class Ksmc {
     public static final String ANNOTATION_START_REQUESTS = GROUP + "/start-requests";
     /** Restauration en attente sur un CloudService : {@code <id de sauvegarde>@<horodatage de la demande>}. */
     public static final String ANNOTATION_RESTORE = GROUP + "/restore-backup";
+    /** Snapshot CSI à restaurer : {@code <snapshot>@<millis>} ; le PVC recréé porte la même valeur. */
+    public static final String ANNOTATION_RESTORE_SNAPSHOT = GROUP + "/restore-snapshot";
+    public static final String LABEL_SNAPSHOT_TYPE = GROUP + "/snapshot-type";
 
     /** Tous les types de ressources Ksmc. */
     public static final List<Class<? extends CustomResource<?, ?>>> RESOURCE_TYPES = List.of(

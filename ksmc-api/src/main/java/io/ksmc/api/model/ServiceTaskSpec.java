@@ -106,6 +106,8 @@ public class ServiceTaskSpec extends RuntimeConfig {
     }
 
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    @ValidationRule(value = "!has(self.archives) || self.archives || has(self.volumeSnapshots)",
+            message = "archives: false requires volumeSnapshots")
     public static class Backup {
         /** Expression cron Unix (ex. {@code 0 3 * * *}). */
         @Required
@@ -125,6 +127,20 @@ public class ServiceTaskSpec extends RuntimeConfig {
         public int fullEvery = 1;
         /** Motifs glob exclus, en plus de {@code logs/}, {@code cache/}, {@code libraries/} et {@code versions/}. */
         public List<String> excludes = new ArrayList<>();
+        /** {@code false} : pas d'archive de fichiers, seulement les snapshots de volume. */
+        @Default("true")
+        public boolean archives = true;
+        /** Snapshots CSI du volume, pris au même horaire (le stockage du cluster doit les permettre). */
+        public VolumeSnapshots volumeSnapshots;
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public static class VolumeSnapshots {
+        /** VolumeSnapshotClass ; vide : celle par défaut du cluster. */
+        public String className;
+        /** Snapshots planifiés conservés par service ; vide : {@code backup.keep}. */
+        @Min(1)
+        public Integer keep;
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)

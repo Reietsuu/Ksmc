@@ -17,7 +17,7 @@ Un correctif urgent (sécurité, panne) sort tout de suite, dans une version `0.
 - [x] **Autoscaling sur des métriques externes** avec KEDA ([exemple](USAGE.md#autoscaling-avec-keda)).
 - [x] **Traçage** OpenTelemetry des réconciliations et de l'API ([réglages](OBSERVABILITY.md#traçage-opentelemetry)).
 - [x] **Sponge** (SpongeVanilla) dans le catalogue des logiciels, forwarding Velocity et BungeeCord compris ; pas encore de bridge.
-- [ ] **Snapshots de volumes** (CSI), quand le stockage du cluster les permet.
+- [x] **Snapshots de volumes** (CSI), quand le stockage du cluster les permet ([réglages](USAGE.md#snapshots-de-volume-csi)).
 - [ ] **Templates et artefacts directement sur S3**, sans volume partagé (base :
   [copie des sauvegardes](USAGE.md#copie-des-sauvegardes-hors-du-cluster)).
 
