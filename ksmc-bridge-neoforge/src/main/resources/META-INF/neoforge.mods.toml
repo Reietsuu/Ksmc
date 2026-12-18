@@ -4,7 +4,7 @@ license = "Apache-2.0"
 
 [[mods]]
 modId = "ksmcbridge"
-version = "0.1.0"
+version = "@ksmcVersion@"
 displayName = "Ksmc Bridge"
 description = "Intégration des serveurs NeoForge au cloud Ksmc"
 authors = "Ksmc"
