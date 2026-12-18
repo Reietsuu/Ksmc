@@ -20,6 +20,8 @@ Aucune grande nouveauté : cette version fige ce qui existe.
 - [ ] **Essais réels terminés** : client Java récent, client Bedrock, connexion unique dans un navigateur, sauvegarde vers un vrai
   compte S3.
 - [ ] **Mise à jour documentée et testée** depuis la dernière v0.x.
+- [x] **Répartiteur Ksmc devant les proxies** (demandé) : chaque joueur va au proxy le moins rempli, jamais à un proxy qui s'arrête
+  ([réglages](USAGE.md#répartiteur-ksmc-devant-les-proxies)).
 
 **Terminé quand** : un vrai réseau a tourné un mois sur une version candidate sans bug bloquant.
 

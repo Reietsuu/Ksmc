@@ -69,6 +69,13 @@ final class HealthServer {
         });
     }
 
+    private volatile boolean proxyProtocol;
+
+    /** Le serveur attend un en-tête PROXY protocol (expose.proxyProtocol, répartiteur) : le ping l'envoie aussi. */
+    void proxyProtocol(boolean enabled) {
+        this.proxyProtocol = enabled;
+    }
+
     /** Résultat mis en cache 2 s pour ne pas pinguer le serveur à chaque sonde. */
     boolean ready(int port) {
         long now = System.currentTimeMillis();
@@ -77,7 +84,7 @@ final class HealthServer {
         }
         boolean ok;
         try {
-            lastStatus = ServerListPing.ping("127.0.0.1", port, 1500);
+            lastStatus = ServerListPing.ping("127.0.0.1", port, 1500, proxyProtocol);
             ok = true;
         } catch (IOException e) {
             ok = false;

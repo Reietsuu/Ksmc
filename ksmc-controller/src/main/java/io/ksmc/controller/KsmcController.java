@@ -94,6 +94,10 @@ public final class KsmcController {
     private static final Logger LOG = LoggerFactory.getLogger(KsmcController.class);
 
     public static void main(String[] args) throws Exception {
+        if (args.length > 0 && args[0].equals("gateway")) {
+            io.ksmc.controller.task.Gateway.main(args);
+            return;
+        }
         ControllerConfig config = ControllerConfig.fromEnv(System.getenv());
         LOG.info("Démarrage de Ksmc controller (namespace {})", config.namespace());
         Clock clock = Clock.systemUTC();

@@ -206,6 +206,7 @@ io.ksmc.api.model.ServiceTaskSpec.Expose : field public boolean proxyProtocol
 io.ksmc.api.model.ServiceTaskSpec.Expose : field public int port
 io.ksmc.api.model.ServiceTaskSpec.Expose : field public io.ksmc.api.model.ServiceTaskSpec$Bedrock bedrock
 io.ksmc.api.model.ServiceTaskSpec.Expose : field public io.ksmc.api.model.ServiceTaskSpec$Expose$Type type
+io.ksmc.api.model.ServiceTaskSpec.Expose : field public io.ksmc.api.model.ServiceTaskSpec$Gateway gateway
 io.ksmc.api.model.ServiceTaskSpec.Expose : field public java.lang.Integer maxPlayers
 io.ksmc.api.model.ServiceTaskSpec.Expose : field public java.lang.Integer nodePort
 io.ksmc.api.model.ServiceTaskSpec.Expose : field public java.lang.String externalTrafficPolicy
@@ -225,6 +226,10 @@ io.ksmc.api.model.ServiceTaskSpec.Fallback : field public int priority
 io.ksmc.api.model.ServiceTaskSpec.Fallback : field public java.lang.String permission
 io.ksmc.api.model.ServiceTaskSpec.Fallback : public <init>()
 io.ksmc.api.model.ServiceTaskSpec.Fallback : public static class
+io.ksmc.api.model.ServiceTaskSpec.Gateway : field public int replicas
+io.ksmc.api.model.ServiceTaskSpec.Gateway : field public io.fabric8.kubernetes.api.model.ResourceRequirements resources
+io.ksmc.api.model.ServiceTaskSpec.Gateway : public <init>()
+io.ksmc.api.model.ServiceTaskSpec.Gateway : public static class
 io.ksmc.api.model.ServiceTaskSpec.ScheduleRule : field public int minServiceCount
 io.ksmc.api.model.ServiceTaskSpec.ScheduleRule : field public java.lang.String from
 io.ksmc.api.model.ServiceTaskSpec.ScheduleRule : field public java.lang.String timeZone

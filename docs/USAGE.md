@@ -338,6 +338,29 @@ spec:
     # ksmc.online-mode: "false"                 # réseau hors ligne (tests/LAN uniquement)
 ```
 
+#### Répartiteur Ksmc devant les proxies
+
+Le Service Kubernetes répartit les connexions au hasard et peut encore envoyer un joueur vers un proxy qui s'arrête. Avec
+`expose.gateway`, le Service mène à un **répartiteur Ksmc** qui envoie chaque connexion au proxy prêt le moins rempli. Les proxies
+arrêtés, en cours d'arrêt ou en cours de remplacement sont exclus. L'adresse réelle du joueur est transmise en PROXY protocol, et
+Ksmc l'active sur les proxies :
+
+```yaml
+spec:
+  environment: proxy
+  minServiceCount: 3
+  expose:
+    type: LoadBalancer
+    gateway:
+      replicas: 2                   # répartiteurs (1 à 20), sans état ; défaut 2
+      # resources: {requests: {cpu: 200m, memory: 256Mi}}
+    # proxyProtocol: true           # si le load balancer du cloud envoie déjà le PROXY protocol : le répartiteur le lit
+```
+
+Le répartiteur utilise l'image du controller (commande `gateway`) et lit seulement les CloudServices (compte `ksmc-gateway`). Une connexion
+déjà ouverte reste sur son proxy. Il ne prend que le TCP : `expose.gateway` est refusé avec `expose.bedrock`, et les joueurs Bedrock
+passent par une task proxy à part.
+
 #### Joueurs Bedrock (téléphone, console, Windows)
 
 Une task proxy dédiée accueille les joueurs Minecraft Bedrock ; ils rejoignent le même réseau que les joueurs Java :

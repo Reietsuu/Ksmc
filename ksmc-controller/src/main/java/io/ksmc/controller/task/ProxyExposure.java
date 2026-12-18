@@ -80,7 +80,9 @@ public final class ProxyExposure {
                     .withLabels(labels).withAnnotations(new LinkedHashMap<>(expose.annotations)).endMetadata()
                 .withNewSpec()
                     .withType(expose.type.name())
-                    .withSelector(Map.of(Ksmc.LABEL_TASK, name, Ksmc.LABEL_ENVIRONMENT, "proxy"))
+                    // avec le répartiteur, le Service mène à lui ; il choisit ensuite le proxy
+                    .withSelector(expose.gateway != null ? Map.of(GatewayDeployment.LABEL_GATEWAY, name)
+                            : Map.of(Ksmc.LABEL_TASK, name, Ksmc.LABEL_ENVIRONMENT, "proxy"))
                     .withPorts(ports(expose, port.build(), bedrockPerProxy(task.getSpec())))
                 .endSpec();
         if (expose.type != ServiceTaskSpec.Expose.Type.ClusterIP) {

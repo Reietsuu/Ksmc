@@ -64,6 +64,7 @@ final class Runner {
             }
         }, manifest.network.port, metrics);
         health.watch(frozen);
+        health.proxyProtocol(manifest.network.proxyProtocol);
         health.start();
         startStdinRelay();
         final CloudLink link = new CloudLink(env, new CloudLink.CommandSink() {
