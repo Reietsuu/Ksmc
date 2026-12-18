@@ -141,8 +141,9 @@ final class ConfigPatcher {
             toml.setTop("motd", "\"" + m.network.motd.replace("\"", "\\\"") + "\"");
         }
         // Les serveurs sont ajoutés dynamiquement par le bridge Ksmc.
-        toml.ensureSection("servers", "try = []").ensureSection("forced-hosts")
-                .ensureSection("advanced", "haproxy-protocol = " + m.network.proxyProtocol);
+        toml.ensureSection("servers", "try = []").ensureSection("forced-hosts");
+        // Toujours imposé, même si un template fournit déjà [advanced] : un PROXY protocol attendu à tort bloque le proxy.
+        toml.set("advanced", "haproxy-protocol", String.valueOf(m.network.proxyProtocol));
         // Transfert des joueurs entre proxies (arrêt d'un proxy) : Velocity doit accepter les clients transférés.
         boolean transfers = !"false".equals(m.properties.get("ksmc.transfer.enabled"));
         toml.set("advanced", "accepts-transfers", String.valueOf(transfers));
