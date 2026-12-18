@@ -295,7 +295,7 @@ public final class ServiceTaskReconciler implements Reconciler<ServiceTask> {
                     client.apps().deployments().inNamespace(ns).withName(gateway).delete();
                 }
             }
-        } catch (KubernetesClientException e) {
+        } catch (KubernetesClientException | IllegalArgumentException e) {
             events.warning(task, "GatewayFailed", e.getMessage());
         }
     }

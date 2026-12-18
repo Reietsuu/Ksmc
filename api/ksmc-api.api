@@ -228,6 +228,8 @@ io.ksmc.api.model.ServiceTaskSpec.Fallback : public <init>()
 io.ksmc.api.model.ServiceTaskSpec.Fallback : public static class
 io.ksmc.api.model.ServiceTaskSpec.Gateway : field public int replicas
 io.ksmc.api.model.ServiceTaskSpec.Gateway : field public io.fabric8.kubernetes.api.model.ResourceRequirements resources
+io.ksmc.api.model.ServiceTaskSpec.Gateway : field public io.ksmc.api.model.ServiceTaskSpec$Shield shield
+io.ksmc.api.model.ServiceTaskSpec.Gateway : field public java.lang.Integer hostPort
 io.ksmc.api.model.ServiceTaskSpec.Gateway : public <init>()
 io.ksmc.api.model.ServiceTaskSpec.Gateway : public static class
 io.ksmc.api.model.ServiceTaskSpec.ScheduleRule : field public int minServiceCount
@@ -236,6 +238,14 @@ io.ksmc.api.model.ServiceTaskSpec.ScheduleRule : field public java.lang.String t
 io.ksmc.api.model.ServiceTaskSpec.ScheduleRule : field public java.lang.String to
 io.ksmc.api.model.ServiceTaskSpec.ScheduleRule : public <init>()
 io.ksmc.api.model.ServiceTaskSpec.ScheduleRule : public static class
+io.ksmc.api.model.ServiceTaskSpec.Shield : field public io.ksmc.api.model.ServiceTaskSpec$Shield$Provider provider
+io.ksmc.api.model.ServiceTaskSpec.Shield : field public java.util.List<java.lang.String> cidrs
+io.ksmc.api.model.ServiceTaskSpec.Shield : public <init>()
+io.ksmc.api.model.ServiceTaskSpec.Shield : public static class
+io.ksmc.api.model.ServiceTaskSpec.Shield.Provider : field public static final io.ksmc.api.model.ServiceTaskSpec$Shield$Provider TCPSHIELD
+io.ksmc.api.model.ServiceTaskSpec.Shield.Provider : public static final enum
+io.ksmc.api.model.ServiceTaskSpec.Shield.Provider : public static io.ksmc.api.model.ServiceTaskSpec$Shield$Provider valueOf(java.lang.String)
+io.ksmc.api.model.ServiceTaskSpec.Shield.Provider : public static io.ksmc.api.model.ServiceTaskSpec$Shield$Provider[] values()
 io.ksmc.api.model.ServiceTaskSpec.StorageSpec : field public java.lang.String size
 io.ksmc.api.model.ServiceTaskSpec.StorageSpec : field public java.lang.String storageClassName
 io.ksmc.api.model.ServiceTaskSpec.StorageSpec : public <init>()

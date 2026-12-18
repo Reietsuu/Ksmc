@@ -41,12 +41,22 @@ public final class Gateway {
 
     private final Supplier<Collection<CloudService>> services;
     private final boolean acceptProxyProtocol;
+    /** Anti-DDoS devant le répartiteur : seules ses adresses sont acceptées ({@code null} : toutes). */
+    private final GatewayShield shield;
+    private final java.util.concurrent.atomic.AtomicLong rejected = new java.util.concurrent.atomic.AtomicLong();
+    private volatile long lastRejectLog;
     /** Connexions envoyées à un proxy, par adresse, en plus de ses joueurs connus. */
     private final Map<String, AtomicInteger> open = new ConcurrentHashMap<>();
 
     public Gateway(Supplier<Collection<CloudService>> services, boolean acceptProxyProtocol) {
+        this(services, acceptProxyProtocol, null);
+    }
+
+    /** Avec un anti-DDoS, l'en-tête PROXY protocol de ses serveurs est toujours lu. */
+    public Gateway(Supplier<Collection<CloudService>> services, boolean acceptProxyProtocol, GatewayShield shield) {
         this.services = services;
-        this.acceptProxyProtocol = acceptProxyProtocol;
+        this.acceptProxyProtocol = acceptProxyProtocol || shield != null;
+        this.shield = shield;
     }
 
     public static void main(String[] args) throws IOException {
@@ -56,7 +66,13 @@ public final class Gateway {
         KubernetesClient client = new KubernetesClientBuilder().build();
         SharedIndexInformer<CloudService> informer = client.resources(CloudService.class).inNamespace(namespace)
                 .withLabel(Ksmc.LABEL_TASK, task).inform();
-        Gateway gateway = new Gateway(informer.getStore()::list, Boolean.parseBoolean(env.get("KSMC_GATEWAY_ACCEPT_PROXY_PROTOCOL")));
+        GatewayShield shield = GatewayShield.fromEnv(env);
+        if (shield != null) {
+            shield.refreshEvery(java.time.Duration.ofHours(1));
+            LOG.info("Anti-DDoS : seules les adresses de {} sont acceptées",
+                    env.getOrDefault("KSMC_GATEWAY_SHIELD_PROVIDER", "").isBlank() ? "la liste de la task" : env.get("KSMC_GATEWAY_SHIELD_PROVIDER"));
+        }
+        Gateway gateway = new Gateway(informer.getStore()::list, Boolean.parseBoolean(env.get("KSMC_GATEWAY_ACCEPT_PROXY_PROTOCOL")), shield);
         HttpServer health = HttpServer.create(new InetSocketAddress(GatewayDeployment.HEALTH_PORT), 0);
         health.createContext("/healthz", ex -> respond(ex, 200, "ok"));
         health.createContext("/ready", ex -> {
@@ -105,6 +121,21 @@ public final class Gateway {
                 && (s.getSpec() == null || s.getSpec().desiredState == CloudServiceSpec.DesiredState.Running);
     }
 
+    /** Connexion hors de l'anti-DDoS : fermée sans rien lire ; un message par minute au plus. */
+    private void reject(InetSocketAddress source) {
+        long n = rejected.incrementAndGet();
+        long now = System.currentTimeMillis();
+        if (now - lastRejectLog >= 60_000) {
+            lastRejectLog = now;
+            LOG.warn("Anti-DDoS : connexion de {} refusée (hors de la liste autorisée ; {} refusée(s) depuis le démarrage)",
+                    source.getAddress().getHostAddress(), n);
+        }
+    }
+
+    long rejectedConnections() {
+        return rejected.get();
+    }
+
     private void handle(Socket client) {
         try (client) {
             client.setTcpNoDelay(true);
@@ -112,6 +143,10 @@ public final class Gateway {
             InputStream in = client.getInputStream();
             InetSocketAddress source = (InetSocketAddress) client.getRemoteSocketAddress();
             InetSocketAddress destination = (InetSocketAddress) client.getLocalSocketAddress();
+            if (shield != null && !shield.allows(source.getAddress())) {
+                reject(source);
+                return;
+            }
             if (acceptProxyProtocol) {
                 ProxyHeader h = ProxyHeader.read(in);
                 if (h.source() != null) {

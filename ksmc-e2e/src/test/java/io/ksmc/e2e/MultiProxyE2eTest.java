@@ -282,6 +282,52 @@ class MultiProxyE2eTest {
                         .as("un joueur par proxy").isTrue();
             }
         }
+
+        // Répartiteur sur le port du nœud : le joueur arrive avec sa vraie adresse (celle du runner sur le réseau de kind).
+        String node = CLIENT.nodes().list().getItems().get(0).getStatus().getAddresses().stream()
+                .filter(x -> "InternalIP".equals(x.getType())).findFirst().orElseThrow().getAddress();
+        gatewayPatch("{\"replicas\": 1, \"hostPort\": 25599}");
+        await("répartiteur sur le port du nœud", Duration.ofMinutes(3), () -> gatewayReady(true)
+                && Integer.valueOf(25599).equals(CLIENT.apps().deployments().inNamespace(NAMESPACE).withName("e2em-gw-gateway").get()
+                        .getSpec().getTemplate().getSpec().getContainers().get(0).getPorts().get(0).getHostPort()));
+        try (BotClient kim = BotClient.connect(node, 25599, "Kim")) {
+            await("Kim en jeu", Duration.ofSeconds(90), () -> kim.playing() || kim.disconnectReason() != null);
+            assertThat(kim.disconnectReason()).isNull();
+            String seen = logs("e2em-gw-1") + logs("e2em-gw-2");
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("Kim \\(/([0-9.]+):").matcher(seen);
+            assertThat(m.find()).as("adresse de Kim dans les proxies").isTrue();
+            assertThat(m.group(1)).as("adresse réelle, pas celle d'un Pod").doesNotStartWith("10.244.").isNotEqualTo("127.0.0.1");
+        }
+
+        // Anti-DDoS dont la liste ne contient pas le joueur : sa connexion est fermée par le répartiteur.
+        gatewayPatch("{\"replicas\": 1, \"hostPort\": 25599, \"shield\": {\"cidrs\": [\"192.0.2.0/24\"]}}");
+        await("répartiteur avec anti-DDoS", Duration.ofMinutes(3), () -> gatewayReady(true)
+                && CLIENT.apps().deployments().inNamespace(NAMESPACE).withName("e2em-gw-gateway").get().getSpec().getTemplate()
+                        .getSpec().getContainers().get(0).getEnv().stream().anyMatch(e -> e.getName().equals("KSMC_GATEWAY_SHIELD_CIDRS")));
+        try (BotClient lou = BotClient.connect(node, 25599, "Lou")) {
+            await("Lou refusé", Duration.ofSeconds(60), () -> lou.playing() || lou.disconnectReason() != null);
+            assertThat(lou.playing()).isFalse();
+        }
+        await("refus dans le journal du répartiteur", Duration.ofSeconds(30), () -> CLIENT.apps().deployments().inNamespace(NAMESPACE)
+                .withName("e2em-gw-gateway").getLog().contains("Anti-DDoS : connexion de"));
         CLIENT.resources(ServiceTask.class).inNamespace(NAMESPACE).withName("e2em-gw").delete();
+    }
+
+    private static void gatewayPatch(String gateway) {
+        CLIENT.resources(ServiceTask.class).inNamespace(NAMESPACE).withName("e2em-gw").patch(
+                io.fabric8.kubernetes.client.dsl.base.PatchContext.of(io.fabric8.kubernetes.client.dsl.base.PatchType.JSON_MERGE),
+                "{\"spec\": {\"expose\": {\"gateway\": " + gateway + "}}}");
+    }
+
+    /** Répartiteur prêt et entièrement remplacé (aucun ancien Pod) ; {@code strict} : la nouvelle génération observée. */
+    private static boolean gatewayReady(boolean strict) {
+        var d = CLIENT.apps().deployments().inNamespace(NAMESPACE).withName("e2em-gw-gateway").get();
+        if (d == null || d.getStatus() == null) {
+            return false;
+        }
+        var st = d.getStatus();
+        boolean observed = !strict || java.util.Objects.equals(st.getObservedGeneration(), d.getMetadata().getGeneration());
+        return observed && Integer.valueOf(1).equals(st.getReadyReplicas()) && Integer.valueOf(1).equals(st.getUpdatedReplicas())
+                && Integer.valueOf(1).equals(st.getReplicas());
     }
 }

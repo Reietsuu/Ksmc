@@ -67,33 +67,39 @@ public final class ProxyExposure {
     public static Service build(ServiceTask task) {
         ServiceTaskSpec.Expose expose = task.getSpec().expose == null ? new ServiceTaskSpec.Expose() : task.getSpec().expose;
         String name = task.getMetadata().getName();
+        ServiceTaskSpec.Expose.Type type = effectiveType(expose);
         Map<String, String> labels = new LinkedHashMap<>(expose.labels);
         labels.put(Ksmc.LABEL_TASK, name);
         labels.put(Ksmc.LABEL_MANAGED_BY, Ksmc.MANAGED_BY);
         ServicePortBuilder port = new ServicePortBuilder().withName("minecraft").withProtocol("TCP")
                 .withPort(expose.port).withNewTargetPort("minecraft");
-        if (expose.type == ServiceTaskSpec.Expose.Type.NodePort && expose.nodePort != null) {
+        if (type == ServiceTaskSpec.Expose.Type.NodePort && expose.nodePort != null) {
             port.withNodePort(expose.nodePort);
         }
         ServiceBuilder svc = new ServiceBuilder()
                 .withNewMetadata().withName(name).withNamespace(task.getMetadata().getNamespace())
                     .withLabels(labels).withAnnotations(new LinkedHashMap<>(expose.annotations)).endMetadata()
                 .withNewSpec()
-                    .withType(expose.type.name())
+                    .withType(type.name())
                     // avec le répartiteur, le Service mène à lui ; il choisit ensuite le proxy
                     .withSelector(expose.gateway != null ? Map.of(GatewayDeployment.LABEL_GATEWAY, name)
                             : Map.of(Ksmc.LABEL_TASK, name, Ksmc.LABEL_ENVIRONMENT, "proxy"))
                     .withPorts(ports(expose, port.build(), bedrockPerProxy(task.getSpec())))
                 .endSpec();
-        if (expose.type != ServiceTaskSpec.Expose.Type.ClusterIP) {
+        if (type != ServiceTaskSpec.Expose.Type.ClusterIP) {
             if (expose.externalTrafficPolicy != null) {
                 svc.editSpec().withExternalTrafficPolicy(expose.externalTrafficPolicy).endSpec();
             }
         }
-        if (expose.type == ServiceTaskSpec.Expose.Type.LoadBalancer && !expose.loadBalancerSourceRanges.isEmpty()) {
+        if (type == ServiceTaskSpec.Expose.Type.LoadBalancer && !expose.loadBalancerSourceRanges.isEmpty()) {
             svc.editSpec().withLoadBalancerSourceRanges(expose.loadBalancerSourceRanges).endSpec();
         }
         return svc.build();
+    }
+
+    /** Répartiteur sur le port des nœuds : le Service ne sert plus qu'à l'intérieur du cluster (pas de second load balancer). */
+    static ServiceTaskSpec.Expose.Type effectiveType(ServiceTaskSpec.Expose expose) {
+        return expose.gateway != null && expose.gateway.hostPort != null ? ServiceTaskSpec.Expose.Type.ClusterIP : expose.type;
     }
 
     private static List<ServicePort> ports(ServiceTaskSpec.Expose expose, ServicePort minecraft, boolean perProxy) {

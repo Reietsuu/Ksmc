@@ -191,6 +191,34 @@ public class ServiceTaskSpec extends RuntimeConfig {
         public int replicas = 2;
         /** Ressources du répartiteur ; défaut : 100m et 192Mi demandés, 384Mi au plus. */
         public ResourceRequirements resources;
+        /**
+         * Port ouvert directement sur les nœuds qui portent un répartiteur (bare metal, k3s) : l'adresse des joueurs arrive
+         * intacte, sans load balancer. Un répartiteur par nœud au plus ; le Service de la task devient alors ClusterIP.
+         */
+        @Min(1)
+        @Max(65535)
+        public Integer hostPort;
+        /** Anti-DDoS devant le réseau (ex. TCPShield) : seuls ses serveurs peuvent se connecter. */
+        @ValidationRule(value = "has(self.provider) || (has(self.cidrs) && size(self.cidrs) > 0)",
+                message = "expose.gateway.shield needs a provider or at least one cidr")
+        public Shield shield;
+    }
+
+    /**
+     * Anti-DDoS devant le répartiteur. Les connexions qui ne viennent pas de ses serveurs sont fermées aussitôt ; les autres
+     * doivent commencer par un en-tête PROXY protocol, qui donne l'adresse réelle du joueur.
+     */
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    public static class Shield {
+        public enum Provider {
+            /** Liste publiée par TCPShield (https://tcpshield.com/v4), relue toutes les heures. */
+            @com.fasterxml.jackson.annotation.JsonProperty("tcpshield") TCPSHIELD
+        }
+
+        /** Fournisseur dont la liste d'adresses est connue de Ksmc ; vide : seulement {@link #cidrs}. */
+        public Provider provider;
+        /** Plages d'adresses autorisées en plus (ex. 198.51.100.0/24, 2001:db8::/32). */
+        public List<String> cidrs = new ArrayList<>();
     }
 
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
