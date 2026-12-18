@@ -61,6 +61,16 @@ conservés. Lire quand même les [notes de version](https://github.com/Reietsuu/
 comportement. Revenir à une version antérieure n'est pas pris en charge. Depuis la v0.8.0, sauvegarder avant de mettre à jour :
 `ksmc backup create`.
 
+### De la v0.x à la v1.0
+
+Même procédure. Ce qui change pour vos fichiers :
+
+- **Ressources en `ksmc.io/v1`** : remplacer `apiVersion: ksmc.io/v1alpha1` par `apiVersion: ksmc.io/v1` dans vos manifestes, GitOps
+  compris (`sed -i 's#ksmc.io/v1alpha1#ksmc.io/v1#' *.yaml`). Le schéma est le même. Les objets déjà dans le cluster passent en `v1`
+  sans rien faire. `v1alpha1` reste acceptée en 1.x, avec un avertissement à chaque `kubectl apply`.
+- **Plugins, modules et scripts** : rien à changer. À partir de la v1.0, l'API REST `/api/v1`, l'API des modules et l'API des plugins ne
+  cassent plus avant une v2 ([règles](COMPATIBILITY.md)).
+
 ## Mot de passe admin perdu
 
 Le Secret `ksmc-admin` ne contient que le mot de passe **initial** : dès qu'il a été changé, il est refusé (`InvalidCredentials`).
