@@ -150,6 +150,12 @@ public final class CloudServiceReconciler implements Reconciler<CloudService> {
             }
             return null;
         }
+        if (pod != null && ownedByAnother(pod, svc)) {
+            // Pod d'un CloudService supprimé puis recréé sous le même nom : le ramasse-miettes le supprime, ne pas l'adopter
+            set(status, Phase.Preparing, "WaitingForPreviousPod", "pod " + pod.getMetadata().getName() + " belongs to a deleted service");
+            status.address = null;
+            return Duration.ofSeconds(2);
+        }
         String snapshotRestore = svc.getMetadata().getAnnotations() == null ? null
                 : svc.getMetadata().getAnnotations().get(Ksmc.ANNOTATION_RESTORE_SNAPSHOT);
         if (snapshotRestore != null && spec.staticService) {
@@ -207,6 +213,13 @@ public final class CloudServiceReconciler implements Reconciler<CloudService> {
     }
 
     /** Référence propriétaire « controller » : le Pod est supprimé avec le service. */
+    static boolean ownedByAnother(Pod pod, CloudService svc) {
+        List<OwnerReference> owners = pod.getMetadata().getOwnerReferences();
+        String uid = svc.getMetadata().getUid();
+        return uid != null && owners != null && !owners.isEmpty()
+                && owners.stream().noneMatch(o -> uid.equals(o.getUid()));
+    }
+
     static OwnerReference ownerReference(HasMetadata owner) {
         return new OwnerReferenceBuilder().withApiVersion(owner.getApiVersion()).withKind(owner.getKind())
                 .withName(owner.getMetadata().getName()).withUid(owner.getMetadata().getUid())
