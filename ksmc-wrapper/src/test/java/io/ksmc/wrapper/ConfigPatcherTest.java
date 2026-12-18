@@ -150,6 +150,25 @@ class ConfigPatcherTest {
     }
 
     @Test
+    void velocityProxyProtocolOverridesATemplate() throws Exception {
+        Path s = server();
+        // velocity.toml d'un template, copié d'un proxy derrière le répartiteur
+        Files.writeString(s.resolve("velocity.toml"), """
+                config-version = "2.9"
+
+                [advanced]
+                \tlogin-ratelimit = 0
+                \thaproxy-protocol = true
+                """);
+        ServiceManifest m = m("velocity", "3.4.0", "legacy");
+        m.network.proxyProtocol = false;
+        new ConfigPatcher().apply(m, s.toFile());
+
+        String toml = read(s, "velocity.toml");
+        assertThat(toml).contains("haproxy-protocol = false", "login-ratelimit = 0").doesNotContain("haproxy-protocol = true");
+    }
+
+    @Test
     void bungeeConfigIsPatched() throws Exception {
         Path s = server();
         Files.writeString(s.resolve("config.yml"), """
