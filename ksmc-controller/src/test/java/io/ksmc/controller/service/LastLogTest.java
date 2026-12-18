@@ -24,7 +24,7 @@ class LastLogTest {
         ObjectMetaBuilder meta = new ObjectMetaBuilder().withName("game-3").withNamespace("test").withUid("svc-uid");
         if (inTask) {
             meta.addToLabels(Ksmc.LABEL_TASK, "game").withOwnerReferences(new OwnerReferenceBuilder()
-                    .withApiVersion("ksmc.io/v1alpha1").withKind("ServiceTask").withName("game").withUid("task-uid")
+                    .withApiVersion("ksmc.io/v1").withKind("ServiceTask").withName("game").withUid("task-uid")
                     .withController(true).build());
         }
         svc.setMetadata(meta.build());

@@ -43,7 +43,7 @@ class TaskOrchestrationE2eTest {
 
     static void task(String name, String spec) {
         apply("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: %s, labels: {e2e: tasks}}
                 spec:
@@ -127,7 +127,7 @@ class TaskOrchestrationE2eTest {
         assertThat(services("e2et-grp-")).isEmpty();
 
         apply("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceGroup
                 metadata: {name: e2et-group, labels: {e2e: tasks}}
                 spec: {env: {FROM_GROUP: "yes"}}

@@ -18,7 +18,7 @@ final class AutoscalingTestSupport {
 
     static ServiceTask task(String specYaml) {
         ServiceTask t = Serialization.unmarshal("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: game, namespace: test}
                 spec:

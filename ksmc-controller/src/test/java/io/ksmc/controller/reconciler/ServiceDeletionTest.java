@@ -36,7 +36,7 @@ class ServiceDeletionTest {
 
     CloudService create(String name) {
         return client.resource(Serialization.unmarshal("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: CloudService
                 metadata: {name: %s, namespace: test}
                 spec: {environment: server, software: {name: paper}, task: lobby}
@@ -99,7 +99,7 @@ class ServiceDeletionTest {
         operator.start();
         try {
             client.resource(Serialization.unmarshal("""
-                    apiVersion: ksmc.io/v1alpha1
+                    apiVersion: ksmc.io/v1
                     kind: ServiceGroup
                     metadata: {name: g, namespace: test}
                     spec: {}

@@ -108,6 +108,15 @@ k rollout status deployment/ksmc-controller --timeout=180s >/dev/null
 
 step "Vérifications"
 [[ "$(k get mcsvc keep-1 -o jsonpath='{.metadata.uid}')" == "$UID_BEFORE" ]] || fail "keep-1 a été recréé"
+# Ressources créées en v1alpha1 lues en v1 ; v1alpha1 reste acceptée, avec un avertissement de dépréciation.
+[[ "$(k get servicetasks.v1.ksmc.io keep -o jsonpath='{.apiVersion}')" == ksmc.io/v1 ]] || fail "keep illisible en ksmc.io/v1"
+k apply -f - 2>&1 >/dev/null <<'YAML' | grep -q "deprecated" || fail "v1alpha1 sans avertissement de dépréciation"
+apiVersion: ksmc.io/v1alpha1
+kind: ServiceGroup
+metadata: {name: legacy-version}
+spec: {}
+YAML
+k delete mcgroup legacy-version >/dev/null
 [[ "$(k get pvc -o name | sort)" == "$PVC_BEFORE" ]] || fail "volumes modifiés"
 [[ "$(admin_hash)" == "$ADMIN_BEFORE" ]] || fail "compte admin modifié"
 k exec deploy/ksmc-controller -- grep -q "données du controller" /data/marker.txt || fail "données du controller perdues"

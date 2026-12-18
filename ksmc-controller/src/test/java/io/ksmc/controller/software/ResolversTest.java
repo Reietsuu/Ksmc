@@ -15,7 +15,7 @@ class ResolversTest {
 
     static SoftwareDefinition def(String name, String resolverYaml) {
         return Serialization.unmarshal("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: SoftwareDefinition
                 metadata: {name: %s}
                 spec:

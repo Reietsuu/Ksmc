@@ -17,7 +17,7 @@ export interface ResourceList<T> {
 
 export type Kind = 'tasks' | 'groups' | 'templates' | 'services' | 'software' | 'modules';
 
-export const API_VERSION = 'ksmc.io/v1alpha1';
+export const API_VERSION = 'ksmc.io/v1';
 export const KIND_NAMES: Record<Kind, string> = {
   tasks: 'ServiceTask',
   groups: 'ServiceGroup',

@@ -10,7 +10,7 @@ class ProxyExposureTest {
 
     static ServiceTask task(String expose) {
         return Serialization.unmarshal("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: proxy, namespace: prod}
                 spec:

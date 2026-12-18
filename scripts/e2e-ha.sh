@@ -56,7 +56,7 @@ until_ok 60 "aucun actif" new_leader ""
 
 step "Un service en marche"
 k apply -f - >/dev/null <<'YAML'
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: ServiceTask
 metadata: {name: failover}
 spec:

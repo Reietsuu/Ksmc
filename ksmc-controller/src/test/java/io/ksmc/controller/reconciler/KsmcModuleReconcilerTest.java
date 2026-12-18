@@ -76,7 +76,7 @@ class KsmcModuleReconcilerTest {
 
     KsmcModule apply(String name, String specYaml) {
         KsmcModule desired = Serialization.unmarshal("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: KsmcModule
                 metadata: {name: %s, namespace: test}
                 spec:

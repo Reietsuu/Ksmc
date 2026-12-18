@@ -8,7 +8,7 @@ import TaskPage from './TaskPage';
 import GroupsPage from './GroupsPage';
 
 const lobby = {
-  apiVersion: 'ksmc.io/v1alpha1',
+  apiVersion: 'ksmc.io/v1',
   kind: 'ServiceTask',
   metadata: { name: 'lobby', resourceVersion: '12' },
   spec: { environment: 'server', software: { name: 'paper', version: 'latest' }, memoryMb: 1024, minServiceCount: 2, fallback: { enabled: true } },

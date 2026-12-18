@@ -19,7 +19,7 @@ TOKEN=$(ksmc token create e2e-keda --days 1)
 kubectl -n "$NAMESPACE" create secret generic e2e-keda-token --from-literal=token="$TOKEN" --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 
 kubectl apply -f - >/dev/null <<YAML
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: ServiceTask
 metadata: {name: e2ek-lobby, namespace: $NAMESPACE}
 spec:
@@ -40,7 +40,7 @@ apiVersion: keda.sh/v1alpha1
 kind: ScaledObject
 metadata: {name: e2ek-lobby, namespace: $NAMESPACE}
 spec:
-  scaleTargetRef: {apiVersion: ksmc.io/v1alpha1, kind: ServiceTask, name: e2ek-lobby}
+  scaleTargetRef: {apiVersion: ksmc.io/v1, kind: ServiceTask, name: e2ek-lobby}
   minReplicaCount: 2
   maxReplicaCount: 3
   pollingInterval: 10

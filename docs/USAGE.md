@@ -13,7 +13,7 @@ Une task décrit une famille de services gérés ensemble, comme dans CloudNet. 
 de `CloudService`, nommés `<task>-<n>` (le plus petit numéro libre est réutilisé).
 
 ```yaml
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: ServiceTask
 metadata: {name: lobby}
 spec:
@@ -270,7 +270,7 @@ apiVersion: keda.sh/v1alpha1
 kind: ScaledObject
 metadata: {name: lobby, namespace: ksmc}
 spec:
-  scaleTargetRef: {apiVersion: ksmc.io/v1alpha1, kind: ServiceTask, name: lobby}
+  scaleTargetRef: {apiVersion: ksmc.io/v1, kind: ServiceTask, name: lobby}
   minReplicaCount: 1
   maxReplicaCount: 10          # ≤ maxServiceCount
   triggers:
@@ -290,7 +290,7 @@ La CI installe KEDA dans son cluster et vérifie cet exemple (`scripts/e2e-keda.
 Un groupe partage une configuration (templates, options JVM, variables, propriétés, `podTemplate`) entre tasks.
 
 ```yaml
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: ServiceGroup
 metadata: {name: all-servers}
 spec:
@@ -312,7 +312,7 @@ Une task qui référence un groupe inexistant ne crée aucun service (condition 
 Chaque task `proxy` reçoit un Service Kubernetes **du même nom** qui répartit les joueurs sur ses proxies prêts :
 
 ```yaml
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: ServiceTask
 metadata: {name: proxy}
 spec:
@@ -343,7 +343,7 @@ spec:
 Une task proxy dédiée accueille les joueurs Minecraft Bedrock ; ils rejoignent le même réseau que les joueurs Java :
 
 ```yaml
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: ServiceTask
 metadata: {name: bedrock}
 spec:
@@ -520,7 +520,7 @@ La version de Java est choisie automatiquement (8 jusqu'à 1.16.5, 17 jusqu'à 1
 Logiciel personnalisé :
 
 ```yaml
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: SoftwareDefinition
 metadata: {name: mon-paper}
 spec:
@@ -568,7 +568,7 @@ spec:
 Un `CloudService` est une instance. Il est normalement créé par une task, mais peut l'être seul :
 
 ```yaml
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: CloudService
 metadata: {name: sandbox}
 spec:

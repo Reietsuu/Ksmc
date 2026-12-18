@@ -39,7 +39,7 @@ class AutoscalingReconcilerTest {
 
     ServiceTask task(String spec) {
         return client.resource(Serialization.unmarshal("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: game, namespace: test}
                 spec:

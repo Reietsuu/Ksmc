@@ -115,7 +115,7 @@ class BridgeNetworkingE2eTest {
 
     void lobbies(int count) {
         task("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: e2en-lobby, labels: {e2e: network}}
                 spec:
@@ -129,7 +129,7 @@ class BridgeNetworkingE2eTest {
 
     void proxy(String software) {
         task("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: e2en-proxy, labels: {e2e: network}}
                 spec:

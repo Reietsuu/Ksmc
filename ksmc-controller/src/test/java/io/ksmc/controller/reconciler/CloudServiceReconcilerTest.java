@@ -61,7 +61,7 @@ class CloudServiceReconcilerTest {
                 new io.ksmc.controller.bridge.BridgeHub(client, "test", published::add, Clock.systemUTC()), Clock.systemUTC());
 
         client.resource(Serialization.unmarshal("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: SoftwareDefinition
                 metadata: {name: paper, namespace: test}
                 spec:
@@ -79,7 +79,7 @@ class CloudServiceReconcilerTest {
 
     CloudService service(String yamlSpec) {
         return client.resource(Serialization.unmarshal("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: CloudService
                 metadata: {name: lobby-1, namespace: test}
                 spec:

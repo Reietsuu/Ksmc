@@ -105,7 +105,7 @@ class AutoscalingE2eTest {
             }
         });
         CLIENT.resource(Serialization.unmarshal("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: e2ea-game, labels: {e2e: autoscaling}}
                 spec:

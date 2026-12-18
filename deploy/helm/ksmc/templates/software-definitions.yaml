@@ -16,10 +16,10 @@
 }}
 {{- range $defs }}
 {{- /* Une définition du même nom créée par l'utilisateur est conservée telle quelle. */}}
-{{- $existing := lookup "ksmc.io/v1alpha1" "SoftwareDefinition" $.Release.Namespace .name }}
+{{- $existing := lookup "ksmc.io/v1" "SoftwareDefinition" $.Release.Namespace .name }}
 {{- if or (not $existing) (eq (dig "metadata" "annotations" "meta.helm.sh/release-name" "" $existing) $.Release.Name) }}
 ---
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: SoftwareDefinition
 metadata:
   name: {{ .name }}

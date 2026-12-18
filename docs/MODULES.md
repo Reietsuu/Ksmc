@@ -171,7 +171,7 @@ sha256sum build/libs/ksmc-module-hello.jar
 Puis une ressource `KsmcModule` dont le **nom est l'id du module**, avec une seule source :
 
 ```yaml
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: KsmcModule
 metadata:
   name: hello
@@ -290,7 +290,7 @@ kubectl -n ksmc cp build/libs/ksmc-plugin-hello.jar ${POD#pod/}:/data/templates/
 ```
 
 ```yaml
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: ServiceTemplate
 metadata: {name: hello-plugin}
 spec:

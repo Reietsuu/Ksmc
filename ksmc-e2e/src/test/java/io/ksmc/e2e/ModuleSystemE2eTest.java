@@ -106,7 +106,7 @@ class ModuleSystemE2eTest {
 
     static void hello(String greeting, boolean enabled) {
         apply("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: KsmcModule
                 metadata: {name: hello, labels: {e2e: module}}
                 spec:
@@ -140,7 +140,7 @@ class ModuleSystemE2eTest {
     @Order(2)
     void invalidChecksumIsRejected() {
         apply("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: KsmcModule
                 metadata: {name: badsum, labels: {e2e: module}}
                 spec:
@@ -157,14 +157,14 @@ class ModuleSystemE2eTest {
     void pluginReceivesTheModuleBroadcastAndPodsAreLabelled() throws Exception {
         upload("/data/templates/e2em-plugin/plugins/ksmc-plugin-hello.jar", PLUGIN_JAR);
         apply("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTemplate
                 metadata: {name: e2em-plugin, labels: {e2e: module}}
                 spec:
                   storage: {path: e2em-plugin}
                 """);
         apply("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: e2em-paper, labels: {e2e: module}}
                 spec:

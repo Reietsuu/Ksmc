@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 /** Scénarios du change p31 : proxy ouvert aux joueurs Bedrock et serveur Purpur. */
 class BedrockE2eTest {
     static final String PROXY = """
-            apiVersion: ksmc.io/v1alpha1
+            apiVersion: ksmc.io/v1
             kind: ServiceTask
             metadata: {name: e2eg-proxy, labels: {e2e: bedrock}}
             spec:
@@ -70,7 +70,7 @@ class BedrockE2eTest {
     @Test
     void severalBedrockProxiesAdvertiseTheirOwnPort() {
         task("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: e2eg-multi, labels: {e2e: bedrock}}
                 spec:
@@ -106,7 +106,7 @@ class BedrockE2eTest {
     @Test
     void purpurReachesRunning() {
         task("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: e2eg-purpur, labels: {e2e: bedrock}}
                 spec:
@@ -122,7 +122,7 @@ class BedrockE2eTest {
     @Test
     void spongeVanillaReachesRunning() {
         task("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: e2eg-sponge, labels: {e2e: bedrock}}
                 spec:

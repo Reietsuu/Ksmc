@@ -1,6 +1,6 @@
 {{- range $id, $m := .Values.builtinModules }}
 ---
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: KsmcModule
 metadata:
   name: {{ $id }}

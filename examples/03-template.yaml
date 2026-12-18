@@ -1,5 +1,5 @@
 # Template stocké dans le Template Store du controller.
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: ServiceTemplate
 metadata:
   name: lobby-default
@@ -8,7 +8,7 @@ spec:
     path: lobby/default
 ---
 # Template depuis un dépôt git.
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: ServiceTemplate
 metadata:
   name: lobby-plugins

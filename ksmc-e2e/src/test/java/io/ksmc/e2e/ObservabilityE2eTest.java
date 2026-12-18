@@ -36,7 +36,7 @@ class ObservabilityE2eTest {
         api = new ApiClient();
         api.admin();
         TaskOrchestrationE2eTest.apply("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: e2eo-lobby, labels: {e2e: observability}}
                 spec:

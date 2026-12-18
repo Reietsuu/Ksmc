@@ -45,7 +45,7 @@ class MultiProxyE2eTest {
                 new java.security.spec.PKCS8EncodedKeySpec(decodeTwice(signing.get("key")))),
                 SignedValue.publicKey(new String(java.util.Base64.getDecoder().decode(signing.get("public")), StandardCharsets.UTF_8)));
         task("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: e2em-proxy, labels: {e2e: multiproxy}}
                 spec:
@@ -59,7 +59,7 @@ class MultiProxyE2eTest {
                 """);
         // Lobby 1.8.8 (BuildTools, en cache pour la recette réseau) : le bot parle le protocole 1.8.
         task("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: e2em-lobby, labels: {e2e: multiproxy}}
                 spec:
@@ -166,7 +166,7 @@ class MultiProxyE2eTest {
 
     static void proxyTask(String name, String extra) {
         task("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: %s, labels: {e2e: multiproxy}}
                 spec:

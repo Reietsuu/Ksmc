@@ -1,5 +1,5 @@
 # Proxy Velocity exposé hors du cluster.
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: ServiceTask
 metadata:
   name: proxy
@@ -15,7 +15,7 @@ spec:
     maxPlayers: 500
 ---
 # Lobbies Paper : au moins 2, fallback des joueurs.
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: ServiceTask
 metadata:
   name: lobby
@@ -31,7 +31,7 @@ spec:
   fallback: {enabled: true, priority: 10}
 ---
 # Serveur survie statique : nom et monde persistants.
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: ServiceTask
 metadata:
   name: survival
@@ -49,7 +49,7 @@ spec:
 ---
 # Parties à la demande : un service de plus au-delà de 80 % de remplissage, arrêt des parties vides après
 # 5 minutes, une partie toujours prête, et au moins 4 parties le soir.
-apiVersion: ksmc.io/v1alpha1
+apiVersion: ksmc.io/v1
 kind: ServiceTask
 metadata:
   name: bedwars

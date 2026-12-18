@@ -37,7 +37,7 @@ class NetworkAcceptanceE2eTest {
 
     static void server(String name, String software, String version, int memory, int count, String extra) {
         task("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: %s, labels: {e2e: acceptance}}
                 spec:
@@ -52,7 +52,7 @@ class NetworkAcceptanceE2eTest {
 
     static void proxy(String name, String software) {
         task("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: ServiceTask
                 metadata: {name: %s, labels: {e2e: acceptance}}
                 spec:
@@ -339,7 +339,7 @@ class NetworkAcceptanceE2eTest {
         assertThat(logs("e2ea-lobby-1")).contains("permissions du réseau prises en charge");
         for (String module : List.of("permissions", "signs", "sanctions", "queue")) {
             task("""
-                    apiVersion: ksmc.io/v1alpha1
+                    apiVersion: ksmc.io/v1
                     kind: KsmcModule
                     metadata: {name: %s}
                     spec: {source: {builtin: %s}%s}
@@ -351,7 +351,7 @@ class NetworkAcceptanceE2eTest {
                 && api.call("GET", "/api/v1/modules/sanctions/sanctions", api.admin(), null).statusCode() == 200
                 && api.call("GET", "/api/v1/modules/queue/queues", api.admin(), null).statusCode() == 200);
         task("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: KsmcModule
                 metadata: {name: tablist}
                 spec:
@@ -360,7 +360,7 @@ class NetworkAcceptanceE2eTest {
                            otherServersFormat: "{player} sur {server}", sidebar: ["", "&asur {server}"]}
                 """);
         task("""
-                apiVersion: ksmc.io/v1alpha1
+                apiVersion: ksmc.io/v1
                 kind: KsmcModule
                 metadata: {name: party}
                 spec: {source: {builtin: party}, config: {followToLobby: true}}
