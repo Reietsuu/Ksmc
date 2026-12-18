@@ -17,6 +17,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 
@@ -48,8 +49,9 @@ class BedrockE2eTest {
 
     @Test
     void geyserAnswersOnTheProxyService() throws Exception {
+        // plusieurs proxies : seulement si chacun peut recevoir sa propre adresse UDP
         assertThatThrownBy(() -> task(PROXY.formatted(2))).isInstanceOf(KubernetesClientException.class)
-                .hasMessageContaining("maxServiceCount: 1");
+                .hasMessageContaining("its own UDP address");
         task(PROXY.formatted(1));
         await("proxy Bedrock Running", Duration.ofMinutes(8), () -> running("e2eg-proxy-1"));
         assertThat(CLIENT.services().inNamespace(NAMESPACE).withName("e2eg-proxy").get().getSpec().getPorts())
@@ -63,6 +65,42 @@ class BedrockE2eTest {
                     HttpResponse.BodyHandlers.ofString());
             assertThat(r.statusCode()).isEqualTo(404);
         }
+    }
+
+    @Test
+    void severalBedrockProxiesAdvertiseTheirOwnPort() {
+        task("""
+                apiVersion: ksmc.io/v1alpha1
+                kind: ServiceTask
+                metadata: {name: e2eg-multi, labels: {e2e: bedrock}}
+                spec:
+                  environment: proxy
+                  software: {name: velocity, version: latest}
+                  memoryMb: 768
+                  minServiceCount: 2
+                  maxServiceCount: 2
+                  bridge: {forwarding: legacy}
+                  properties: {ksmc.online-mode: "false"}
+                  expose:
+                    type: NodePort
+                    bedrock: {advertiseAddresses: [192.168.1.60]}
+                """);
+        await("deux proxies Bedrock Running", Duration.ofMinutes(8), () -> running("e2eg-multi-1") && running("e2eg-multi-2"));
+        assertThat(CLIENT.services().inNamespace(NAMESPACE).withName("e2eg-multi").get().getSpec().getPorts())
+                .extracting(p -> p.getProtocol() + " " + p.getPort()).containsExactly("TCP 25565", "TCP 19132");
+        java.util.Set<Integer> ports = new java.util.HashSet<>();
+        for (String proxy : List.of("e2eg-multi-1", "e2eg-multi-2")) {
+            var media = CLIENT.services().inNamespace(NAMESPACE).withName(proxy + "-bedrock").get();
+            assertThat(media.getSpec().getSelector()).containsEntry("ksmc.io/service", proxy);
+            int port = media.getSpec().getPorts().get(0).getNodePort();
+            ports.add(port);
+            await("Geyser de " + proxy, Duration.ofMinutes(2), () -> logs(proxy).contains("Built-in signaling started"));
+            assertThat(logs(proxy)).contains("geyserAdvertiseAddresses=192.168.1.60:" + port);
+        }
+        assertThat(ports).hasSize(2);
+        CLIENT.resources(ServiceTask.class).inNamespace(NAMESPACE).withName("e2eg-multi").delete();
+        await("Services UDP supprimés avec les proxies", Duration.ofMinutes(3),
+                () -> CLIENT.services().inNamespace(NAMESPACE).withName("e2eg-multi-1-bedrock").get() == null);
     }
 
     @Test

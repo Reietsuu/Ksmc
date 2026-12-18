@@ -342,10 +342,16 @@ spec:
               rule: "self.maxServiceCount == -1 || self.maxServiceCount >= self.minServiceCount"
             - message: "backup requires static: true"
               rule: "!has(self.backup) || (has(self.static) && self.static)"
-            - message: "expose.bedrock requires a proxy task with maxServiceCount:\
-                \ 1 (Bedrock uses two connections that must reach the same proxy)"
-              rule: "!has(self.expose) || !has(self.expose.bedrock) || (self.environment\
-                \ == 'proxy' && self.maxServiceCount == 1)"
+            - message: "expose.bedrock requires a proxy task"
+              rule: "!has(self.expose) || !has(self.expose.bedrock) || self.environment\
+                \ == 'proxy'"
+            - message: "expose.bedrock with several proxies gives each one its own\
+                \ UDP address: use type NodePort with advertiseAddresses (the nodes'\
+                \ public addresses), or type LoadBalancer without advertiseAddresses"
+              rule: "!has(self.expose) || !has(self.expose.bedrock) || self.maxServiceCount\
+                \ == 1 || (self.expose.type == 'NodePort' && size(self.expose.bedrock.advertiseAddresses)\
+                \ > 0) || (self.expose.type == 'LoadBalancer' && size(self.expose.bedrock.advertiseAddresses)\
+                \ == 0)"
           status:
             properties:
               autoscaling:

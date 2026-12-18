@@ -118,7 +118,7 @@ public final class ServiceManifestBuilder implements ManifestProvider {
         addTemplates(svc, m);
         network(svc, setup, m);
         addRequiredMods(m, bridged);
-        ServiceTaskSpec.Expose bedrock = addBedrock(svc, m);
+        ServiceTaskSpec bedrock = addBedrock(svc, m);
         launch(svc, setup, m, bedrock);
 
         if (backups != null) {
@@ -208,8 +208,8 @@ public final class ServiceManifestBuilder implements ManifestProvider {
         m.artifacts.add(a);
     }
 
-    /** Geyser et Floodgate sur un proxy qui accepte les joueurs Bedrock ; renvoie son exposition, ou {@code null}. */
-    private ServiceTaskSpec.Expose addBedrock(CloudService svc, ServiceManifest m)
+    /** Geyser et Floodgate sur un proxy qui accepte les joueurs Bedrock ; renvoie la spec de sa task, ou {@code null}. */
+    private ServiceTaskSpec addBedrock(CloudService svc, ServiceManifest m)
             throws RetryLaterException, ServiceFailureException, IOException {
         if (geyser == null || svc.getSpec().environment != Environment.PROXY || svc.getSpec().task == null) {
             return null;
@@ -226,7 +226,21 @@ public final class ServiceManifestBuilder implements ManifestProvider {
         for (ArtifactPlan.Download plugin : plugins) {
             addDownload(m, plugin);
         }
-        return task.getSpec().expose;
+        return task.getSpec();
+    }
+
+    private List<String> bedrockOptions(CloudService svc, ServiceTaskSpec task) throws RetryLaterException {
+        String ns = svc.getMetadata().getNamespace();
+        ServiceTaskSpec.Expose bedrock = task.expose;
+        if (!ProxyExposure.bedrockPerProxy(task)) {
+            return ProxyExposure.bedrockOptions(bedrock, client.services().inNamespace(ns).withName(svc.getSpec().task).get());
+        }
+        List<String> options = ProxyExposure.bedrockOptions(bedrock,
+                client.services().inNamespace(ns).withName(ProxyExposure.mediaServiceName(svc.getMetadata().getName())).get(), true);
+        if (options == null) {
+            throw new RetryLaterException("waiting for the address of the Bedrock Service of " + svc.getMetadata().getName(), 5);
+        }
+        return options;
     }
 
     private void network(CloudService svc, ServiceSoftware.Setup setup, ServiceManifest m) {
@@ -283,7 +297,8 @@ public final class ServiceManifestBuilder implements ManifestProvider {
         return mode;
     }
 
-    private void launch(CloudService svc, ServiceSoftware.Setup setup, ServiceManifest m, ServiceTaskSpec.Expose bedrock) {
+    private void launch(CloudService svc, ServiceSoftware.Setup setup, ServiceManifest m, ServiceTaskSpec bedrock)
+            throws RetryLaterException {
         CloudServiceSpec spec = svc.getSpec();
         var defLaunch = setup.definition().getSpec().launch;
         ServiceManifest.Launch l = m.launch;
@@ -293,8 +308,7 @@ public final class ServiceManifestBuilder implements ManifestProvider {
             l.jvmOptions.addAll(defLaunch.jvmOptions);
         }
         if (bedrock != null) {
-            l.jvmOptions.addAll(ProxyExposure.bedrockOptions(bedrock,
-                    client.services().inNamespace(svc.getMetadata().getNamespace()).withName(spec.task).get()));
+            l.jvmOptions.addAll(bedrockOptions(svc, bedrock));
         }
         l.jvmOptions.addAll(spec.jvmOptions);
         l.args.addAll(setup.resolved().launch());

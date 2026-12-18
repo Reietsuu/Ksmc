@@ -19,8 +19,13 @@ import java.util.Map;
         message = "maxServiceCount must be -1 or >= minServiceCount")
 @ValidationRule(value = "!has(self.backup) || (has(self.static) && self.static)",
         message = "backup requires static: true")
-@ValidationRule(value = "!has(self.expose) || !has(self.expose.bedrock) || (self.environment == 'proxy' && self.maxServiceCount == 1)",
-        message = "expose.bedrock requires a proxy task with maxServiceCount: 1 (Bedrock uses two connections that must reach the same proxy)")
+@ValidationRule(value = "!has(self.expose) || !has(self.expose.bedrock) || self.environment == 'proxy'",
+        message = "expose.bedrock requires a proxy task")
+@ValidationRule(value = "!has(self.expose) || !has(self.expose.bedrock) || self.maxServiceCount == 1"
+        + " || (self.expose.type == 'NodePort' && size(self.expose.bedrock.advertiseAddresses) > 0)"
+        + " || (self.expose.type == 'LoadBalancer' && size(self.expose.bedrock.advertiseAddresses) == 0)",
+        message = "expose.bedrock with several proxies gives each one its own UDP address: use type NodePort with advertiseAddresses"
+                + " (the nodes' public addresses), or type LoadBalancer without advertiseAddresses")
 public class ServiceTaskSpec extends RuntimeConfig {
     @Required
     public Environment environment;
@@ -166,7 +171,10 @@ public class ServiceTaskSpec extends RuntimeConfig {
         @Min(30000)
         @Max(32767)
         public Integer nodePort;
-        /** Adresses publiques données aux joueurs (IP ou nom, port facultatif). Vide : celles du load balancer, sinon détection par Geyser. */
+        /**
+         * Adresses publiques données aux joueurs (IP ou nom, port facultatif). Vide : celles du load balancer, sinon détection par Geyser.
+         * Avec plusieurs proxies et le type NodePort : adresses des nœuds, auxquelles s'ajoute le port propre à chaque proxy.
+         */
         public List<String> advertiseAddresses = new ArrayList<>();
     }
 

@@ -265,7 +265,7 @@ spec:
   software: {name: velocity}        # ou bungeecord
   static: true                      # garde l'identité de Geyser : les joueurs ne confirment l'adresse qu'une fois
   minServiceCount: 1
-  maxServiceCount: 1                # obligatoire
+  maxServiceCount: 1                # plusieurs proxies : voir plus bas
   expose:
     bedrock:
       port: 19132                   # ouvert en TCP et en UDP ; nodePort possible avec type NodePort
@@ -277,7 +277,11 @@ spec:
 - `advertiseAddresses` est l'adresse publique que les joueurs utilisent. Vide : celle du load balancer si elle est connue au démarrage du
   proxy, sinon Geyser essaie de la trouver.
   Un nom introuvable au démarrage empêche les joueurs Bedrock d'entrer : le journal du proxy affiche `signaling could not start`.
-- Un seul proxy : un joueur Bedrock ouvre deux connexions, que Kubernetes pourrait envoyer à deux proxies différents.
+- **Plusieurs proxies** : un joueur Bedrock ouvre une connexion TCP, puis une en UDP qui doit arriver au même proxy. Chaque proxy reçoit
+  donc son propre Service UDP (`<proxy>-bedrock`) et donne son adresse au joueur ; le TCP reste commun.
+  - `type: NodePort` avec `advertiseAddresses` : les adresses publiques des nœuds, sans port. Chaque proxy y ajoute le sien, choisi par
+    Kubernetes : ouvrir en UDP toute la plage des NodePort (30000-32767) sur le pare-feu.
+  - `type: LoadBalancer` sans `advertiseAddresses` : une adresse publique par proxy. Un proxy attend la sienne avant de démarrer.
 - Autres réglages : `plugins/Geyser-Velocity/config.yml` dans un template. Le fichier `plugins/Geyser-Velocity.jar` d'un template remplace
   celui qui est téléchargé.
 - Geyser se présente comme un client Java récent : pour des serveurs d'une autre version, ajouter ViaVersion.

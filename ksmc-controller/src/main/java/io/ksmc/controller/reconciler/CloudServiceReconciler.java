@@ -239,6 +239,7 @@ public final class CloudServiceReconciler implements Reconciler<CloudService> {
         if (svc.getSpec().staticService) {
             ensurePvc(svc);
         }
+        ensureBedrockMedia(svc);
         String hash = Digests.sha256(Serialization.asJson(svc.getSpec())).substring(0, 16);
         Pod pod = pods.build(svc, setup, imageTemplates(svc), hash);
         pod.getMetadata().setOwnerReferences(List.of(ownerReference(svc)));
@@ -268,6 +269,22 @@ public final class CloudServiceReconciler implements Reconciler<CloudService> {
             }
         }
         return out;
+    }
+
+    /** Proxy Bedrock parmi plusieurs : son Service UDP, supprimé avec lui. */
+    private void ensureBedrockMedia(CloudService svc) {
+        if (svc.getSpec().environment != io.ksmc.api.model.Environment.PROXY || svc.getSpec().task == null) {
+            return;
+        }
+        String ns = svc.getMetadata().getNamespace();
+        io.ksmc.api.model.ServiceTask task = client.resources(io.ksmc.api.model.ServiceTask.class).inNamespace(ns)
+                .withName(svc.getSpec().task).get();
+        if (task == null || !io.ksmc.controller.task.ProxyExposure.bedrockPerProxy(task.getSpec())) {
+            return;
+        }
+        var media = io.ksmc.controller.task.ProxyExposure.media(task, svc.getMetadata().getName());
+        media.getMetadata().setOwnerReferences(List.of(ownerReference(svc)));
+        client.services().inNamespace(ns).resource(media).fieldManager("ksmc-controller").forceConflicts().serverSideApply();
     }
 
     private void ensurePvc(CloudService svc) {
