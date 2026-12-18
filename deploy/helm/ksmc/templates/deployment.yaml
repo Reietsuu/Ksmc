@@ -1,13 +1,21 @@
+{{- /* Coordinateur (controller.replicas : un actif, des remplaçants) et workers (controller.workers), même image. */ -}}
+{{- define "ksmc.controllerDeployment" -}}
+{{- $worker := eq .role "worker" -}}
+{{- $component := ternary "controller-worker" "controller" $worker -}}
+{{- with .root -}}
+{{- $replicas := ternary .Values.controller.workers .Values.controller.replicas $worker -}}
+{{- $selector := include "ksmc.controllerSelector" . -}}
+{{- if $worker }}{{ $selector = (printf "app.kubernetes.io/name: ksmc\napp.kubernetes.io/instance: %s\napp.kubernetes.io/component: controller-worker" .Release.Name) }}{{ end -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "ksmc.fullname" . }}-controller
+  name: {{ include "ksmc.fullname" . }}-{{ $component }}
   labels:
     {{- include "ksmc.labels" . | nindent 4 }}
-    app.kubernetes.io/component: controller
+    app.kubernetes.io/component: {{ $component }}
 spec:
-  replicas: {{ .Values.controller.replicas }}
-  {{- if gt (int .Values.controller.replicas) 1 }}
+  replicas: {{ $replicas }}
+  {{- if or $worker (gt (int .Values.controller.replicas) 1) }}
   # Un Pod à la fois : l'un des autres prend le relais pendant le remplacement.
   strategy:
     type: RollingUpdate
@@ -16,10 +24,10 @@ spec:
   strategy: {type: Recreate}
   {{- end }}
   selector:
-    matchLabels: {{- include "ksmc.controllerSelector" . | nindent 6 }}
+    matchLabels: {{- $selector | nindent 6 }}
   template:
     metadata:
-      labels: {{- include "ksmc.controllerSelector" . | nindent 8 }}
+      labels: {{- $selector | nindent 8 }}
       {{- with .Values.controller.podAnnotations }}
       annotations: {{- toYaml . | nindent 8 }}
       {{- end }}
@@ -37,6 +45,11 @@ spec:
           image: "{{ .Values.controller.image.repository }}:{{ .Values.controller.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.controller.image.pullPolicy }}
           env:
+            {{- if $worker }}
+            # réconcilie sa part des ressources ; API, modules et sauvegardes restent au coordinateur
+            - name: KSMC_ROLE
+              value: worker
+            {{- end }}
             - name: KSMC_NAMESPACE
               valueFrom: {fieldRef: {fieldPath: metadata.namespace}}
             # Identité dans l'élection du controller actif (Lease ksmc-controller).
@@ -180,13 +193,13 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: {{ .Values.storage.existingClaim | default (printf "%s-data" (include "ksmc.fullname" .)) }}
-      {{- if gt (int .Values.controller.replicas) 1 }}
+      {{- if gt (int $replicas) 1 }}
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
           whenUnsatisfiable: ScheduleAnyway
           labelSelector:
-            matchLabels: {{- include "ksmc.controllerSelector" . | nindent 14 }}
+            matchLabels: {{- $selector | nindent 14 }}
       {{- end }}
       {{- with .Values.controller.nodeSelector }}
       nodeSelector: {{- toYaml . | nindent 8 }}
@@ -197,3 +210,11 @@ spec:
       {{- with .Values.controller.affinity }}
       affinity: {{- toYaml . | nindent 8 }}
       {{- end }}
+{{- end }}
+{{- end -}}
+
+{{ include "ksmc.controllerDeployment" (dict "root" . "role" "controller") }}
+{{- if gt (int (.Values.controller.workers | default 0)) 0 }}
+---
+{{ include "ksmc.controllerDeployment" (dict "root" . "role" "worker") }}
+{{- end }}

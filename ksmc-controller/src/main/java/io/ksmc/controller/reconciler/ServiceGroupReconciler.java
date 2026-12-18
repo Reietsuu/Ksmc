@@ -12,6 +12,15 @@ import io.ksmc.api.model.ServiceGroup;
  * {@link ServiceTaskReconciler}, qui surveille les groupes de son namespace.
  */
 public final class ServiceGroupReconciler implements Reconciler<ServiceGroup> {
+    static final java.time.Duration OWNERSHIP_RECHECK = java.time.Duration.ofSeconds(5);
+    private io.ksmc.controller.shard.Ownership ownership = io.ksmc.controller.shard.Ownership.ALL;
+
+    /** Controllers actifs en parallèle : ne traiter que les ressources de ce réplica. */
+    public ServiceGroupReconciler withOwnership(io.ksmc.controller.shard.Ownership ownership) {
+        this.ownership = ownership;
+        return this;
+    }
+
 
     @Override
     public ErrorStatusUpdateControl<ServiceGroup> updateErrorStatus(ServiceGroup group, Context<ServiceGroup> context, Exception e) {
@@ -20,6 +29,10 @@ public final class ServiceGroupReconciler implements Reconciler<ServiceGroup> {
 
     @Override
     public UpdateControl<ServiceGroup> reconcile(ServiceGroup group, Context<ServiceGroup> context) {
+        if (!ownership.owns(io.ksmc.controller.shard.Ownership.key("ServiceGroup", group.getMetadata().getName()))) {
+            // traité par un autre controller actif ; revérifié si la répartition change
+            return UpdateControl.<ServiceGroup>noUpdate().rescheduleAfter(OWNERSHIP_RECHECK);
+        }
         KsmcStatus status = group.getStatus() == null ? new KsmcStatus() : group.getStatus();
         long generation = group.getMetadata().getGeneration() == null ? 0 : group.getMetadata().getGeneration();
         if (status.observedGeneration != null && status.observedGeneration == generation) {

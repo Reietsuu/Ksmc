@@ -49,10 +49,36 @@ le nouvel actif.
    buckets, mais l'historique des événements et **les données que les modules et plugins gardent dans NATS sont perdus**. Le
    faire pendant une maintenance, puis redémarrer les services.
 
+## Controllers actifs en parallèle
+
+Pour les grands réseaux, des **workers** se partagent les réconciliations avec le controller actif :
+
+```yaml
+controller:
+  replicas: 2        # coordinateur : un actif, un remplaçant (inchangé)
+  workers: 2         # se partagent services, tasks, groupes et définitions de logiciels avec l'actif
+storage:
+  accessMode: ReadWriteMany   # ou storage.s3 : les workers lisent les mêmes artefacts
+```
+
+- Chaque controller (l'actif et chaque worker) tient un Lease `ksmc-member-<pod>`. Une ressource revient au membre qui obtient le
+  meilleur score par hachage de rendez-vous de son type et de son nom. Tous les membres font le même calcul, sans échange.
+- Un worker qui démarre observe 10 s avant de prendre sa part. S'il s'arrête normalement, sa part est reprise aussitôt ; s'il tombe
+  en panne, à l'expiration de son Lease (15 s). Il ne reprend ensuite que sa propre part : rien n'est redistribué ailleurs.
+- **Restent au controller actif** : API et dashboard, modules, sauvegardes et leur planification, registre des joueurs, connexions
+  NATS des services, envoi des manifestes aux services.
+- Si un module fournit une extension qui agit sur les services (`ServicePodCustomizer`, `ScalingStrategy`, `TemplateSourceProvider`,
+  `SoftwareResolver`), le controller actif reprend toutes les ressources : les workers ne chargent pas les modules.
+
+```bash
+kubectl -n ksmc get lease -l ksmc.io/member=true          # membres vivants
+kubectl -n ksmc logs deploy/ksmc-controller-worker -f     # réconciliations d'un worker
+```
+
 ## Limites
 
 - Avec un volume `ReadWriteOnce`, deux réplicas ne protègent que d'une panne du processus, pas de celle du nœud (le chart
   l'affiche à l'installation).
-- Un seul controller travaille à la fois : en ajouter n'augmente pas la capacité.
+- Sans workers, un seul controller travaille à la fois : ajouter des réplicas du controller n'augmente pas la capacité.
 - Les [sauvegardes](USAGE.md#sauvegardes) restent dans le cluster : la haute disponibilité ne les remplace pas.
 - Avec un NATS externe en cluster, indiquer sa taille dans `nats.externalReplicas`.

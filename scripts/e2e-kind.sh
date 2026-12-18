@@ -144,6 +144,9 @@ NAMESPACE="$NAMESPACE" KSMC_PASSWORD=e2e-admin-password scripts/e2e-keda.sh
 step "Snapshots CSI"
 NAMESPACE="$NAMESPACE" KSMC_PASSWORD=e2e-admin-password scripts/e2e-snapshots.sh
 
+step "Controllers actifs en parallèle"
+NAMESPACE="$NAMESPACE" scripts/e2e-workers.sh
+
 step "Stockage S3"
 NAMESPACE="$NAMESPACE" KSMC_PASSWORD=e2e-admin-password scripts/e2e-s3-storage.sh
 

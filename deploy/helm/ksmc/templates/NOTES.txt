@@ -13,3 +13,8 @@ Compte administrateur (mot de passe à changer à la première connexion) :
 ATTENTION : {{ .Values.controller.replicas }} controllers partagent un volume {{ .Values.storage.accessMode }}. Le relais ne fonctionne que sur le
 même nœud : la panne de ce nœud n'est pas couverte. Utiliser storage.accessMode=ReadWriteMany (docs/HA.md).
 {{- end }}
+{{- if and (gt (int (.Values.controller.workers | default 0)) 0) (not ((.Values.storage).s3).bucket) (not .Values.storage.existingClaim) (ne .Values.storage.accessMode "ReadWriteMany") }}
+
+ATTENTION : {{ .Values.controller.workers }} worker(s) partagent un volume {{ .Values.storage.accessMode }} : ils ne démarrent que sur le nœud
+du controller. Utiliser storage.accessMode=ReadWriteMany ou storage.s3 (docs/HA.md#controllers-actifs-en-parallèle).
+{{- end }}

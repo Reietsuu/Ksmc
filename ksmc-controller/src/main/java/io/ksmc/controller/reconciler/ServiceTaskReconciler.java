@@ -50,6 +50,15 @@ import org.slf4j.LoggerFactory;
 
 /** Maintient les {@link CloudService} d'une {@link ServiceTask} : nombre, noms, remplacements et mises à jour. */
 public final class ServiceTaskReconciler implements Reconciler<ServiceTask> {
+    static final java.time.Duration OWNERSHIP_RECHECK = java.time.Duration.ofSeconds(5);
+    private io.ksmc.controller.shard.Ownership ownership = io.ksmc.controller.shard.Ownership.ALL;
+
+    /** Controllers actifs en parallèle : ne traiter que les ressources de ce réplica. */
+    public ServiceTaskReconciler withOwnership(io.ksmc.controller.shard.Ownership ownership) {
+        this.ownership = ownership;
+        return this;
+    }
+
     private static final Logger LOG = LoggerFactory.getLogger(ServiceTaskReconciler.class);
     public static final String DEGRADED = "Degraded";
     public static final String PROGRESSING = "Progressing";
@@ -97,6 +106,10 @@ public final class ServiceTaskReconciler implements Reconciler<ServiceTask> {
 
     @Override
     public UpdateControl<ServiceTask> reconcile(ServiceTask task, Context<ServiceTask> context) {
+        if (!ownership.owns(io.ksmc.controller.shard.Ownership.key("ServiceTask", task.getMetadata().getName()))) {
+            // traité par un autre controller actif ; revérifié si la répartition change
+            return UpdateControl.<ServiceTask>noUpdate().rescheduleAfter(OWNERSHIP_RECHECK);
+        }
         return reconcile(task, new ArrayList<>(context.getSecondaryResources(CloudService.class)));
     }
 
