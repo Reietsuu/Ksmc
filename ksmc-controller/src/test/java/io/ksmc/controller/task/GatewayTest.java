@@ -120,4 +120,103 @@ class GatewayTest {
         assertThat(d.getSpec().getTemplate().getMetadata().getLabels()).containsEntry("ksmc.io/gateway", "proxy");
         assertThat(d.getSpec().getTemplate().getSpec().getServiceAccountName()).isEqualTo("ksmc-gateway");
     }
+
+    @Test
+    void behindAShieldOnlyItsServersGetThroughWithThePlayerAddress() throws Exception {
+        List<InetSocketAddress> seen = new CopyOnWriteArrayList<>();
+        try (ServerSocket backend = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
+                ServerSocket front = new ServerSocket(0, 50, InetAddress.getLoopbackAddress())) {
+            CompletableFuture.runAsync(() -> {
+                try (Socket s = backend.accept()) {
+                    seen.add(Gateway.ProxyHeader.read(s.getInputStream()).source());
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            });
+            List<CloudService> all = List.of(proxy("p-1", "127.0.0.1:" + backend.getLocalPort(), CloudServiceStatus.Phase.Running, 0));
+            // le joueur de test vient de 127.0.0.1 : refusé par une liste qui ne le contient pas
+            Gateway closed = new Gateway(() -> all, false, new GatewayShield("tcpshield", List.of()));
+            Thread.ofVirtual().start(() -> serveQuietly(closed, front));
+            try (Socket player = new Socket("127.0.0.1", front.getLocalPort())) {
+                player.setSoTimeout(5_000);
+                player.getOutputStream().write("PROXY TCP4 203.0.113.8 127.0.0.1 41000 25565\r\n".getBytes(StandardCharsets.US_ASCII));
+                assertThat(player.getInputStream().read()).isEqualTo(-1);   // fermée sans réponse
+            }
+            assertThat(closed.rejectedConnections()).isEqualTo(1);
+            assertThat(seen).isEmpty();
+        }
+        try (ServerSocket backend = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
+                ServerSocket front = new ServerSocket(0, 50, InetAddress.getLoopbackAddress())) {
+            CompletableFuture.runAsync(() -> {
+                try (Socket s = backend.accept()) {
+                    seen.add(Gateway.ProxyHeader.read(s.getInputStream()).source());
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            });
+            List<CloudService> all = List.of(proxy("p-1", "127.0.0.1:" + backend.getLocalPort(), CloudServiceStatus.Phase.Running, 0));
+            // l'anti-DDoS (ici 127.0.0.1) envoie l'adresse du joueur : elle passe au proxy, même sans proxyProtocol sur la task
+            Gateway open = new Gateway(() -> all, false, new GatewayShield("", List.of("127.0.0.1/32")));
+            Thread.ofVirtual().start(() -> serveQuietly(open, front));
+            try (Socket player = new Socket("127.0.0.1", front.getLocalPort())) {
+                player.getOutputStream().write("PROXY TCP4 203.0.113.8 127.0.0.1 41000 25565\r\n".getBytes(StandardCharsets.US_ASCII));
+                player.getOutputStream().flush();
+                long deadline = System.currentTimeMillis() + 5_000;
+                while (seen.isEmpty() && System.currentTimeMillis() < deadline) {
+                    Thread.sleep(20);
+                }
+            }
+            assertThat(seen).containsExactly(new InetSocketAddress(InetAddress.getByName("203.0.113.8"), 41000));
+        }
+    }
+
+    private static void serveQuietly(Gateway gateway, ServerSocket front) {
+        try {
+            gateway.serve(front);
+        } catch (Exception ignored) {
+            // fermé à la fin du test
+        }
+    }
+
+    @Test
+    void onTheNodePortOneGatewayPerNodeAndTheServiceStaysInside() {
+        var task = ProxyExposureTest.task("""
+                expose:
+                  type: LoadBalancer
+                  gateway:
+                    replicas: 1
+                    hostPort: 25565
+                    shield: {provider: tcpshield, cidrs: ["203.0.113.0/24"]}
+                """);
+        assertThat(ProxyExposure.build(task).getSpec().getType()).isEqualTo("ClusterIP");
+        var d = GatewayDeployment.build(task, "ghcr.io/reietsuu/ksmc-controller:1.1.0");
+        var spec = d.getSpec().getTemplate().getSpec();
+        assertThat(spec.getContainers().get(0).getPorts().get(0).getHostPort()).isEqualTo(25565);
+        assertThat(spec.getAffinity().getPodAntiAffinity().getRequiredDuringSchedulingIgnoredDuringExecution().get(0).getTopologyKey())
+                .isEqualTo("kubernetes.io/hostname");
+        assertThat(d.getSpec().getStrategy().getRollingUpdate().getMaxSurge().getIntVal()).isZero();
+        assertThat(spec.getContainers().get(0).getEnv()).anySatisfy(e -> {
+            assertThat(e.getName()).isEqualTo("KSMC_GATEWAY_SHIELD_PROVIDER");
+            assertThat(e.getValue()).isEqualTo("tcpshield");
+        }).anySatisfy(e -> {
+            assertThat(e.getName()).isEqualTo("KSMC_GATEWAY_SHIELD_CIDRS");
+            assertThat(e.getValue()).isEqualTo("203.0.113.0/24");
+        });
+
+        var plain = GatewayDeployment.build(ProxyExposureTest.task("expose: {gateway: {}}"), "img");
+        assertThat(plain.getSpec().getStrategy()).isNull();
+        assertThat(plain.getSpec().getTemplate().getSpec().getAffinity()).isNull();
+        assertThat(ProxyExposure.build(ProxyExposureTest.task("expose: {gateway: {}}")).getSpec().getType()).isEqualTo("LoadBalancer");
+    }
+
+    @Test
+    void aBadShieldRangeIsRefusedBeforeTheGatewayIsTouched() {
+        var task = ProxyExposureTest.task("""
+                expose:
+                  gateway:
+                    shield: {cidrs: ["shield.example.com/24"]}
+                """);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> GatewayDeployment.build(task, "img"))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

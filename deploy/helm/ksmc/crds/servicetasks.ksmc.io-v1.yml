@@ -182,6 +182,10 @@ spec:
                     type: "string"
                   gateway:
                     properties:
+                      hostPort:
+                        maximum: 65535.0
+                        minimum: 1.0
+                        type: "integer"
                       replicas:
                         default: 2
                         maximum: 20.0
@@ -213,6 +217,22 @@ spec:
                               x-kubernetes-int-or-string: true
                             type: "object"
                         type: "object"
+                      shield:
+                        properties:
+                          cidrs:
+                            items:
+                              type: "string"
+                            type: "array"
+                          provider:
+                            enum:
+                            - "tcpshield"
+                            type: "string"
+                        type: "object"
+                        x-kubernetes-validations:
+                        - message: "expose.gateway.shield needs a provider or at least\
+                            \ one cidr"
+                          rule: "has(self.provider) || (has(self.cidrs) && size(self.cidrs)\
+                            \ > 0)"
                     type: "object"
                   labels:
                     additionalProperties:
@@ -663,6 +683,10 @@ spec:
                     type: "string"
                   gateway:
                     properties:
+                      hostPort:
+                        maximum: 65535.0
+                        minimum: 1.0
+                        type: "integer"
                       replicas:
                         default: 2
                         maximum: 20.0
@@ -694,6 +718,22 @@ spec:
                               x-kubernetes-int-or-string: true
                             type: "object"
                         type: "object"
+                      shield:
+                        properties:
+                          cidrs:
+                            items:
+                              type: "string"
+                            type: "array"
+                          provider:
+                            enum:
+                            - "tcpshield"
+                            type: "string"
+                        type: "object"
+                        x-kubernetes-validations:
+                        - message: "expose.gateway.shield needs a provider or at least\
+                            \ one cidr"
+                          rule: "has(self.provider) || (has(self.cidrs) && size(self.cidrs)\
+                            \ > 0)"
                     type: "object"
                   labels:
                     additionalProperties:

@@ -48,12 +48,20 @@ public final class GatewayDeployment {
         ResourceRequirements resources = gw.resources != null ? gw.resources : new ResourceRequirementsBuilder()
                 .addToRequests("cpu", new Quantity("100m")).addToRequests("memory", new Quantity("192Mi"))
                 .addToLimits("memory", new Quantity("384Mi")).build();
-        List<EnvVar> env = List.of(
+        List<EnvVar> env = new java.util.ArrayList<>(List.of(
                 new EnvVar("KSMC_NAMESPACE", task.getMetadata().getNamespace(), null),
                 new EnvVar("KSMC_GATEWAY_TASK", taskName, null),
                 new EnvVar("KSMC_GATEWAY_ACCEPT_PROXY_PROTOCOL", String.valueOf(expose.proxyProtocol), null),
-                new EnvVar("JAVA_OPTS", "-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError", null));
-        return new DeploymentBuilder()
+                new EnvVar("JAVA_OPTS", "-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError", null)));
+        if (gw.shield != null) {
+            // plages et fournisseur relus comme le fera le répartiteur : une erreur reste sur la task, le répartiteur en place continue
+            new GatewayShield(gw.shield.provider == null ? null : gw.shield.provider.name().toLowerCase(java.util.Locale.ROOT),
+                    gw.shield.cidrs);
+            env.add(new EnvVar("KSMC_GATEWAY_SHIELD_PROVIDER",
+                    gw.shield.provider == null ? "" : gw.shield.provider.name().toLowerCase(java.util.Locale.ROOT), null));
+            env.add(new EnvVar("KSMC_GATEWAY_SHIELD_CIDRS", String.join(",", gw.shield.cidrs), null));
+        }
+        Deployment deployment = new DeploymentBuilder()
                 .withNewMetadata().withName(name(taskName)).withNamespace(task.getMetadata().getNamespace()).withLabels(labels).endMetadata()
                 .withNewSpec()
                     .withReplicas(gw.replicas)
@@ -65,7 +73,7 @@ public final class GatewayDeployment {
                             .withNewSecurityContext().withRunAsNonRoot(true).endSecurityContext()
                             .withContainers(new ContainerBuilder().withName("gateway").withImage(image).withArgs("gateway")
                                     .withEnv(env).withResources(resources)
-                                    .addNewPort().withName("minecraft").withContainerPort(Gateway.PORT).endPort()
+                                    .addNewPort().withName("minecraft").withContainerPort(Gateway.PORT).withHostPort(gw.hostPort).endPort()
                                     .addNewPort().withName("health").withContainerPort(HEALTH_PORT).endPort()
                                     .withNewReadinessProbe().withNewHttpGet().withPath("/ready").withPort(new IntOrString("health"))
                                         .endHttpGet().withPeriodSeconds(3).endReadinessProbe()
@@ -75,5 +83,16 @@ public final class GatewayDeployment {
                         .endSpec()
                     .endTemplate()
                 .endSpec().build();
+        if (gw.hostPort != null) {
+            // un port de nœud ne s'ouvre qu'une fois par nœud : un répartiteur par nœud, remplacés un à un
+            deployment.getSpec().setStrategy(new io.fabric8.kubernetes.api.model.apps.DeploymentStrategyBuilder()
+                    .withType("RollingUpdate").withNewRollingUpdate().withMaxSurge(new IntOrString(0))
+                    .withMaxUnavailable(new IntOrString(1)).endRollingUpdate().build());
+            deployment.getSpec().getTemplate().getSpec().setAffinity(new io.fabric8.kubernetes.api.model.AffinityBuilder()
+                    .withNewPodAntiAffinity().addNewRequiredDuringSchedulingIgnoredDuringExecution()
+                        .withTopologyKey("kubernetes.io/hostname").withNewLabelSelector().withMatchLabels(selector).endLabelSelector()
+                    .endRequiredDuringSchedulingIgnoredDuringExecution().endPodAntiAffinity().build());
+        }
+        return deployment;
     }
 }

@@ -357,6 +357,33 @@ spec:
     # proxyProtocol: true           # si le load balancer du cloud envoie déjà le PROXY protocol : le répartiteur le lit
 ```
 
+**Sans load balancer (bare metal, k3s)** : `gateway.hostPort` ouvre le port directement sur les nœuds qui portent un répartiteur.
+L'adresse des joueurs arrive intacte, alors que le load balancer intégré de k3s (servicelb) la remplace par celle du nœud. Un répartiteur
+par nœud au plus (`replicas` ≤ nombre de nœuds) ; le Service de la task devient ClusterIP pour ne pas ouvrir le port une seconde fois.
+
+```yaml
+  expose:
+    gateway:
+      replicas: 1                   # un nœud
+      hostPort: 25565               # port des joueurs sur le nœud
+```
+
+**Anti-DDoS devant le réseau** (TCPShield ou autre) : avec `gateway.shield`, seuls les serveurs de l'anti-DDoS peuvent se connecter ;
+toute autre connexion est fermée sans rien lire (un message par minute dans le journal du répartiteur). Leur en-tête PROXY protocol
+est lu, et l'adresse réelle du joueur passe aux proxies. Retirer `shield` le désactive.
+
+```yaml
+  expose:
+    gateway:
+      hostPort: 25565
+      shield:
+        provider: tcpshield         # liste https://tcpshield.com/v4, intégrée et relue toutes les heures
+        # cidrs: ["203.0.113.0/24"] # plages en plus ; seules, sans provider, pour un autre fournisseur
+```
+
+Chez TCPShield, déclarer comme backend l'adresse publique du nœud et le port (`hostPort`, ou celui du load balancer) et activer
+le PROXY protocol. Une liste qui ne peut pas être relue garde la précédente ; sans réseau sortant, la copie intégrée à Ksmc sert.
+
 Le répartiteur utilise l'image du controller (commande `gateway`) et lit seulement les CloudServices (compte `ksmc-gateway`). Une connexion
 déjà ouverte reste sur son proxy. Il ne prend que le TCP : `expose.gateway` est refusé avec `expose.bedrock`, et les joueurs Bedrock
 passent par une task proxy à part.
