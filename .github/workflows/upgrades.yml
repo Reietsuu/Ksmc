@@ -25,7 +25,7 @@ jobs:
       - id: list
         # dernier correctif de chaque version mineure
         run: |
-          list=$(git tag -l 'v[0-9]*' --sort=-v:refname | awk -F. '!seen[$1 "." $2]++' | jq -Rnc '[inputs]')
+          list=$(git tag -l 'v[0-9]*' --sort=-v:refname | grep -v -e '-' | awk -F. '!seen[$1 "." $2]++' | jq -Rnc '[inputs]')
           echo "$list"
           echo "list=$list" >> "$GITHUB_OUTPUT"
 

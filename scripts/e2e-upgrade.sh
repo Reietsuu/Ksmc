@@ -36,7 +36,7 @@ trap cleanup EXIT
 
 # Version précédente : ref git du chart + tag des images publiées pour cette ref.
 git fetch -q --tags origin || true
-FROM=${KSMC_UPGRADE_FROM:-$(git describe --tags --abbrev=0 --match 'v*' origin/main 2>/dev/null || echo origin/main)}
+FROM=${KSMC_UPGRADE_FROM:-$(git describe --tags --abbrev=0 --match 'v*' --exclude '*-*' origin/main 2>/dev/null || echo origin/main)}
 if [[ "$FROM" =~ ^v([0-9].*)$ ]]; then PREV_TAG=${BASH_REMATCH[1]}; else PREV_TAG="sha-$(git rev-parse --short=7 "$FROM")"; fi
 PREV_DIR=$(mktemp -d)
 git archive "$FROM" deploy/helm/ksmc | tar -x -C "$PREV_DIR"
