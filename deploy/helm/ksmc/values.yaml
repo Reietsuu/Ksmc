@@ -9,6 +9,9 @@ controller:
   # Un seul controller est actif ; les autres attendent et prennent le relais s'il s'arrête. Avec plusieurs réplicas sur
   # des nœuds différents, le volume doit être partagé (storage.accessMode). Voir values-ha.yaml et docs/HA.md.
   replicas: 1
+  # Controllers « workers » qui se partagent les réconciliations avec le controller actif (docs/HA.md) : plus de capacité pour
+  # les grands réseaux. Le volume doit être partagé (storage.accessMode ReadWriteMany) ou les artefacts sur S3 (storage.s3).
+  workers: 0
   resources:
     requests: {cpu: 100m, memory: 384Mi}
     limits: {memory: 768Mi}
@@ -152,6 +155,14 @@ service:
   port: 8080
 
 imagePullSecrets: []
+
+# Plusieurs clusters pour un même réseau (docs/MULTICLUSTER.md). Vide : un seul cluster.
+cluster:
+  # Nom unique de ce cluster dans le réseau (ex. eu-west).
+  name: ""
+  # primary : NATS, API du réseau, modules, registre des joueurs. member : utilise le NATS du principal (nats.enabled=false,
+  # nats.externalUrl, nats.externalAuth.controllerUser=controller, Secrets ksmc-nats-auth et ksmc-signing-key copiés du principal).
+  role: primary
 
 # Serveur NATS (messagerie, événements, KV).
 nats:

@@ -10,6 +10,10 @@ permissions:
   contents: read
   packages: write
 
+env:
+  # Miroir officiel de Maven Central (Google) : moins de refus « 429 Too Many Requests » sur les runners.
+  KSMC_MAVEN_MIRROR: https://maven-central.storage-download.googleapis.com/maven2/
+
 jobs:
   # Un seul build Gradle pour toutes les images. Il lit le cache de la CI sans y écrire : une copie par image chassait, faute de place,
   # les dépendances dont la CI a besoin.

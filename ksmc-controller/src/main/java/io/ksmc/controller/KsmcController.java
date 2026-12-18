@@ -94,6 +94,10 @@ public final class KsmcController {
     private static final Logger LOG = LoggerFactory.getLogger(KsmcController.class);
 
     public static void main(String[] args) throws Exception {
+        if ("worker".equals(System.getenv("KSMC_ROLE"))) {
+            KsmcWorker.run(ControllerConfig.fromEnv(System.getenv()));
+            return;
+        }
         if (args.length > 0 && args[0].equals("gateway")) {
             io.ksmc.controller.task.Gateway.main(args);
             return;
@@ -104,13 +108,23 @@ public final class KsmcController {
 
         KubernetesClient client = new KubernetesClientBuilder().build();
         Leadership leadership = awaitLeadership(client, config);
+        // Controllers actifs en parallèle : le coordinateur prend aussi sa part des ressources (seul membre sans workers).
+        io.ksmc.controller.shard.Membership membership = leadership == null ? null
+                : new io.ksmc.controller.shard.Membership(client, config.namespace(), config.podName(), clock,
+                        io.ksmc.controller.shard.Membership.Timing.DEFAULT, () -> Runtime.getRuntime().halt(1)).start();
+        io.ksmc.controller.shard.Ownership ownership = membership == null ? io.ksmc.controller.shard.Ownership.ALL : membership;
         HealthRegistry health = new HealthRegistry();
         health.register(new KubernetesHealthCheck(client, clock));
 
         PodAuthenticator podAuth = new PodAuthenticator(client, clock);
         SigningKey signingKey = SigningKey.load(client, config.namespace());
-        NatsConnector nats = new NatsConnector(config, config.natsCallout()
-                ? NatsAuthCallout.create(client, config.namespace(), podAuth, clock) : null, signingKey);
+        // Multi-cluster : le principal répond à l'auth callout (jetons des membres vérifiés par eux) ; un membre ne fait que vérifier.
+        java.util.concurrent.atomic.AtomicReference<NatsConnector> natsRef = new java.util.concurrent.atomic.AtomicReference<>();
+        NatsConnector nats = new NatsConnector(config, config.natsCallout() && !config.clusterMember()
+                ? NatsAuthCallout.create(client, config.namespace(), podAuth, clock,
+                        io.ksmc.controller.cluster.ClusterFederation.remote(() -> natsRef.get().messaging(), config.namespace()))
+                : null, signingKey);
+        natsRef.set(nats);
         health.register(nats);
 
         NetworkBackups.applyPending(client, config.namespace(), Path.of(config.dataDir()));
@@ -149,10 +163,21 @@ public final class KsmcController {
                 .withMods(new ModrinthMods(new JdkResolverContext(), clock))
                 .withGeyser(new GeyserPlugins(new JdkResolverContext(), clock));
         EventRecorder events = new EventRecorder(client);
-        BridgeHub bridges = new BridgeHub(client, config.namespace(), nats, clock);
+        // Multi-cluster : rapports des seuls services de ce cluster ; registre des joueurs tenu par le principal.
+        io.ksmc.controller.cluster.LocalServices localServices = config.clusterName().isEmpty() ? null
+                : new io.ksmc.controller.cluster.LocalServices(client, config.namespace());
+        io.ksmc.controller.shard.Ownership reports = localServices == null ? ownership
+                : key -> localServices.owns(key) && ownership.owns(key);
+        BridgeHub bridges = new BridgeHub(client, config.namespace(), nats, clock).withOwnership(reports, !config.clusterMember());
         nats.onReady(m -> {
             try {
                 bridges.attach(m);
+                if (config.clusterMember()) {
+                    io.ksmc.controller.cluster.ClusterFederation.serve(m, config.namespace(), config.clusterName(),
+                            NatsAuthCallout.localServices(client, config.namespace(), podAuth), clock);
+                } else {
+                    m.ensureBucket(io.ksmc.controller.cluster.ClusterFederation.BUCKET, java.time.Duration.ofMinutes(2));
+                }
             } catch (Exception e) {
                 throw new IllegalStateException("bridge hub: " + e.getMessage(), e);
             }
@@ -195,13 +220,13 @@ public final class KsmcController {
         Operator operator = new Operator(o -> o.withKubernetesClient(client).withCloseClientOnStop(false)
                 .withUseSSAToPatchPrimaryResource(false)
                 .withMetrics(metrics));
-        register(operator, config, new SoftwareDefinitionReconciler(catalog));
+        register(operator, config, new SoftwareDefinitionReconciler(catalog).withOwnership(ownership));
         register(operator, config, new CloudServiceReconciler(client, software,
                 new PodFactory(config, () -> extensions.all(ServicePodCustomizer.class))
                         .withSigningKey(signingKey.encodedPublicKey), events, nats, bridges, clock)
-                .withStartObserver(metrics::serviceStarted));
-        register(operator, config, new ServiceTaskReconciler(client, scaling, events, nats, bridges, clock));
-        register(operator, config, new ServiceGroupReconciler());
+                .withStartObserver(metrics::serviceStarted).withOwnership(ownership));
+        register(operator, config, new ServiceTaskReconciler(client, scaling, events, nats, bridges, clock).withOwnership(ownership));
+        register(operator, config, new ServiceGroupReconciler().withOwnership(ownership));
 
         // Modules : chaque module voit l'API publique, son registre et la messagerie du controller.
         Path dataDir = Path.of(config.dataDir());
@@ -216,7 +241,11 @@ public final class KsmcController {
         ModuleSources moduleSources = new ModuleSources(storage, artifacts, httpClient, dataDir.resolve("module-jars"),
                 Path.of(config.builtinModulesDir()));
         KsmcModuleReconciler moduleReconciler = new KsmcModuleReconciler(client, config.namespace(), modules, moduleSources);
-        register(operator, config, moduleReconciler);
+        if (config.clusterMember()) {
+            LOG.info("Cluster membre {} : les modules tournent sur le cluster principal", config.clusterName());
+        } else {
+            register(operator, config, moduleReconciler);
+        }
         Thread.ofVirtual().name("ksmc-module-sweep").start(() -> {
             while (!Thread.currentThread().isInterrupted()) {
                 try {
@@ -224,7 +253,14 @@ public final class KsmcController {
                 } catch (InterruptedException e) {
                     return;
                 }
-                moduleReconciler.sweep();
+                if (!config.clusterMember()) {
+                    moduleReconciler.sweep();
+                }
+                if (membership != null) {
+                    // les workers ne chargent pas les modules : leurs extensions de services imposent que le coordinateur fasse tout
+                    membership.exclusive(!extensions.all(ServicePodCustomizer.class).isEmpty() || !extensions.all(ScalingStrategy.class).isEmpty()
+                            || !extensions.all(TemplateSourceProvider.class).isEmpty() || !extensions.all(SoftwareResolver.class).isEmpty());
+                }
             }
         });
         operator.start();
@@ -276,6 +312,9 @@ public final class KsmcController {
                 mirror.close();
             }
             operator.stop();
+            if (membership != null) {
+                membership.close();
+            }
             deletions.close();
             modules.disableAll();
             audit.close();

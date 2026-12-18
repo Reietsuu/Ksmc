@@ -56,8 +56,11 @@ ksmc service snapshot create e2es-survie-1 >/dev/null
 ready() { kubectl -n "$NAMESPACE" get volumesnapshot -l ksmc.io/service=e2es-survie-1 -o jsonpath='{.items[0].status.readyToUse}' 2>/dev/null | grep -qx true; }
 wait_for "snapshot prêt" 60 ready
 SNAP=$(kubectl -n "$NAMESPACE" get volumesnapshot -l ksmc.io/service=e2es-survie-1 -o jsonpath='{.items[0].metadata.name}')
-events=$(kubectl -n "$NAMESPACE" get events --field-selector involvedObject.name=e2es-survie-1 -o jsonpath='{range .items[*]}{.reason} {.message}{"\n"}{end}')
-grep -q "VolumeSnapshotTaken $SNAP$" <<<"$events" || { echo "snapshot pris sans suspension des écritures : $events" >&2; exit 1; }
+# l'événement suit la reprise des écritures, quelques instants après que le snapshot est prêt
+events() { kubectl -n "$NAMESPACE" get events --field-selector involvedObject.name=e2es-survie-1 -o jsonpath='{range .items[*]}{.reason} {.message}{"\n"}{end}'; }
+taken() { grep -q "VolumeSnapshotTaken $SNAP$" <<<"$(events)"; }
+for _ in $(seq 30); do taken && break; sleep 2; done
+taken || { echo "snapshot pris sans suspension des écritures : $(events)" >&2; exit 1; }
 ksmc service snapshot list e2es-survie-1 | grep -q "$SNAP"
 
 kubectl -n "$NAMESPACE" exec "$(pod)" -c server -- sh -c 'echo apres > /server/marqueur.txt'

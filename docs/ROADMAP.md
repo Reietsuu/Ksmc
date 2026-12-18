@@ -5,6 +5,7 @@ Dernière version publiée : **v0.12.0**. Ce document dit ce qui est prévu, dan
 | Version | Objectif | État |
 |---|---|---|
 | [v1.0.0](#v100--version-stable) | Garantir la stabilité | prévue |
+| [v1.1.0](#v110--réseaux-répartis) | Répartir le travail et le réseau | en cours |
 | [Après la v1.0](#après-la-v10) | Chantiers lourds | idées |
 
 Il n'y a pas de date : une version sort quand ses objectifs sont atteints. L'ordre et le contenu peuvent changer selon les retours.
@@ -29,14 +30,22 @@ v1.0.0 sort un mois plus tard, à l'identique.
 
 **Terminé quand** : un vrai réseau a tourné un mois sur une version candidate sans bug bloquant.
 
+## v1.1.0 — Réseaux répartis
+
+Demandé par le propriétaire. Ne change rien à la v1.0.0 en cours d'essai.
+
+- [x] **Controllers actifs en parallèle** : des workers se partagent les réconciliations avec le controller actif
+  ([réglages](HA.md#controllers-actifs-en-parallèle)).
+- [x] **Multi-cluster** : plusieurs clusters Kubernetes pour un même réseau ([installation](MULTICLUSTER.md)).
+
+**Terminé quand** : l'essai de charge passe avec des workers, et un réseau sur deux clusters kind accueille un joueur passé de l'un à l'autre.
+
 ## Après la v1.0
 
 Idées non planifiées, ouvertes aux contributions.
 
 | Piste | Idée | Point d'extension |
 |---|---|---|
-| Multi-cluster | Plusieurs clusters pour un même réseau | messagerie NATS (leaf nodes), registre |
-| Controllers actifs en parallèle | Répartir le travail entre réplicas (aujourd'hui : [un actif, des remplaçants](HA.md)) | état partagé, JOSDK |
 | Autoscaling prédictif | Démarrer les serveurs avant l'affluence habituelle | `ScalingStrategy` |
 | Images natives | Controller et CLI compilés avec GraalVM (démarrage rapide, moins de mémoire) | build |
 | LabyMod | Affichage propre à ce client | module, bridges |

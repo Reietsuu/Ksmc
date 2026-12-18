@@ -98,6 +98,23 @@ class CloudServiceReconcilerTest {
         throw new AssertionError("pod never created, status: " + Serialization.asYaml(svc.getStatus()));
     }
 
+    /** Controllers actifs en parallèle : un service d'un autre réplica n'est pas touché, juste revérifié plus tard. */
+    @Test
+    void leavesServicesOfAnotherActiveControllerAlone() throws Exception {
+        CloudService svc = service("""
+                environment: server
+                software: {name: paper, version: latest}
+                """);
+        reconciler.withOwnership(key -> !key.equals("CloudService/lobby-1"));
+        var result = reconciler.reconcile(svc, (Pod) null);
+        assertThat(result.isNoUpdate()).isTrue();
+        assertThat(result.getScheduleDelay()).isPresent();
+        Thread.sleep(300);
+        assertThat(client.pods().inNamespace("test").withName("lobby-1").get()).isNull();
+        reconciler.withOwnership(io.ksmc.controller.shard.Ownership.ALL);
+        reconcileUntilPodCreated(svc);
+    }
+
     /** Service supprimé puis recréé sous le même nom : l'ancien Pod, pas encore ramassé, n'est pas pris pour le nouveau. */
     @Test
     void doesNotAdoptThePodOfADeletedServiceWithTheSameName() throws Exception {
