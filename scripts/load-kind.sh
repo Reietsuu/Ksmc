@@ -3,6 +3,7 @@
 # un vrai bridge par service. Prévoir 6 Go de mémoire libre et une quinzaine de minutes.
 # Usage : scripts/load-kind.sh [--keep]
 # Réglages : KSMC_LOAD_SERVERS (200), KSMC_LOAD_PROXIES (4), KSMC_LOAD_PLAYERS (2000), KSMC_LOAD_HOLD (120 s)
+#            KSMC_LOAD_WORKERS (0) : controllers workers qui se partagent les réconciliations (docs/HA.md)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -60,7 +61,8 @@ step "Installation du chart"
 helm dependency update deploy/helm/ksmc >/dev/null
 kubectl apply --server-side -f deploy/helm/ksmc/crds/ >/dev/null
 helm upgrade --install ksmc deploy/helm/ksmc -n ksmc --create-namespace --skip-crds --set controller.image.tag="$TAG" \
-  --set controller.image.pullPolicy=Never --set minecraft.acceptEula=true --wait --timeout 5m >/dev/null
+  --set controller.image.pullPolicy=Never --set minecraft.acceptEula=true \
+  --set controller.workers="${KSMC_LOAD_WORKERS:-0}" --wait --timeout 5m >/dev/null
 # Accès direct par le nœud kind (réseau Docker local), sans port sur la machine.
 expose() { # <service> <port>
   kubectl -n ksmc get service "$1-load" >/dev/null 2>&1 || kubectl -n ksmc expose service "$1" --name "$1-load" --type NodePort --port "$2" >/dev/null
