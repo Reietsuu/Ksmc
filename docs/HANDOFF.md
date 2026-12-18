@@ -11,7 +11,7 @@ Dernière mise à jour : 2026-12-17
 - **v1.0.0-rc.1** publiée le 2026-12-18 en pré-version (tag sur 813a5a7) : à faire tourner un mois sur un vrai réseau ; bug bloquant →
   correctif puis `rc.2`, sinon v1.0.0 à l'identique.
 - **v1.1.0** en cours dans `main` : p53 controllers actifs en parallèle (#94, `controller.workers`), p54 multi-cluster (#96,
-  `cluster.*`, `docs/MULTICLUSTER.md`). Reste : essai de charge avec des workers, puis préparation de la v1.1.0.
+  `cluster.*`, `docs/MULTICLUSTER.md`). Faits et archivés (essai de charge avec un worker, joueur entre clusters en e2e). Reste : v1.1.0 après la v1.0.0 finale.
 - CI : miroir Maven Central de Google (`KSMC_MAVEN_MIRROR`, #93) contre les 429.
 - **v1.0.0** : restent les objectifs qui demandent le propriétaire (imports avec de vraies données, essais réels, un mois sur un vrai
   réseau). Échecs passagers fréquents de Maven Central (429) : relancer le job (`gh run rerun <id> --failed`).
