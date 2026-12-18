@@ -9,6 +9,9 @@ controller:
   # Un seul controller est actif ; les autres attendent et prennent le relais s'il s'arrête. Avec plusieurs réplicas sur
   # des nœuds différents, le volume doit être partagé (storage.accessMode). Voir values-ha.yaml et docs/HA.md.
   replicas: 1
+  # Controllers « workers » qui se partagent les réconciliations avec le controller actif (docs/HA.md) : plus de capacité pour
+  # les grands réseaux. Le volume doit être partagé (storage.accessMode ReadWriteMany) ou les artefacts sur S3 (storage.s3).
+  workers: 0
   resources:
     requests: {cpu: 100m, memory: 384Mi}
     limits: {memory: 768Mi}

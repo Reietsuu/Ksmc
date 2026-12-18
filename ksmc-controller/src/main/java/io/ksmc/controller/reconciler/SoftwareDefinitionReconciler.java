@@ -16,6 +16,15 @@ import org.slf4j.LoggerFactory;
 
 /** Publie dans le statut des {@link SoftwareDefinition} les versions connues et la dernière stable. */
 public final class SoftwareDefinitionReconciler implements Reconciler<SoftwareDefinition> {
+    static final java.time.Duration OWNERSHIP_RECHECK = java.time.Duration.ofSeconds(5);
+    private io.ksmc.controller.shard.Ownership ownership = io.ksmc.controller.shard.Ownership.ALL;
+
+    /** Controllers actifs en parallèle : ne traiter que les ressources de ce réplica. */
+    public SoftwareDefinitionReconciler withOwnership(io.ksmc.controller.shard.Ownership ownership) {
+        this.ownership = ownership;
+        return this;
+    }
+
     private static final Logger LOG = LoggerFactory.getLogger(SoftwareDefinitionReconciler.class);
     static final int MAX_VERSIONS = 50;
     static final Duration REFRESH = Duration.ofHours(6);
@@ -34,6 +43,10 @@ public final class SoftwareDefinitionReconciler implements Reconciler<SoftwareDe
 
     @Override
     public UpdateControl<SoftwareDefinition> reconcile(SoftwareDefinition def, Context<SoftwareDefinition> context) {
+        if (!ownership.owns(io.ksmc.controller.shard.Ownership.key("SoftwareDefinition", def.getMetadata().getName()))) {
+            // traité par un autre controller actif ; revérifié si la répartition change
+            return UpdateControl.<SoftwareDefinition>noUpdate().rescheduleAfter(OWNERSHIP_RECHECK);
+        }
         SoftwareDefinitionStatus status = def.getStatus() == null ? new SoftwareDefinitionStatus() : def.getStatus();
         long generation = def.getMetadata().getGeneration() == null ? 0 : def.getMetadata().getGeneration();
         Duration next = REFRESH;

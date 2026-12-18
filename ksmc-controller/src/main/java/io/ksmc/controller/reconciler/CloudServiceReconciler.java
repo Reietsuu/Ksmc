@@ -51,6 +51,15 @@ import org.slf4j.LoggerFactory;
 
 /** Fait correspondre chaque {@link CloudService} à son Pod (et PVC si statique) et reflète son état réel. */
 public final class CloudServiceReconciler implements Reconciler<CloudService> {
+    static final java.time.Duration OWNERSHIP_RECHECK = java.time.Duration.ofSeconds(5);
+    private io.ksmc.controller.shard.Ownership ownership = io.ksmc.controller.shard.Ownership.ALL;
+
+    /** Controllers actifs en parallèle : ne traiter que les ressources de ce réplica. */
+    public CloudServiceReconciler withOwnership(io.ksmc.controller.shard.Ownership ownership) {
+        this.ownership = ownership;
+        return this;
+    }
+
     private static final Logger LOG = LoggerFactory.getLogger(CloudServiceReconciler.class);
     static final Duration WAIT = Duration.ofSeconds(10);
     static final Duration MAX_BACKOFF = Duration.ofMinutes(5);
@@ -105,6 +114,10 @@ public final class CloudServiceReconciler implements Reconciler<CloudService> {
 
     /** Réconciliation avec le Pod courant (séparée du contexte JOSDK pour les tests). */
     UpdateControl<CloudService> reconcile(CloudService svc, Pod pod) {
+        if (!ownership.owns(io.ksmc.controller.shard.Ownership.key("CloudService", svc.getMetadata().getName()))) {
+            // traité par un autre controller actif ; revérifié si la répartition change
+            return UpdateControl.<CloudService>noUpdate().rescheduleAfter(OWNERSHIP_RECHECK);
+        }
         CloudServiceStatus status = svc.getStatus() == null ? new CloudServiceStatus() : svc.getStatus();
         Phase before = status.phase;
         Duration reschedule = null;

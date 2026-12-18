@@ -56,6 +56,19 @@ public final class BridgeHub {
         this.clock = clock;
     }
 
+    private io.ksmc.controller.shard.Ownership ownership = io.ksmc.controller.shard.Ownership.ALL;
+    private boolean players = true;
+
+    /**
+     * Controllers actifs en parallèle : rapports des seuls services de ce réplica ; registre des joueurs tenu par le coordinateur
+     * seul ({@code players}).
+     */
+    public BridgeHub withOwnership(io.ksmc.controller.shard.Ownership ownership, boolean players) {
+        this.ownership = ownership;
+        this.players = players;
+        return this;
+    }
+
     /** Appelé quand la messagerie est prête : buckets et abonnements. */
     public void attach(NatsMessaging m) throws Exception {
         m.ensureBucket(BridgeSubjects.SERVICES_BUCKET, SERVICES_TTL);
@@ -63,11 +76,12 @@ public final class BridgeHub {
         m.connection().createDispatcher(msg -> {
             ServiceReport r = Wire.fromJson(new String(msg.getData(), StandardCharsets.UTF_8), ServiceReport.class);
             // NATS garantit que seul un service publie sur son sujet : c'est lui, et non le contenu, qui fait foi
-            if (Origin.isDirect(msg) && r != null && msg.getSubject().equals(BridgeSubjects.report(namespace, r.service))) {
+            if (Origin.isDirect(msg) && r != null && msg.getSubject().equals(BridgeSubjects.report(namespace, r.service))
+                    && ownership.owns(io.ksmc.controller.shard.Ownership.key("CloudService", r.service))) {
                 enqueue(r);
             }
         }).subscribe(BridgeSubjects.reports(namespace));
-        m.connection().createDispatcher(msg -> {
+        if (players) m.connection().createDispatcher(msg -> {
             PlayerInfo p = Wire.fromJson(new String(msg.getData(), StandardCharsets.UTF_8), PlayerInfo.class);
             String type = msg.getSubject().substring(msg.getSubject().lastIndexOf('.') + 1);
             if (Origin.isDirect(msg) && p != null && (msg.getSubject().equals(BridgeSubjects.playerEvent(namespace, p.proxy, type))
