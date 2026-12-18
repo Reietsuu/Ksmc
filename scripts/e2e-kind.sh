@@ -138,6 +138,9 @@ step "Procédure de test manuelle (docs/TESTING.md)"
 # Mot de passe admin déjà changé par les scénarios (ApiClient.ADMIN_PASSWORD).
 KSMC_PASSWORD=e2e-admin-password scripts/testing-md.sh
 
+step "Autoscaling avec KEDA"
+NAMESPACE="$NAMESPACE" KSMC_PASSWORD=e2e-admin-password scripts/e2e-keda.sh
+
 step "Haute disponibilité"
 # Place libérée avant d'installer la seconde instance (les CRDs, hors release, restent).
 kubectl -n "$NAMESPACE" delete mctask,mcsvc --all --timeout=180s >/dev/null

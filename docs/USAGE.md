@@ -199,6 +199,43 @@ stratégies, combinées : la cible est la plus grande de leurs propositions, bor
   (`desiredServices`, `observedFill`, `lastDecision`, `lastReason`, `lastScaleTime`).
 - Les tasks avec autoscaling sont réévaluées toutes les 10 s (en plus des changements de joueurs).
 
+### Autoscaling avec KEDA
+
+[KEDA](https://keda.sh) peut piloter une task : elle a la sous-ressource `scale` de Kubernetes, et `replicas` y est
+`minServiceCount`. KEDA règle donc le minimum ; `spec.autoscaling` peut toujours demander plus, jusqu'à `maxServiceCount`.
+
+- Mettre `maxReplicaCount` au plus à `maxServiceCount` : au-delà, Kubernetes refuse la modification.
+- `minReplicaCount: 0` arrête tous les services de la task quand la métrique est à zéro.
+- Source de la métrique : Prometheus (`ksmc_players{task="lobby"}`, voir [OBSERVABILITY.md](OBSERVABILITY.md)), ou l'API REST
+  de Ksmc avec un jeton (`metrics-api`, ci-dessous). Créer le jeton avec un compte qui n'a que `ksmc.task.read`.
+
+```yaml
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata: {name: ksmc-api, namespace: ksmc}
+spec:
+  secretTargetRef:
+    - {parameter: token, name: keda-ksmc-token, key: token}   # kubectl create secret generic keda-ksmc-token --from-literal=token=ksmc_…
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata: {name: lobby, namespace: ksmc}
+spec:
+  scaleTargetRef: {apiVersion: ksmc.io/v1alpha1, kind: ServiceTask, name: lobby}
+  minReplicaCount: 1
+  maxReplicaCount: 10          # ≤ maxServiceCount
+  triggers:
+    - type: metrics-api
+      authenticationRef: {name: ksmc-api}
+      metadata:
+        url: http://ksmc-controller.ksmc.svc:8080/api/v1/tasks/lobby
+        valueLocation: status.onlinePlayers
+        targetValue: "40"      # joueurs par service
+        authMode: bearer
+```
+
+La CI installe KEDA dans son cluster et vérifie cet exemple (`scripts/e2e-keda.sh`).
+
 ## Groupes (`ServiceGroup`, `mcgroup`)
 
 Un groupe partage une configuration (templates, options JVM, variables, propriétés, `podTemplate`) entre tasks.

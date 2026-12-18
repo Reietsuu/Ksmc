@@ -14,7 +14,7 @@ Un correctif urgent (sécurité, panne) sort tout de suite, dans une version `0.
 ## v0.12.0 — Plus grands réseaux
 
 - [x] **Plusieurs proxies pour les joueurs Bedrock**, chacun avec son adresse UDP ([réglages](USAGE.md#joueurs-bedrock-téléphone-console-windows)).
-- [ ] **Autoscaling sur des métriques externes** (KEDA).
+- [x] **Autoscaling sur des métriques externes** avec KEDA ([exemple](USAGE.md#autoscaling-avec-keda)).
 - [ ] **Traçage** OpenTelemetry des réconciliations et de l'API.
 - [x] **Sponge** (SpongeVanilla) dans le catalogue des logiciels, forwarding Velocity et BungeeCord compris ; pas encore de bridge.
 - [ ] **Snapshots de volumes** (CSI), quand le stockage du cluster les permet.
