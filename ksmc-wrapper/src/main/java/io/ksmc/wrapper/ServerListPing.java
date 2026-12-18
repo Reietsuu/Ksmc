@@ -13,11 +13,20 @@ final class ServerListPing {
     }
 
     static String ping(String host, int port, int timeoutMs) throws IOException {
+        return ping(host, port, timeoutMs, false);
+    }
+
+    /** Avec {@code proxyProtocol}, un en-tête PROXY v1 précède le handshake (Velocity, BungeeCord derrière un répartiteur). */
+    static String ping(String host, int port, int timeoutMs, boolean proxyProtocol) throws IOException {
         Socket socket = new Socket();
         try {
             socket.connect(new InetSocketAddress(host, port), timeoutMs);
             socket.setSoTimeout(timeoutMs);
             DataOutputStream out = new DataOutputStream(socket.getOutputStream());
+            if (proxyProtocol) {
+                out.write(("PROXY TCP4 127.0.0.1 127.0.0.1 " + socket.getLocalPort() + " " + port + "\r\n")
+                        .getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            }
             DataInputStream in = new DataInputStream(socket.getInputStream());
 
             ByteArrayOutputStream handshake = new ByteArrayOutputStream();
