@@ -19,7 +19,8 @@ Aucune grande nouveauté : cette version fige ce qui existe.
 - [x] **API REST, API des modules et des plugins figées** : plus de rupture avant une v2 ([règles](COMPATIBILITY.md)).
 - [ ] **Essais réels terminés** : client Java récent, client Bedrock, connexion unique dans un navigateur, sauvegarde vers un vrai
   compte S3.
-- [ ] **Mise à jour documentée et testée** depuis la dernière v0.x.
+- [x] **Mise à jour documentée et testée** depuis la dernière v0.x ([guide](INSTALL.md#de-la-v0x-à-la-v10)) : la CI essaie la
+  mise à jour depuis le dernier correctif de chaque version mineure.
 - [x] **Répartiteur Ksmc devant les proxies** (demandé) : chaque joueur va au proxy le moins rempli, jamais à un proxy qui s'arrête
   ([réglages](USAGE.md#répartiteur-ksmc-devant-les-proxies)).
 
