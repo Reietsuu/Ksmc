@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Multi-cluster (docs/MULTICLUSTER.md) sur deux clusters kind éphémères : A principal (NATS ouvert en NodePort, proxy), B membre
 # (NATS de A, lobby). Plages de Pods distinctes et routes entre les nœuds : adresses des Pods joignables d'un cluster à l'autre.
-# Vérifie que le lobby de B démarre (jeton de son Pod accepté par A via B), que le proxy de A l'enregistre et le joint.
+# Vérifie que le lobby de B démarre (jeton de son Pod accepté par A via B), que le proxy de A l'enregistre, et qu'un joueur (bot,
+# protocole 1.8) entré par le proxy de A arrive sur le lobby de B.
 # Usage : scripts/e2e-multicluster.sh [--keep]
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -12,6 +13,8 @@ NS=ksmc
 A=ksmc-mc-a; B=ksmc-mc-b
 scripts/tools.sh >/dev/null
 export PATH="$ROOT/.tools/bin:$PATH"
+# Kubeconfig à part : les contextes des deux clusters n'entrent pas dans ~/.kube/config.
+export KUBECONFIG="$ROOT/.tools/kubeconfig-mc"
 
 step() { printf '\n\033[1;34m==> Multi-cluster : %s\033[0m\n' "$*"; }
 ka() { kubectl --context "kind-$A" -n "$NS" "$@"; }
@@ -48,7 +51,7 @@ step "Images"
 ./gradlew -q :ksmc-controller:installDist :ksmc-wrapper:jar
 docker build -q -f docker/controller.Dockerfile -t "ghcr.io/reietsuu/ksmc-controller:$TAG" . >/dev/null
 images=("ghcr.io/reietsuu/ksmc-controller:$TAG")
-for java in 21 25; do
+for java in 8 21 25; do
   docker build -q -f docker/runtime.Dockerfile --build-arg JAVA_VERSION="$java" -t "ghcr.io/reietsuu/ksmc-runtime:$TAG-java$java" . >/dev/null
   images+=("ghcr.io/reietsuu/ksmc-runtime:$TAG-java$java")
 done
@@ -97,7 +100,7 @@ kind: ServiceTask
 metadata: {name: mcb-lobby}
 spec:
   environment: server
-  software: {name: paper, version: latest}
+  software: {name: paper, version: "1.8.8"}
   memoryMb: 1024
   minServiceCount: 1
   fallback: {enabled: true, priority: 10}
@@ -110,4 +113,11 @@ registered() { ka logs mca-proxy-1 -c server | grep -q "serveur ajouté : mcb-lo
 until_ok 120 "le proxy de A n'a pas enregistré le lobby de B ($address)" registered
 reach() { ka exec mca-proxy-1 -c server -- bash -c "timeout 5 bash -c '</dev/tcp/${address%:*}/${address#*:}'"; }
 until_ok 60 "le proxy de A ne joint pas le lobby de B" reach
-echo "Multi-cluster : lobby de B ($address) accepté par le NATS de A, enregistré et joint par le proxy de A"
+
+step "Un joueur entre par A et arrive dans B"
+kind get kubeconfig --name "$A" > "$ROOT/.tools/kubeconfig-mc-a"
+KUBECONFIG="$ROOT/.tools/kubeconfig-mc-a" KSMC_NAMESPACE="$NS" KSMC_MULTICLUSTER_PROXY=mca-proxy-1 \
+  ./gradlew -q :ksmc-e2e:test -Pe2e -Pe2eOnly=MultiClusterE2eTest --rerun-tasks || fail "le joueur n'est pas arrivé dans B"
+joined() { kb logs mcb-lobby-1 -c server | grep -q "Voyageur.* logged in"; }
+until_ok 30 "le lobby de B n'a pas vu le joueur" joined
+echo "Multi-cluster : lobby de B ($address) accepté par le NATS de A, enregistré par le proxy de A ; un joueur entré par A y joue"
