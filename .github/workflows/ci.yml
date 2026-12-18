@@ -27,6 +27,9 @@ jobs:
       - name: Build + tests
         # moddedClasses : met aussi en cache les dépendances des essais Fabric/NeoForge (testcontainers…)
         run: ./gradlew build checkCrds :ksmc-e2e:moddedClasses --stacktrace
+      # une version de release (avec tiret), comme à la publication : noms des bridges dans l'image du controller
+      - name: Distribution avec une version de release
+        run: ./gradlew -q :ksmc-controller:installDist -PksmcVersion=0.0.0-rc.0
       - name: Rapports de tests
         if: failure()
         uses: actions/upload-artifact@v7
