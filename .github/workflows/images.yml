@@ -25,7 +25,11 @@ jobs:
         with: {distribution: temurin, java-version: "25"}
       - uses: gradle/actions/setup-gradle@v5
         with: {cache-read-only: true}
-      - run: ./gradlew :ksmc-controller:installDist :ksmc-cli:installDist :ksmc-wrapper:jar
+      # sur un tag, la version de la release (celle des bridges intégrés à l'image), comme dans release.yml
+      - run: |
+          args=()
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then args=(-PksmcVersion="${GITHUB_REF_NAME#v}"); fi
+          ./gradlew "${args[@]}" :ksmc-controller:installDist :ksmc-cli:installDist :ksmc-wrapper:jar
       # Archive tar : un artefact ne garde pas les droits d'exécution.
       - run: tar -cf programmes.tar ksmc-controller/build/install ksmc-cli/build/install ksmc-wrapper/build/libs
       - uses: actions/upload-artifact@v7
