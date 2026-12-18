@@ -68,7 +68,7 @@ public final class GitBuild {
         }
         String cmd = command.trim().isEmpty() ? defaultCommand(src) : command;
         if (cmd == null) {
-            Log.warn("aucune commande de construction (ni gradlew ni pom.xml) : renseigner params.command");
+            Log.warn("aucune commande de construction (ni gradlew ni mvnw) : renseigner params.command");
             return 1;
         }
         Log.info("construction : " + cmd);
@@ -94,8 +94,8 @@ public final class GitBuild {
         if (new File(src, "gradlew").isFile()) {
             return "sh ./gradlew build -x test --no-daemon";
         }
-        if (new File(src, "pom.xml").isFile()) {
-            return "mvn -B -DskipTests package";
+        if (new File(src, "mvnw").isFile()) {
+            return "sh ./mvnw -B -DskipTests package";
         }
         return null;
     }

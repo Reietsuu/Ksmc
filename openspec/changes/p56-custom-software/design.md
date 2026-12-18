@@ -15,7 +15,7 @@
 ## Résolveur `git`
 
 - Paramètres : `url` (requis), `ref` (modèle, défaut `{version}`), `versions` (liste, la première = `latest`),
-  `command` (défaut : `sh ./gradlew build -x test --no-daemon` si `gradlew`, sinon `mvn -B -DskipTests package`),
+  `command` (défaut : `sh ./gradlew build -x test --no-daemon` si `gradlew`, sinon `sh ./mvnw -B -DskipTests package` si `mvnw` ; l'image de build n'a que JDK + git),
   `artifact` (glob relatif, défaut `build/libs/*.jar`, le plus gros fichier hors `-sources`/`-javadoc` est gardé),
   `secretRef`, `memory` (limite du Job, défaut `3Gi` ; un fork Paper avec paperweight demande ~6Gi).
 - La version demandée reste une version Minecraft (choix de Java inchangé) ; la ref git en dérive par le modèle.

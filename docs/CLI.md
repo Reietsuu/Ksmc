@@ -47,7 +47,7 @@ Chaque commande a son aide : `ksmc <commande> --help`.
 | `template` | `list`, `get`, `apply -f`, `edit`, `delete` ; fichiers : `ls`, `cat`, `put`, `rm`, `push`, `pull` |
 | `service` | `list [-t task]`, `get`, `stop`, `start`, `restart`, `cmd`, `console`, `logs [-f] [-p] [--last-failure]`, `deploy`, `apply -f`, `delete` |
 | `player` | `list`, `get`, `send (--task / --service)`, `kick`, `msg`, `title` |
-| `software` | `list`, `get`, `apply -f`, `edit`, `delete` |
+| `software` | `list`, `get`, `apply -f`, `edit`, `delete`, `upload`, `uploads`, `rm-upload`, `rebuild` |
 | `module` | `list`, `get`, `install`, `config`, `enable`, `disable`, `remove`, `apply -f` |
 | `user` | `list`, `create`, `delete`, `roles`, `passwd`, `role-list`, `role-set`, `me` |
 | `token` | `list [--all]`, `create [--days]`, `revoke` |
@@ -75,6 +75,10 @@ ksmc template ls lobby/default
 ksmc template put lobby/default server.properties ./server.properties
 ksmc template push lobby/default ./mon-template     # dossier, .zip ou .tar.gz (--merge pour fusionner)
 ksmc template pull lobby/default ./copie
+
+ksmc software upload mon-spigot 1.21.4 ./spigot-1.21.4.jar   # JAR compilé chez soi (résolveur upload)
+ksmc software uploads mon-spigot
+ksmc software rebuild mon-fork 1.21.4          # reconstruire un fork git après un push sur sa branche
 
 ksmc player send Steve --task bedwars
 ksmc module install hello --store modules/hello.jar -c greeting=Bonjour

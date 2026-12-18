@@ -562,6 +562,8 @@ kubectl get mcsw paper -o jsonpath='{.status.versions}'
 | `jenkins` | artefact d'un job Jenkins (`url`, `artifact`) | `latest`, numéro de build |
 | `jenkins` avec `lines` | Pufferfish (un job par version de Minecraft) | `latest`, `1.21`, `1.21@39` (build) |
 | `url` | n'importe quel JAR | modèle `https://…/{version}.jar` |
+| `upload` | JAR envoyé au controller (Spigot compilé chez soi, fork) | versions envoyées, `latest` = la dernière envoyée |
+| `git` | fork construit depuis son dépôt (une fois par ref, dans un Job) | celles de `versions`, ou toute version dont la ref existe |
 
 La version de Java est choisie automatiquement (8 jusqu'à 1.16.5, 17 jusqu'à 1.20.4, 21 jusqu'à 1.21.x,
 25 pour 26.x) ou imposée par la source (PaperMC) ; l'image runtime correspondante est
@@ -583,6 +585,63 @@ spec:
       versions: "1.21.4"
   javaVersions: [{minecraft: "1.20.5+", java: 21}]
 ```
+
+### Son propre Spigot ou un fork
+
+Le champ `family` dit à Ksmc ce que le logiciel est (`spigot`, `paper`, `velocity`...) : il choisit la configuration réseau
+et le bridge. Un fork de Paper garde `family: paper`, un Spigot modifié `family: spigot`.
+
+**JAR compilé chez soi** (résolveur `upload`) : rien à héberger, le JAR va dans le stockage du controller.
+
+```yaml
+apiVersion: ksmc.io/v1
+kind: SoftwareDefinition
+metadata: {name: mon-spigot}
+spec:
+  environment: server
+  family: spigot
+  resolver: {type: upload}
+  javaVersions: [{minecraft: "1.20.5+", java: 21}]
+```
+
+```bash
+ksmc software upload mon-spigot 1.21.4 ./spigot-1.21.4.jar   # renvoyer la même version remplace le JAR
+ksmc software uploads mon-spigot
+```
+
+Une task utilise ensuite `software: {name: mon-spigot, version: 1.21.4}` (ou `latest`, la dernière version envoyée).
+Les services déjà démarrés gardent leur JAR ; les suivants prennent le nouveau.
+
+**Fork construit depuis git** (résolveur `git`) : un Job (image JDK + git) clone le dépôt, lance la construction et garde
+le JAR. La construction n'a lieu qu'une fois par ref ; les services attendent en phase `Preparing`.
+
+```yaml
+apiVersion: ksmc.io/v1
+kind: SoftwareDefinition
+metadata: {name: mon-fork}
+spec:
+  environment: server
+  family: paper
+  resolver:
+    type: git
+    params:
+      url: https://github.com/moi/mon-fork.git
+      ref: "ver/{version}"            # branche, tag ou commit ; défaut {version}
+      versions: "1.21.4"               # la première = latest
+      command: "sh ./gradlew applyPatches createMojmapPaperclipJar --no-daemon"
+      artifact: "build/libs/*-paperclip-*.jar"   # glob ; défaut build/libs/*.jar (le plus gros, hors sources/javadoc)
+      memory: 6Gi                      # limite du Job (défaut 3Gi ; paperweight en demande davantage)
+      secretRef: git-cred              # dépôt privé : Secret avec username / password (jeton)
+  javaVersions: [{minecraft: "1.20.5+", java: 21}]
+```
+
+Sans `command` : `sh ./gradlew build -x test --no-daemon` si le dépôt a un `gradlew`, sinon `sh ./mvnw -B -DskipTests package` si le dépôt a un `mvnw` (l'image de build n'a pas Maven : pour `mvn` ou
+un autre outil, l'installer dans `command`).
+Le Secret se crée dans le namespace de Ksmc :
+`kubectl create secret generic git-cred --from-literal=username=moi --from-literal=password=<jeton>`.
+Une branche qui avance n'est pas reconstruite d'elle-même : `ksmc software rebuild mon-fork 1.21.4` (un tag par version
+évite la question). Changer l'URL, la ref, la commande ou l'artefact donne un nouvel artefact. Logs : `kubectl logs job/ksmc-build-…`
+(nom dans le statut du service). La construction a 1 h au plus.
 
 ## Templates (`ServiceTemplate`, `mctpl`)
 

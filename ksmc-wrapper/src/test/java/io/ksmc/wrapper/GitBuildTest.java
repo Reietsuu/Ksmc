@@ -34,7 +34,7 @@ class GitBuildTest {
         work.mkdirs();
         String cmd = "mkdir -p build/libs && printf abcdef > build/libs/fork-1.0.jar && printf abcdefghij > build/libs/fork-1.0-sources.jar"
                 + " && printf ab > build/libs/fork-1.0-small.jar";
-        int code = GitBuild.run(work, repo.toURI().toString(), "ver/1.21.4", cmd, "");
+        int code = GitBuild.run(work, "file://" + repo.getAbsolutePath(), "ver/1.21.4", cmd, "");
         assertThat(code).isZero();
         assertThat(new String(Files.readAllBytes(new File(work, "out/server.jar").toPath()), "UTF-8")).isEqualTo("abcdef");
     }
@@ -44,10 +44,10 @@ class GitBuildTest {
         File repo = repo();
         File work = tmp.resolve("work").toFile();
         work.mkdirs();
-        assertThat(GitBuild.run(work, repo.toURI().toString(), "ver/9.9", "true", "")).isNotZero();
+        assertThat(GitBuild.run(work, "file://" + repo.getAbsolutePath(), "ver/9.9", "true", "")).isNotZero();
         File work2 = tmp.resolve("work2").toFile();
         work2.mkdirs();
-        assertThat(GitBuild.run(work2, repo.toURI().toString(), "ver/1.21.4", "true", "")).isNotZero();
+        assertThat(GitBuild.run(work2, "file://" + repo.getAbsolutePath(), "ver/1.21.4", "true", "")).isNotZero();
         assertThat(GitBuild.defaultCommand(work2)).isNull();
     }
 }
