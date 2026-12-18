@@ -83,7 +83,7 @@ public final class ServiceSoftware {
             };
         }
         ArtifactPlan.BuildJob job = (ArtifactPlan.BuildJob) plan;
-        BuildJobRunner.Status s = builds.ensure(namespace, job);
+        BuildJobRunner.Status s = builds.ensure(namespace, job, BuildJobRunner.Options.of(setup.definition()));
         return switch (s.state()) {
             case READY -> new ArtifactStatus(Availability.READY, null);
             case BUILDING -> new ArtifactStatus(Availability.WAITING, s.message());

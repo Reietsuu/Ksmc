@@ -32,7 +32,7 @@ public final class SoftwareCatalog {
         this.clock = clock;
         for (SoftwareResolver r : List.of(new UrlResolver(), new PaperMcResolver(), new PurpurResolver(), new SpongeResolver(), new JenkinsResolver(), new GitHubReleasesResolver(),
                 new FabricMetaResolver(), new ForgeInstallerResolver(), new NeoForgeInstallerResolver(),
-                new BuildToolsResolver())) {
+                new BuildToolsResolver(), new GitResolver())) {
             register(r);
         }
     }
@@ -64,7 +64,11 @@ public final class SoftwareCatalog {
         if (cached != null && cached.expires().isAfter(now)) {
             return cached.value();
         }
-        ResolvedSoftware resolved = resolverFor(def).resolve(def, version, context);
+        SoftwareResolver resolver = resolverFor(def);
+        ResolvedSoftware resolved = resolver.resolve(def, version, context);
+        if (resolver instanceof UploadResolver) {
+            return resolved; // lecture locale du stockage : un nouvel envoi doit être vu tout de suite
+        }
         cache.put(key, new Cached(resolved, now.plus(CACHE_TTL)));
         return resolved;
     }

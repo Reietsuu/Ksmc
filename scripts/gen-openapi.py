@@ -95,6 +95,16 @@ paths["/api/v1/templates/{template}/files/{file}"] = {"get": op("Lire un fichier
     "delete": op("Supprimer un fichier ou un dossier", "ksmc.template.write", ok="204", params=[TP, FP], tag="template-files")}
 paths["/api/v1/templates/{template}/archive"] = {"get": op("Télécharger en ZIP", "ksmc.template.read", params=[TP], tag="template-files"),
     "put": op("Téléverser un ZIP / tar.gz (remplace ; ?mode=merge pour fusionner)", "ksmc.template.write", params=[TP, p("mode", "query")], tag="template-files")}
+SNAP = p("snapshot", desc="nom donné par la liste, ex. survie-1-20261217-030000")
+paths["/api/v1/services/{name}/snapshots"] = {"get": op("Snapshots CSI du volume d'un service statique, du plus récent au plus ancien", "ksmc.service.read", params=[NAME], tag="services"),
+    "post": op("Prendre un snapshot maintenant (asynchrone : écritures suspendues, résultat dans les événements du service)", "ksmc.service.backup", ok="202", params=[NAME], tag="services")}
+paths["/api/v1/services/{name}/snapshots/{snapshot}"] = {"delete": op("Supprimer un snapshot", "ksmc.service.backup", ok="204", params=[NAME, SNAP], tag="services")}
+paths["/api/v1/services/{name}/snapshots/{snapshot}/restore"] = {"post": op("Restaurer un snapshot : le service s'arrête, son volume est recréé depuis le snapshot, puis il redémarre", "ksmc.service.backup", ok="202", params=[NAME, SNAP], tag="services")}
+VP = p("version")
+paths["/api/v1/software/{name}/uploads"] = {"get": op("JAR envoyés d'un logiciel de résolveur upload (version, taille, date)", "ksmc.software.read", params=[NAME], tag="software")}
+paths["/api/v1/software/{name}/uploads/{version}"] = {"put": op("Envoyer le JAR d'une version (corps brut ; remplace)", "ksmc.software.write", ok="201", params=[NAME, VP], tag="software"),
+    "delete": op("Supprimer le JAR d'une version", "ksmc.software.write", ok="204", params=[NAME, VP], tag="software")}
+paths["/api/v1/software/{name}/rebuild/{version}"] = {"post": op("Oublier l'artefact en cache : reconstruit ou retéléchargé au prochain service", "ksmc.software.write", ok="202", params=[NAME, VP], tag="software")}
 paths["/api/v1/events"] = {"get": op("Événements (WebSocket)", "ksmc.event.read", params=[p("type", "query"), p("task", "query"), p("environment", "query"), p("since", "query"), p("access_token", "query")], ok="101", desc="Switching Protocols", tag="events")}
 paths["/api/v1/events/stream"] = {"get": op("Événements (Server-Sent Events, reprise par Last-Event-ID)", "ksmc.event.read", params=[p("type", "query"), p("task", "query"), p("environment", "query"), p("since", "query")], tag="events")}
 paths["/api/v1/audit"] = {"get": op("Journal d'audit (plus récent d'abord)", "ksmc.audit.read", params=[p("user", "query"), p("action", "query"), p("target", "query"), p("limit", "query")], tag="audit")}

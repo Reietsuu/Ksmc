@@ -10,6 +10,7 @@ DELETE /api/v1/services/{name}
 DELETE /api/v1/services/{name}/backups/{id}
 DELETE /api/v1/services/{name}/snapshots/{snapshot}
 DELETE /api/v1/software/{name}
+DELETE /api/v1/software/{name}/uploads/{version}
 DELETE /api/v1/tasks/{name}
 DELETE /api/v1/templates/{name}
 DELETE /api/v1/templates/{template}/files/{file}
@@ -46,6 +47,7 @@ GET /api/v1/services/{name}/logs
 GET /api/v1/services/{name}/snapshots
 GET /api/v1/software
 GET /api/v1/software/{name}
+GET /api/v1/software/{name}/uploads
 GET /api/v1/tasks
 GET /api/v1/tasks/{name}
 GET /api/v1/templates
@@ -87,6 +89,7 @@ POST /api/v1/services/{name}/snapshots/{snapshot}/restore
 POST /api/v1/services/{name}/start
 POST /api/v1/services/{name}/stop
 POST /api/v1/software
+POST /api/v1/software/{name}/rebuild/{version}
 POST /api/v1/tasks
 POST /api/v1/tasks/{name}/maintenance
 POST /api/v1/tasks/{name}/start
@@ -99,6 +102,7 @@ PUT /api/v1/modules/{name}
 PUT /api/v1/roles/{name}
 PUT /api/v1/services/{name}
 PUT /api/v1/software/{name}
+PUT /api/v1/software/{name}/uploads/{version}
 PUT /api/v1/tasks/{name}
 PUT /api/v1/templates/{name}
 PUT /api/v1/templates/{template}/archive

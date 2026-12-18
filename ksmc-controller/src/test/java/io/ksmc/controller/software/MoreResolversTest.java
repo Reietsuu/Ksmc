@@ -8,6 +8,7 @@ import io.ksmc.api.model.SoftwareDefinition;
 import io.ksmc.api.spi.ArtifactPlan;
 import io.ksmc.api.spi.ResolvedSoftware;
 import io.ksmc.api.spi.SoftwareResolver;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class MoreResolversTest {
@@ -197,5 +198,36 @@ class MoreResolversTest {
         assertThat(((ArtifactPlan.BuildJob) res.plan()).javaArgs()).contains("--rev", "1.8.8");
         assertThat(((ArtifactPlan.BuildJob) res.plan()).jdk()).as("BuildTools compile : image JDK").isTrue();
         assertThatThrownBy(() -> r.resolve(d, "1.99", ctx)).isInstanceOf(SoftwareResolver.VersionNotFoundException.class);
+    }
+
+    @Test
+    void gitBuildsTheRefDerivedFromTheVersion() throws Exception {
+        GitResolver r = new GitResolver();
+        SoftwareDefinition d = ResolversTest.def("mon-fork", "{type: git, params: {url: 'https://example.org/fork.git', "
+                + "ref: 'ver/{version}', versions: '1.21.4, 1.20.6', command: 'sh ./gradlew createMojmapPaperclipJar'}}");
+        d.getSpec().javaVersions = List.of(rule("1.20.5+", 21));
+        assertThat(r.versions(d, null)).containsExactly("1.21.4", "1.20.6");
+        ResolvedSoftware res = r.resolve(d, "latest", null);
+        assertThat(res.version()).isEqualTo("1.21.4");
+        assertThat(res.build()).isEqualTo("ver/1.21.4");
+        ArtifactPlan.BuildJob plan = (ArtifactPlan.BuildJob) res.plan();
+        assertThat(plan.jdk()).isTrue();
+        assertThat(plan.javaVersion()).isEqualTo(21);
+        assertThat(plan.javaArgs()).containsExactly("-cp", BuildJobRunner.WRAPPER_JAR, GitResolver.MAIN,
+                "https://example.org/fork.git", "ver/1.21.4", "sh ./gradlew createMojmapPaperclipJar", "");
+        assertThat(plan.outputDir()).isEqualTo("out");
+        // Une autre commande change la clé : pas de vieil artefact servi après un changement de définition.
+        SoftwareDefinition other = ResolversTest.def("mon-fork", "{type: git, params: {url: 'https://example.org/fork.git', "
+                + "ref: 'ver/{version}', versions: '1.21.4'}}");
+        assertThat(r.resolve(other, "1.21.4", null).plan().cacheKey()).isNotEqualTo(plan.cacheKey());
+        assertThatThrownBy(() -> r.resolve(d, "../x", null)).isInstanceOf(SoftwareResolver.VersionNotFoundException.class);
+        assertThatThrownBy(() -> r.resolve(ResolversTest.def("x", "{type: git}"), "1.21.4", null)).isInstanceOf(java.io.IOException.class);
+    }
+
+    private static io.ksmc.api.model.SoftwareDefinitionSpec.JavaVersionRule rule(String mc, int java) {
+        var rule = new io.ksmc.api.model.SoftwareDefinitionSpec.JavaVersionRule();
+        rule.minecraft = mc;
+        rule.java = java;
+        return rule;
     }
 }

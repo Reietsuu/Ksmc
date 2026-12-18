@@ -64,6 +64,7 @@ public final class KsmcWorker {
         ArtifactStorage storage = s3.isPresent() ? new S3ArtifactStorage(s3.get(), clock) : new FileArtifactStorage(Path.of(config.dataDir()));
         HttpClient httpClient = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build();
         SoftwareCatalog catalog = new SoftwareCatalog(new JdkResolverContext(), clock);
+        catalog.register(new io.ksmc.controller.software.UploadResolver(storage));
         ServiceSoftware software = new ServiceSoftware(client, catalog, new ArtifactCache(storage, httpClient),
                 new BuildJobRunner(client, storage, config), config);
         EventRecorder events = new EventRecorder(client);

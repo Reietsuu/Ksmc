@@ -48,6 +48,9 @@ class OpenApiDocsTest {
                 new ActionApi(client, "test", commands, players, audit),
                 new ResourceApi(client, "test", players, audit),
                 new TemplateFilesApi(storage, audit),
+                new SoftwareArtifactsApi(client, "test", storage,
+                        new io.ksmc.controller.software.SoftwareCatalog(new io.ksmc.controller.software.JdkResolverContext(), clock),
+                        audit),
                 new BackupApi(client, "test", new io.ksmc.controller.backup.BackupManager(client, storage, commands::send,
                         new io.ksmc.controller.reconciler.EventRecorder(client), ok -> { }, clock), audit),
                 new NetworkBackupApi(new io.ksmc.controller.backup.NetworkBackups(client, "test", storage, tmp, ok -> { }, () -> { },
@@ -104,7 +107,7 @@ class OpenApiDocsTest {
     void everyDocumentedOperationIsARealRoute() {
         JsonNode paths = json(api.call("GET", "/api/v1/openapi.json", null, null)).get("paths");
         Map<String, String> samples = Map.of("{name}", "lobby", "{id}", "hello", "{player}", "Steve",
-                "{template}", "lobby/default", "{file}", "server.properties", "{snapshot}", "lobby-20261217-030000");
+                "{template}", "lobby/default", "{file}", "server.properties", "{snapshot}", "lobby-20261217-030000", "{version}", "1.21.4");
         List<String> missing = new ArrayList<>();
         int checked = 0;
         for (var path = paths.fields(); path.hasNext(); ) {
