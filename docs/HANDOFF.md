@@ -4,9 +4,9 @@ Dernière mise à jour : 2026-12-19
 
 ## Où en est le projet
 
-- **p57 client Java de l'API REST** (demandé le 2026-12-19) : PR #111, module `ksmc-client` (Java 8, Gson), toutes les
-  opérations de `api/rest-v1.txt` (test de couverture), e2e `KsmcClientE2eTest` dans la partie `procedures`. À merger dès
-  la CI verte, puis archiver p57. Rejoint la v1.1.0.
+- **p57 client Java de l'API REST** (demandé le 2026-12-19) : mergé (#111) et archivé. Module `ksmc-client` (Java 8, Gson),
+  toutes les opérations de `api/rest-v1.txt` (test de couverture), e2e `KsmcClientE2eTest` (partie `procedures`). Rejoint la
+  v1.1.0. L'étape HA de `procedures` a échoué une fois (2e replica pas prête à temps) puis passé en relance : passager.
 - Machine du propriétaire (2026-12-19) : module `signs` activé (révision Helm 6), mot de passe admin changé par le
   propriétaire, accès au dashboard depuis son PC par tunnel SSH (`ssh -N -L 18080:localhost:8080`).
 
