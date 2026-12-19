@@ -5,6 +5,7 @@ plugins {
 dependencies {
     testImplementation(project(":ksmc-api"))
     testImplementation(project(":ksmc-messaging-nats"))
+    testImplementation(project(":ksmc-client"))
     testImplementation(libs.logback)
 }
 

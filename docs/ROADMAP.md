@@ -41,6 +41,8 @@ Demandé par le propriétaire. Ne change rien à la v1.0.0 en cours d'essai.
   `gateway.shield` (TCPShield ou plages au choix), activables séparément ([réglages](USAGE.md#répartiteur-ksmc-devant-les-proxies)).
 - [x] **Son propre Spigot ou un fork** : JAR compilé chez soi envoyé au controller (`upload`) ou fork construit depuis son
   dépôt git (`git`) ([réglages](USAGE.md#son-propre-spigot-ou-un-fork)).
+- [x] **Client Java de l'API REST** (demandé) : bibliothèque `ksmc-client` (Java 8+, toutes les opérations de `/api/v1`,
+  session renouvelée seule, flux d'événements) ([guide](API.md#client-java)).
 
 **Terminé quand** : l'essai de charge passe avec des workers, et un réseau sur deux clusters kind accueille un joueur passé de l'un à l'autre.
 

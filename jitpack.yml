@@ -2,4 +2,4 @@
 jdk:
   - openjdk21
 install:
-  - ./gradlew -q :ksmc-wire:publishToMavenLocal :ksmc-api:publishToMavenLocal :ksmc-plugin-api:publishToMavenLocal -PksmcVersion=$VERSION
+  - ./gradlew -q :ksmc-wire:publishToMavenLocal :ksmc-api:publishToMavenLocal :ksmc-plugin-api:publishToMavenLocal :ksmc-client:publishToMavenLocal -PksmcVersion=$VERSION
