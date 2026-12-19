@@ -1,7 +1,8 @@
 # java-rest-client Specification
 
 ## Purpose
-TBD - created by archiving change p57-java-rest-client. Update Purpose after archive.
+Permettre à du code Java (bot, outil, plugin, de Java 8 à aujourd'hui) d'appeler toute l'API REST du controller sans
+écrire les requêtes HTTP, la connexion ni le renouvellement de session.
 
 ## Requirements
 
