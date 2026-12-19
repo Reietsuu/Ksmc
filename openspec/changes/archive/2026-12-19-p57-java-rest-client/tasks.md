@@ -4,4 +4,4 @@
 - [x] 1.2 Toutes les opérations de `/api/v1`, test de couverture contre `api/rest-v1.txt`
 - [x] 1.3 Événements SSE (reprise), console et événements WebSocket (Java 11+) ; tests
 - [x] 1.4 e2e `KsmcClientE2eTest` ; docs (`API.md`), feuille de route
-- [ ] 1.5 CI verte
+- [x] 1.5 CI verte
