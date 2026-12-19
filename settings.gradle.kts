@@ -54,6 +54,7 @@ include(
     "ksmc-wrapper",
     "ksmc-messaging-nats",
     "ksmc-plugin-api",
+    "ksmc-client",
     "ksmc-bridge-common",
     "ksmc-bridge-velocity",
     "ksmc-bridge-bungee",

@@ -1,8 +1,14 @@
 # Handoff (état de reprise)
 
-Dernière mise à jour : 2026-12-18
+Dernière mise à jour : 2026-12-19
 
 ## Où en est le projet
+
+- **p57 client Java de l'API REST** (demandé le 2026-12-19) : PR #111, module `ksmc-client` (Java 8, Gson), toutes les
+  opérations de `api/rest-v1.txt` (test de couverture), e2e `KsmcClientE2eTest` dans la partie `procedures`. À merger dès
+  la CI verte, puis archiver p57. Rejoint la v1.1.0.
+- Machine du propriétaire (2026-12-19) : module `signs` activé (révision Helm 6), mot de passe admin changé par le
+  propriétaire, accès au dashboard depuis son PC par tunnel SSH (`ssh -N -L 18080:localhost:8080`).
 
 - **p55 et p56** mergés (#102, #109) et archivés. Tous les objectifs de la v1.1.0 sont faits ; elle sort après la v1.0.0 finale.
   À essayer par le propriétaire : un vrai fork Paper (paperweight, ~6Gi) depuis git.

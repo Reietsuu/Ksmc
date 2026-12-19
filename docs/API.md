@@ -18,6 +18,60 @@ KSMC=http://localhost:8080
 
 Les blocs marqués `# e2e` sont exécutés tels quels par le scénario e2e `RestApiE2eTest`.
 
+## Client Java
+
+La bibliothèque `io.ksmc:ksmc-client` (Java 8 et plus, seule dépendance Gson) appelle toute l'API sans écrire les
+requêtes : une méthode par opération, session ouverte et renouvelée seule, erreurs levées en `KsmcApiException`
+(`status()`, `code()`, `details()`). Dépôts Maven : voir [MODULES.md](MODULES.md#dépendances-maven) ; dans un plugin, la
+déclarer en `implementation` et l'inclure dans le JAR (Gson est déjà fourni par Spigot, BungeeCord et Velocity).
+
+```java
+KsmcClient ksmc = KsmcClient.builder("http://localhost:8080")
+        .token("ksmc_...")                    // jeton d'API ; ou .credentials("admin", "mot de passe")
+        .build();
+
+for (JsonObject s : ksmc.services().listAll()) {   // ressources : forme Kubernetes (metadata, spec, status)
+    System.out.println(KsmcJson.name(s) + " " + KsmcJson.phase(s));
+}
+ksmc.services().command("lobby-1", "say Bonjour");
+ksmc.tasks().patch("lobby", JsonParser.parseString("{\"spec\":{\"minServices\":2}}").getAsJsonObject());
+ksmc.players().sendToTask("Notch", "bedwars");
+ksmc.templates().writeFile("lobby/default", "plugins/MonPlugin/config.yml", Body.of(Paths.get("config.yml")));
+
+try {
+    ksmc.services().delete("lobby-1");
+} catch (KsmcApiException e) {
+    System.out.println(e.code() + " : " + e.apiMessage()); // Forbidden : permission manquante...
+}
+```
+
+| Partie | Contenu |
+|---|---|
+| `services()`, `tasks()`, `templates()`, `groups()`, `modules()`, `software()` | `list`, `listAll`, `get`, `exists`, `create`, `replace`, `patch` (avec `If-Match` facultatif), `delete` |
+| `services()` | `start`, `stop`, `restart`, `command`, `deploy`, `logs`, `lastLog`, `console`, sauvegardes et snapshots |
+| `tasks()` | `maintenance`, `start` (services en plus) |
+| `templates()` | fichiers (`files`, `readFile`, `writeFile`, `renameFile`, `deleteFile`) et archives, désignés par le chemin de stockage (`lobby/default`) |
+| `software()` | `uploads`, `upload`, `deleteUpload`, `rebuild` |
+| `players()` | `list`, `get`, `kick`, `message`, `sendToService`, `sendToTask`, `title` |
+| `auth()`, `accounts()`, `roles()` | session, mot de passe, jetons d'API, comptes, rôles |
+| `backups()` | sauvegardes du réseau entier |
+| `events()` | `stream` (SSE, reconnexion et reprise sans perte), `socket` (WebSocket) |
+| `admin()` | audit, niveaux de log, permissions, description OpenAPI |
+
+Routes propres à un module : `ksmc.request("GET", "/api/v1/modules/<id>/...", null, null)`.
+
+```java
+Subscription sub = ksmc.events().stream(EventFilter.all().type("service.*"),
+        event -> System.out.println(event.get("type").getAsString()));
+// ...
+sub.close();
+```
+
+Java 11 et plus : transport `java.net.http`, console (`services().console(...)`) et `events().socket(...)` en WebSocket.
+Java 8 à 10 : `HttpURLConnection`, sans WebSocket (`UnsupportedOperationException`) : `events().stream` pour les
+événements, `services().logs` et `services().command` pour la console. Un test vérifie que chaque opération de
+`api/rest-v1.txt` a sa méthode : une opération nouvelle de l'API arrive dans le client dans la même version.
+
 ## Authentification
 
 ### Première connexion

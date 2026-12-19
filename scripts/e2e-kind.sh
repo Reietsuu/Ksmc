@@ -18,7 +18,7 @@ KEEP=false; SKIP_BUILD=false; PART=all
 # a son cluster, et sa compilation (BuildTools) prend plusieurs minutes.
 ONLY_RESEAU=NetworkAcceptanceE2eTest,MultiProxyE2eTest,WatchdogE2eTest
 ONLY_PROXIES=BedrockE2eTest,BridgeNetworkingE2eTest,AutoscalingE2eTest
-ONLY_PROCEDURES=RestApiE2eTest
+ONLY_PROCEDURES=RestApiE2eTest,KsmcClientE2eTest
 while [[ $# -gt 0 ]]; do
   arg=$1; shift
   case "$arg" in

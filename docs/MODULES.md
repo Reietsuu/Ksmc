@@ -20,6 +20,7 @@ Les bibliothèques sont publiées à chaque version (`vX.Y.Z`) sur GitHub Packag
 | `io.ksmc:ksmc-api` | 21 | modules (inclut `ksmc-wire`) |
 | `io.ksmc:ksmc-plugin-api` | 8 | plugins et mods (aucune dépendance) |
 | `io.ksmc:ksmc-wire` | 8 | types de messagerie (rarement utile seul) |
+| `io.ksmc:ksmc-client` | 8 | appeler l'API REST depuis du code Java : bot, outil, plugin ([guide](API.md#client-java)) |
 
 ```kotlin
 repositories {
@@ -39,7 +40,8 @@ dependencies {
 Sans jeton : JitPack (`maven("https://jitpack.io")`, `com.github.Reietsuu.Ksmc:ksmc-api:v0.12.0`) ou, depuis un clone
 du dépôt, `./gradlew publishToMavenLocal` puis `mavenLocal()`.
 
-Toujours en `compileOnly` : le controller fournit l'API aux modules et le bridge la fournit aux plugins.
+Toujours en `compileOnly` : le controller fournit l'API aux modules et le bridge la fournit aux plugins. Seule exception,
+`ksmc-client`, qui n'est fourni par personne : `implementation` (et à inclure dans le JAR d'un plugin, Gson excepté).
 
 Versions : SemVer. Une version majeure de l'API ne change qu'en cas d'incompatibilité ; les parties annotées
 `@Experimental` peuvent évoluer dans une version mineure.
