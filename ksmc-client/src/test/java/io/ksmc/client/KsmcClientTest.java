@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -55,7 +54,7 @@ class KsmcClientTest {
         FakeController.Request req = api.requests.get(0);
         assertThat(req.header("Authorization")).isEqualTo("Bearer ksmc_abc");
         assertThat(req.header("Content-Type")).startsWith("application/json");
-        assertThat(JsonParser.parseString(req.text()).getAsJsonObject().get("command").getAsString())
+        assertThat(KsmcJson.parse(req.text()).getAsJsonObject().get("command").getAsString())
                 .isEqualTo("say salut");
     }
 
@@ -163,7 +162,7 @@ class KsmcClientTest {
     @MethodSource("transports")
     void patchWorksOnBothTransportsWithIfMatch(String transport) {
         api.json("PATCH /api/v1/tasks/lobby", 200, "{\"metadata\":{\"name\":\"lobby\",\"resourceVersion\":\"8\"}}");
-        JsonObject changes = JsonParser.parseString("{\"spec\":{\"minServices\":2}}").getAsJsonObject();
+        JsonObject changes = KsmcJson.parse("{\"spec\":{\"minServices\":2}}").getAsJsonObject();
         if (transport.equals("urlconnection") && Runtime.version().feature() >= 16) {
             // réflexion fermée à partir de Java 16 ; ce transport ne sert que de Java 8 à 10 (java.net.http ensuite)
             assertThatThrownBy(() -> client(transport, "t").tasks().patch("lobby", changes, "7"))

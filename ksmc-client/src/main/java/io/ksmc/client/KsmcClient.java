@@ -3,7 +3,6 @@ package io.ksmc.client;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -375,7 +374,7 @@ public final class KsmcClient implements AutoCloseable {
             return new com.google.gson.JsonPrimitive(text);
         }
         try {
-            return JsonParser.parseString(text);
+            return KsmcJson.parse(text);
         } catch (RuntimeException e) {
             return new com.google.gson.JsonPrimitive(text);
         }
@@ -384,7 +383,7 @@ public final class KsmcClient implements AutoCloseable {
     static KsmcApiException error(Transport.Response r) throws IOException {
         String text = new String(readAll(r.body), StandardCharsets.UTF_8);
         try {
-            JsonElement e = JsonParser.parseString(text);
+            JsonElement e = KsmcJson.parse(text);
             if (e.isJsonObject() && e.getAsJsonObject().has("code")) {
                 JsonObject o = e.getAsJsonObject();
                 JsonElement details = o.get("details");

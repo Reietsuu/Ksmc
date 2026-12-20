@@ -23,7 +23,9 @@ Les blocs marqués `# e2e` sont exécutés tels quels par le scénario e2e `Rest
 La bibliothèque `io.ksmc:ksmc-client` (Java 8 et plus, seule dépendance Gson) appelle toute l'API sans écrire les
 requêtes : une méthode par opération, session ouverte et renouvelée seule, erreurs levées en `KsmcApiException`
 (`status()`, `code()`, `details()`). Dépôts Maven : voir [MODULES.md](MODULES.md#dépendances-maven) ; dans un plugin, la
-déclarer en `implementation` et l'inclure dans le JAR (Gson est déjà fourni par Spigot, BungeeCord et Velocity).
+déclarer en `implementation` et l'inclure dans le JAR, sans Gson : le serveur fournit le sien et le charge avant celui du
+plugin. Le client n'utilise que l'API de Gson 2.2.4, la version de Spigot 1.8.8 (le build le vérifie), et marche donc avec
+le Gson de tout serveur ou proxy, de Spigot 1.8.8 aux versions récentes.
 
 ```java
 KsmcClient ksmc = KsmcClient.builder("http://localhost:8080")

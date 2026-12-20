@@ -1,7 +1,6 @@
 package io.ksmc.client;
 
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.io.InputStream;
 
@@ -77,7 +76,7 @@ public final class Services extends Resources {
                         public void onText(String text) {
                             JsonObject m;
                             try {
-                                m = JsonParser.parseString(text).getAsJsonObject();
+                                m = KsmcJson.parse(text).getAsJsonObject();
                             } catch (RuntimeException e) {
                                 listener.onLine(text);
                                 return;
