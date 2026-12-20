@@ -4,6 +4,9 @@ Dernière mise à jour : 2026-12-19
 
 ## Où en est le projet
 
+- **v1.1.0** publiée le 2026-12-20 à la demande du propriétaire, avant la v1.0.0 finale. Les essais réels et le mois sur un
+  vrai réseau se font sur la v1.1.0 (correctifs en `1.1.x`, depuis `main`) ; `release/1.0` n'est plus nécessaire sauf demande.
+
 - **p57 client Java de l'API REST** (demandé le 2026-12-19) : mergé (#111) et archivé. Module `ksmc-client` (Java 8, Gson),
   toutes les opérations de `api/rest-v1.txt` (test de couverture), e2e `KsmcClientE2eTest` (partie `procedures`). Rejoint la
   v1.1.0. L'étape HA de `procedures` a échoué une fois (2e replica pas prête à temps) puis passé en relance : passager.
