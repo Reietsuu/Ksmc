@@ -3,6 +3,8 @@ package io.ksmc.client;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -76,10 +78,19 @@ public final class KsmcJson {
         return out;
     }
 
+    /**
+     * Lecture d'un texte JSON avec l'API de Gson 2.2.4 (Spigot 1.8.8 fournit cette version et elle passe avant celle du
+     * plugin) : pas de {@code JsonParser.parseString}, apparu en 2.8.6.
+     */
+    @SuppressWarnings("deprecation")
+    static JsonElement parse(String text) {
+        return new JsonParser().parse(text);
+    }
+
     static JsonArray strings(Iterable<String> values) {
         JsonArray a = new JsonArray();
         for (String v : values) {
-            a.add(v);
+            a.add(new JsonPrimitive(v));
         }
         return a;
     }

@@ -41,7 +41,8 @@ Sans jeton : JitPack (`maven("https://jitpack.io")`, `com.github.Reietsuu.Ksmc:k
 du dépôt, `./gradlew publishToMavenLocal` puis `mavenLocal()`.
 
 Toujours en `compileOnly` : le controller fournit l'API aux modules et le bridge la fournit aux plugins. Seule exception,
-`ksmc-client`, qui n'est fourni par personne : `implementation` (et à inclure dans le JAR d'un plugin, Gson excepté).
+`ksmc-client`, qui n'est fourni par personne : `implementation` (et à inclure dans le JAR d'un plugin, Gson excepté :
+le client se contente du Gson 2.2.4 de Spigot 1.8.8).
 
 Versions : SemVer. Une version majeure de l'API ne change qu'en cas d'incompatibilité ; les parties annotées
 `@Experimental` peuvent évoluer dans une version mineure.

@@ -8,11 +8,16 @@ Permettre à du code Java (bot, outil, plugin, de Java 8 à aujourd'hui) d'appel
 
 ### Requirement: Client Java de toute l'API REST
 La bibliothèque `ksmc-client` SHALL proposer une méthode pour chaque opération de `/api/v1` listée dans `api/rest-v1.txt`,
-SHALL fonctionner sur Java 8 et plus, et SHALL n'avoir que Gson comme dépendance.
+SHALL fonctionner sur Java 8 et plus, et SHALL n'avoir que Gson comme dépendance, en se limitant à l'API de Gson 2.2.4
+(version fournie par Spigot 1.8.8, chargée avant celle du plugin).
 
 #### Scenario: Commande depuis un plugin
 - **WHEN** un plugin Spigot 1.8 crée `KsmcClient.builder(url).token(jeton).build()` et appelle `services().command("lobby-1", "say salut")`
 - **THEN** la commande est envoyée au service, comme `ksmc service cmd lobby-1 "say salut"`
+
+#### Scenario: Plugin sur Spigot 1.8.8
+- **WHEN** un plugin d'un serveur Spigot 1.8.8 (Gson 2.2.4) appelle `services().list()`
+- **THEN** l'appel réussit avec le Gson du serveur, sans `NoSuchMethodError`
 
 #### Scenario: Opération ajoutée sans méthode
 - **WHEN** une opération est ajoutée à `api/rest-v1.txt` sans méthode correspondante dans le client

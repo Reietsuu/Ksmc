@@ -2,7 +2,6 @@ package io.ksmc.client;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -51,7 +50,7 @@ public final class Events {
                     new Transport.WebSocketListener() {
                         @Override
                         public void onText(String text) {
-                            JsonElement e = JsonParser.parseString(text);
+                            JsonElement e = KsmcJson.parse(text);
                             if (e.isJsonObject()) {
                                 listener.onEvent(e.getAsJsonObject());
                             }
@@ -213,7 +212,7 @@ public final class Events {
         private void dispatch(String data) {
             JsonElement e;
             try {
-                e = JsonParser.parseString(data);
+                e = KsmcJson.parse(data);
             } catch (RuntimeException bad) {
                 listener.onError(new KsmcException("événement illisible : " + data, bad));
                 return;

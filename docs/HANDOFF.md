@@ -7,6 +7,8 @@ Dernière mise à jour : 2026-12-19
 - **p57 client Java de l'API REST** (demandé le 2026-12-19) : mergé (#111) et archivé. Module `ksmc-client` (Java 8, Gson),
   toutes les opérations de `api/rest-v1.txt` (test de couverture), e2e `KsmcClientE2eTest` (partie `procedures`). Rejoint la
   v1.1.0. L'étape HA de `procedures` a échoué une fois (2e replica pas prête à temps) puis passé en relance : passager.
+  Correctif (2026-12-20, `fix/client-gson-2-2-4`) : le client se limite à l'API de Gson 2.2.4 (Spigot 1.8.8 la charge avant
+  celle du plugin) ; `compileAgainstOldestGson` et `testWithOldestGson` le vérifient dans `check`.
 - Machine du propriétaire (2026-12-19) : module `signs` activé (révision Helm 6), mot de passe admin changé par le
   propriétaire, accès au dashboard depuis son PC par tunnel SSH (`ssh -N -L 18080:localhost:8080`).
 

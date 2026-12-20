@@ -28,3 +28,29 @@ sourceSets.test {
     compileClasspath += java11.output
     runtimeClasspath += java11.output
 }
+
+// Spigot 1.8.8 fournit Gson 2.2.4, chargé avant celui du plugin : le client ne doit utiliser que cette API.
+// Compilation du code principal contre Gson 2.2.4, et tests unitaires rejoués avec Gson 2.2.4.
+val gsonOldest: Configuration by configurations.creating {
+    isCanBeConsumed = false
+}
+dependencies {
+    gsonOldest("com.google.code.gson:gson:2.2.4")
+}
+val compileAgainstOldestGson by tasks.registering(JavaCompile::class) {
+    description = "Compile le client contre Gson 2.2.4 (Spigot 1.8.8)"
+    source = sourceSets.main.get().java
+    classpath = gsonOldest
+    destinationDirectory = layout.buildDirectory.dir("classes/gson-oldest")
+    options.release = 8
+    options.encoding = "UTF-8"
+}
+val testWithOldestGson by tasks.registering(Test::class) {
+    description = "Tests unitaires avec Gson 2.2.4 (Spigot 1.8.8)"
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath.filter { !it.name.startsWith("gson-") } + gsonOldest
+}
+tasks.check {
+    dependsOn(compileAgainstOldestGson, testWithOldestGson)
+}
