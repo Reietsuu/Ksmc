@@ -1,11 +1,11 @@
 # Feuille de route
 
-Dernière version publiée : **v0.12.0**. Ce document dit ce qui est prévu, dans quelle version, et à quoi on saura que c'est fini.
+Dernière version publiée : **v1.1.0**. Ce document dit ce qui est prévu, dans quelle version, et à quoi on saura que c'est fini.
 
 | Version | Objectif | État |
 |---|---|---|
-| [v1.0.0](#v100--version-stable) | Garantir la stabilité | prévue |
-| [v1.1.0](#v110--réseaux-répartis) | Répartir le travail et le réseau | en cours |
+| [v1.0.0](#v100--version-stable) | Garantir la stabilité | essais sur la v1.1.0 |
+| [v1.1.0](#v110--réseaux-répartis) | Répartir le travail et le réseau | publiée |
 | [Après la v1.0](#après-la-v10) | Chantiers lourds | idées |
 
 Il n'y a pas de date : une version sort quand ses objectifs sont atteints. L'ordre et le contenu peuvent changer selon les retours.
@@ -15,8 +15,9 @@ Un correctif urgent (sécurité, panne) sort tout de suite, dans une version `0.
 
 Aucune grande nouveauté : cette version fige ce qui existe.
 
-Version candidate : **v1.0.0-rc.1** (2026-12-18), à faire tourner sur un vrai réseau. Un bug bloquant donne une `rc.2` ; sinon, la
-v1.0.0 sort un mois plus tard, à l'identique.
+Dernière version candidate : **v1.0.0-rc.4** (2026-12-18). Le propriétaire a choisi de mener les essais réels sur la
+**v1.1.0** (2026-12-20), qui contient tout ce que la série 1.0 fige : les objectifs ci-dessous restants s'y vérifient, et
+leurs correctifs sortent en `1.1.x`.
 
 - [ ] **Imports validés** avec un vrai export LuckPerms et de vraies données CloudNet, donc plus « expérimentaux ».
 - [x] **Ressources Kubernetes en `ksmc.io/v1`** ; `v1alpha1`, même schéma, reste acceptée mais dépréciée.
@@ -28,11 +29,11 @@ v1.0.0 sort un mois plus tard, à l'identique.
 - [x] **Répartiteur Ksmc devant les proxies** (demandé) : chaque joueur va au proxy le moins rempli, jamais à un proxy qui s'arrête
   ([réglages](USAGE.md#répartiteur-ksmc-devant-les-proxies)).
 
-**Terminé quand** : un vrai réseau a tourné un mois sur une version candidate sans bug bloquant.
+**Terminé quand** : un vrai réseau a tourné un mois sur la v1.1.0 (ou un correctif 1.1.x) sans bug bloquant.
 
 ## v1.1.0 — Réseaux répartis
 
-Demandé par le propriétaire. Ne change rien à la v1.0.0 en cours d'essai.
+Demandé par le propriétaire. Publiée le 2026-12-20, avant la v1.0.0 finale, à la demande du propriétaire.
 
 - [x] **Controllers actifs en parallèle** : des workers se partagent les réconciliations avec le controller actif
   ([réglages](HA.md#controllers-actifs-en-parallèle)).
@@ -60,6 +61,7 @@ Idées non planifiées, ouvertes aux contributions.
 
 | Version | Date | Apports principaux |
 |---|---|---|
+| v1.1.0 | 2026-12-20 | Controllers en parallèle, multi-cluster, répartiteur sans load balancer et anti-DDoS, son propre Spigot ou fork, client Java de l'API REST, API figées en `ksmc.io/v1` |
 | v0.12.0 | 2026-12-17 | Plusieurs proxies Bedrock, Sponge, KEDA, traçage OpenTelemetry, snapshots CSI, stockage S3 |
 | v0.11.0 | 2026-12-17 | Liste Tab et tableau des scores du réseau, blocs colorés, skin des PNJ, import CloudPerms |
 | v0.10.0 | 2026-12-17 | Mise à jour directe depuis toute version, sauvegardes incrémentales, registre des joueurs signé |
