@@ -439,6 +439,18 @@ priorité, puis le **moins rempli**. Sans fallback disponible, le joueur est dé
 Pendant la maintenance (`maintenance: true` sur la task proxy), seuls les joueurs de la liste blanche ou ayant la
 permission `ksmc.maintenance.bypass` peuvent entrer.
 
+**Retour au lobby.** En jeu, `/hub` (ou `/lobby`, `/l`) envoie le joueur sur un lobby choisi avec les mêmes règles, sur Velocity,
+BungeeCord et Waterfall. La commande est ouverte à tous. Un joueur déjà sur un lobby y reste, sauf si un lobby plus prioritaire lui est
+accessible. Réglages (`properties` de la task proxy, lus au démarrage du proxy) :
+
+| Propriété | Défaut | Effet |
+|---|---|---|
+| `ksmc.hub.commands` | `hub,lobby,l` | noms de la commande, séparés par des virgules ; `""` : désactivée |
+| `ksmc.hub.already-message` | `&eTu es déjà sur un lobby.` | réponse à un joueur déjà sur un lobby |
+
+Sans lobby disponible, le joueur reste où il est et reçoit `ksmc.no-fallback.message`. Un nom déjà enregistré par un autre plugin du proxy
+lui est laissé (avertissement dans le log).
+
 ### Plusieurs proxies
 
 Une task proxy peut avoir plusieurs services (`minServices: 2`, autoscaling) et un namespace peut avoir plusieurs
