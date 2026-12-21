@@ -434,6 +434,37 @@ public final class KsmcBridge implements AutoCloseable {
         return s == null ? null : s.name;
     }
 
+    /** Noms de la commande de retour au lobby ({@code ksmc.hub.commands}) ; vide : commande désactivée. */
+    public List<String> hubCommands() {
+        List<String> names = new ArrayList<String>();
+        for (String part : env.property("ksmc.hub.commands", "hub,lobby,l").split(",")) {
+            String name = part.trim().toLowerCase(java.util.Locale.ROOT);
+            if (!name.isEmpty() && !names.contains(name)) {
+                names.add(name);
+            }
+        }
+        return names;
+    }
+
+    /**
+     * Envoie le joueur sur le meilleur lobby (mêmes règles que le fallback), sauf s'il est déjà sur un lobby au moins aussi prioritaire.
+     *
+     * @param uuid joueur, ou {@code null} pour la console
+     * @return message à afficher, ou {@code null} si le joueur est envoyé
+     */
+    public String hub(Router.Permissions perms, String uuid) {
+        if (uuid == null) {
+            return "&cCommande réservée aux joueurs.";
+        }
+        ServiceInfo target = Router.fallback(registry.all(), perms, null);
+        String server = serverOf(uuid);
+        ServiceInfo current = server == null ? null : registry.get(server);
+        if (current != null && current.fallback && (target == null || current.fallbackPriority >= target.fallbackPriority)) {
+            return env.property("ksmc.hub.already-message", "&eTu es déjà sur un lobby.");
+        }
+        return target != null && platform.sendPlayer(uuid, target.name) ? null : noFallbackMessage();
+    }
+
     public boolean allowedToJoin(String playerName, Router.Permissions perms) {
         return Router.allowedDuringMaintenance(ownProperties(), playerName, perms);
     }

@@ -28,6 +28,7 @@ class KsmcBridgeTest {
     static String url;
     NatsMessaging controller;
     final List<KsmcBridge> bridges = new CopyOnWriteArrayList<>();
+    final java.util.Set<String> published = new java.util.HashSet<>();
 
     @BeforeAll
     static void start() {
@@ -51,6 +52,8 @@ class KsmcBridgeTest {
     @AfterEach
     void tearDown() {
         bridges.forEach(KsmcBridge::close);
+        // NATS est partagé entre les tests : ne pas laisser de services au suivant
+        published.forEach(controller.keyValue(BridgeSubjects.SERVICES_BUCKET)::delete);
         controller.close();
     }
 
@@ -79,6 +82,7 @@ class KsmcBridgeTest {
     }
 
     void publishService(ServiceInfo s) {
+        published.add(s.name);
         controller.keyValue(BridgeSubjects.SERVICES_BUCKET).put(s.name, Wire.toJson(s).getBytes(StandardCharsets.UTF_8));
     }
 
@@ -112,6 +116,50 @@ class KsmcBridgeTest {
 
         assertThat(b.initialServer("u", "Bob", p -> false, "bw.example.com")).isEqualTo("bedwars-1");
         assertThat(b.networkMaxPlayers()).isEqualTo(500);
+    }
+
+    @Test
+    void hubSendsToTheBestLobbyUnlessAlreadyThere() throws Exception {
+        publishService(RouterTest.svc("lobby-1", "lobby", 5, true, 10));
+        publishService(RouterTest.svc("lobby-2", "lobby", 1, true, 10));
+        publishService(RouterTest.svc("limbo-1", "limbo", 0, true, 1));
+        publishService(RouterTest.svc("game-1", "game", 0, false, 0));
+        FakePlatform proxy = new FakePlatform();
+        KsmcBridge b = bridge("proxy-1", "proxy", proxy);
+        await(() -> proxy.servers.size() == 4);
+
+        b.playerSwitch("u", "Bob", "game-1");
+        assertThat(b.hub(p -> false, "u")).isNull();
+        assertThat(proxy.calls).containsOnlyOnce("send u lobby-2");
+        // lobby de secours : le joueur peut rejoindre le lobby prioritaire
+        b.playerSwitch("u", "Bob", "limbo-1");
+        proxy.calls.clear();
+        assertThat(b.hub(p -> false, "u")).isNull();
+        assertThat(proxy.calls).contains("send u lobby-2");
+
+        b.playerSwitch("u", "Bob", "lobby-1");
+        proxy.calls.clear();
+        assertThat(b.hub(p -> false, "u")).contains("déjà sur un lobby");
+        assertThat(b.hub(p -> true, null)).contains("réservée aux joueurs");
+        assertThat(proxy.calls).noneMatch(c -> c.startsWith("send"));
+    }
+
+    @Test
+    void hubWithoutLobbyAnswersTheNoFallbackMessage() throws Exception {
+        publishService(RouterTest.svc("game-1", "game", 0, false, 0));
+        FakePlatform proxy = new FakePlatform();
+        KsmcBridge b = bridge("proxy-1", "proxy", proxy, "ksmc.no-fallback.message", "aucun lobby");
+        await(() -> proxy.servers.size() == 1);
+        b.playerSwitch("u", "Bob", "game-1");
+        assertThat(b.hub(p -> true, "u")).isEqualTo("aucun lobby");
+    }
+
+    @Test
+    void hubCommandNamesAreConfigurable() throws Exception {
+        assertThat(bridge("proxy-1", "proxy", new FakePlatform()).hubCommands()).containsExactly("hub", "lobby", "l");
+        assertThat(bridge("proxy-2", "proxy", new FakePlatform(), "ksmc.hub.commands", "Spawn, hub,hub").hubCommands())
+                .containsExactly("spawn", "hub");
+        assertThat(bridge("proxy-3", "proxy", new FakePlatform(), "ksmc.hub.commands", "").hubCommands()).isEmpty();
     }
 
     @Test

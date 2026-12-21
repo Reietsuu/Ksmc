@@ -187,6 +187,11 @@ class NetworkAcceptanceE2eTest {
             String from = p.get("server").asText();
             String to = from.equals("e2ea-legacy-1") ? "e2ea-legacy-2" : "e2ea-legacy-1";
 
+            // le bot est sur le lobby prioritaire : chaque nom de la commande répond, sans le déplacer
+            for (String hub : new String[] {"/hub", "/lobby", "/l"}) {
+                assertThat(client.say(hub)).as(client + " " + hub).contains("déjà sur un lobby");
+            }
+
             // commande du bridge sur Velocity, commande native réservée aux administrateurs sur BungeeCord (sans message : sans effet)
             permissions(client, bot, proxy.endsWith("velocity") ? "/ksmc glist" : "/alert");
 

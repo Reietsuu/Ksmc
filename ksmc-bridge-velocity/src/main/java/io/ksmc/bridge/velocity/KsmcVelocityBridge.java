@@ -86,6 +86,7 @@ public final class KsmcVelocityBridge implements Platform {
         bridge = new KsmcBridge(BridgeEnv.fromSystem(), this);
         bridge.start();
         registerCommands();
+        registerHub();
         startWatchdog();
     }
 
@@ -161,6 +162,24 @@ public final class KsmcVelocityBridge implements Platform {
         for (String name : NetworkCommands.NAMES) {
             commands.unregister(name);
             commands.register(commands.metaBuilder(name).build(), (SimpleCommand) inv -> run(inv.source(), name, inv.arguments()));
+        }
+    }
+
+    /** Retour au lobby ({@code /hub}, {@code /lobby}, {@code /l}) ; un nom déjà pris par un autre plugin lui est laissé. */
+    private void registerHub() {
+        CommandManager commands = proxy.getCommandManager();
+        for (String name : bridge.hubCommands()) {
+            if (commands.hasCommand(name)) {
+                logger.warn("[ksmc] /{} appartient déjà à un autre plugin", name);
+                continue;
+            }
+            commands.register(commands.metaBuilder(name).plugin(this).build(), (SimpleCommand) inv -> {
+                String message = bridge.hub(inv.source()::hasPermission,
+                        inv.source() instanceof Player p ? p.getUniqueId().toString() : null);
+                if (message != null) {
+                    inv.source().sendMessage(text(message));
+                }
+            });
         }
     }
 

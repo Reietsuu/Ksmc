@@ -40,12 +40,33 @@ public final class KsmcBungeeBridge extends Plugin implements Listener, Platform
         bridge = new KsmcBridge(BridgeEnv.fromSystem(), this);
         getProxy().getPluginManager().registerListener(this, this);
         bridge.start();
+        registerHub();
     }
 
     @Override
     public void onDisable() {
         if (bridge != null) {
             bridge.close();
+        }
+    }
+
+    /** Retour au lobby ({@code /hub}, {@code /lobby}, {@code /l}) ; un nom déjà pris par un autre plugin lui est laissé. */
+    private void registerHub() {
+        for (String name : bridge.hubCommands()) {
+            if (getProxy().getPluginManager().isExecutableCommand(name, getProxy().getConsole())) {
+                getLogger().warning("[ksmc] /" + name + " appartient déjà à un autre plugin");
+                continue;
+            }
+            getProxy().getPluginManager().registerCommand(this, new Command(name) {
+                @Override
+                public void execute(CommandSender sender, String[] args) {
+                    ProxiedPlayer p = sender instanceof ProxiedPlayer ? (ProxiedPlayer) sender : null;
+                    String message = p == null ? bridge.hub(null, null) : bridge.hub(perms(p), p.getUniqueId().toString());
+                    if (message != null) {
+                        sender.sendMessage(text(message));
+                    }
+                }
+            });
         }
     }
 
