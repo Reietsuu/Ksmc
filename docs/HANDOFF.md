@@ -4,8 +4,9 @@ Dernière mise à jour : 2026-12-21
 
 ## Où en est le projet
 
-- **p58 `/hub`, `/lobby`, `/l`** (demandé le 2026-12-21) : branche `feat/p58-hub-command`. Commande dans les bridges Velocity et BungeeCord,
-  logique dans `KsmcBridge.hub`, noms réglables (`ksmc.hub.commands`). Reste : CI verte, merge, archivage, publication.
+- **v1.2.0** (2026-12-21) : p58 `/hub`, `/lobby`, `/l`, mergé (#115) et archivé. Commande dans les bridges Velocity et BungeeCord, logique
+  dans `KsmcBridge.hub`, noms réglables (`ksmc.hub.commands`). Reste au propriétaire : mettre à jour son réseau et l'essayer depuis une partie.
+- CI : `reseau` peut expirer sur « lobby Running » (Spigot 1.8.8 jamais prêt, vu une fois le 2026-12-21, passé en relance).
 
 - **v1.1.0** publiée le 2026-12-20 à la demande du propriétaire, avant la v1.0.0 finale. Les essais réels et le mois sur un
   vrai réseau se font sur la v1.1.0 (correctifs en `1.1.x`, depuis `main`) ; `release/1.0` n'est plus nécessaire sauf demande.

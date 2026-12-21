@@ -1,11 +1,12 @@
 # Feuille de route
 
-Dernière version publiée : **v1.1.0**. Ce document dit ce qui est prévu, dans quelle version, et à quoi on saura que c'est fini.
+Dernière version publiée : **v1.2.0**. Ce document dit ce qui est prévu, dans quelle version, et à quoi on saura que c'est fini.
 
 | Version | Objectif | État |
 |---|---|---|
 | [v1.0.0](#v100--version-stable) | Garantir la stabilité | essais sur la v1.1.0 |
 | [v1.1.0](#v110--réseaux-répartis) | Répartir le travail et le réseau | publiée |
+| [v1.2.0](#v120--retour-au-lobby) | Revenir au lobby en jeu | publiée |
 | [Après la v1.0](#après-la-v10) | Chantiers lourds | idées |
 
 Il n'y a pas de date : une version sort quand ses objectifs sont atteints. L'ordre et le contenu peuvent changer selon les retours.
@@ -47,6 +48,12 @@ Demandé par le propriétaire. Publiée le 2026-12-20, avant la v1.0.0 finale, �
 
 **Terminé quand** : l'essai de charge passe avec des workers, et un réseau sur deux clusters kind accueille un joueur passé de l'un à l'autre.
 
+## v1.2.0 — Retour au lobby
+
+Demandé par le propriétaire. Publiée le 2026-12-21.
+
+- [x] **Commande `/hub`** (alias `/lobby` et `/l`) sur Velocity, BungeeCord et Waterfall ([réglages](USAGE.md#lobbies-et-fallback)).
+
 ## Après la v1.0
 
 Idées non planifiées, ouvertes aux contributions.
@@ -61,6 +68,7 @@ Idées non planifiées, ouvertes aux contributions.
 
 | Version | Date | Apports principaux |
 |---|---|---|
+| v1.2.0 | 2026-12-21 | Commande `/hub` (`/lobby`, `/l`) pour revenir au lobby |
 | v1.1.0 | 2026-12-20 | Controllers en parallèle, multi-cluster, répartiteur sans load balancer et anti-DDoS, son propre Spigot ou fork, client Java de l'API REST, API figées en `ksmc.io/v1` |
 | v0.12.0 | 2026-12-17 | Plusieurs proxies Bedrock, Sponge, KEDA, traçage OpenTelemetry, snapshots CSI, stockage S3 |
 | v0.11.0 | 2026-12-17 | Liste Tab et tableau des scores du réseau, blocs colorés, skin des PNJ, import CloudPerms |
