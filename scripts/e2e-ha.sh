@@ -30,9 +30,10 @@ until_ok() {
   done
 }
 leader() { k get pod -l ksmc.io/leader=true -o jsonpath='{.items[*].metadata.name}'; }
-# Requête depuis un Pod de service, par le Service : le même chemin que les wrappers.
+# Requête depuis un Pod de service, par le Service : le même chemin que les wrappers. Comme eux (InternalClient), 10 s au plus par essai :
+# sans cela, une connexion ouverte pendant le relais peut rester bloquée plus de 2 min et épuiser à elle seule le délai de until_ok.
 ready_by_service() {
-  k exec failover-1 -c server -- bash -c 'exec 3<>/dev/tcp/ksmc-controller/8080
+  k exec failover-1 -c server -- timeout 10 bash -c 'exec 3<>/dev/tcp/ksmc-controller/8080
     printf "GET /readyz HTTP/1.0\r\n\r\n" >&3; timeout 5 cat <&3' | grep -q '"ready":true'
 }
 service_phase() { [[ "$(k get mcsvc "$1" -o jsonpath='{.status.phase}')" == Running ]]; }
